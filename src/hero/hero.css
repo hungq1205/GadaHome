@@ -1,0 +1,915 @@
+    * { box-sizing: border-box; }
+
+    /* =========================================================
+       STAGE PALETTES (Luminous Light default + Obsidian Dark)
+       ========================================================= */
+    .stage-light {
+      --s-mat: #c2dafc;
+      --s-bg: #f9fbff;
+      --s-aura-1: rgba(130, 188, 255, 0.30);
+      --s-aura-2: rgba(196, 181, 253, 0.20);
+      --s-aura-focus: rgba(75, 139, 245, 0.22);
+      --s-ink: #0f172a;
+      --s-muted: #5b6b82;
+      --s-faint: #94a3b8;
+      --s-surface: rgba(255, 255, 255, 0.86);
+      --s-surface-focus: rgba(255, 255, 255, 0.97);
+      --s-border: rgba(15, 23, 42, 0.08);
+      --s-border-focus: rgba(75, 139, 245, 0.44);
+      --s-chip: rgba(255, 255, 255, 0.84);
+      --s-chip-hover: #ffffff;
+      --s-chip-active-bg: rgba(75, 139, 245, 0.12);
+      --s-chip-active-ink: #1d4ed8;
+      --s-accent: #4686f4;
+      --s-accent-2: #818cf8;
+      --s-accent-grad: linear-gradient(135deg, #6baaff 0%, #447fec 100%);
+      --s-name-grad: linear-gradient(100deg, #0f172a 0%, #2563eb 54%, #6366f1 100%);
+      --s-find-bg: #0f172a;
+      --s-find-ink: #ffffff;
+      --s-find-border: rgba(15, 23, 42, 0.16);
+      --s-sparkle: #334155;
+      --s-sparkle-2: #64748b;
+      --s-card-ring: rgba(255, 255, 255, 0.68);
+      --s-shadow-box: 0 22px 54px -18px rgba(30, 64, 175, 0.14), 0 4px 16px -4px rgba(15, 23, 42, 0.05);
+      --s-shadow-box-focus: 0 32px 76px -16px rgba(37, 99, 235, 0.24), 0 0 0 1px rgba(75, 139, 245, 0.30), 0 0 42px -10px rgba(96, 165, 250, 0.30);
+      --s-shadow-card: 0 14px 28px -10px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.07);
+      --s-shadow-find: 0 14px 30px -10px rgba(15, 23, 42, 0.34), 0 2px 8px rgba(15, 23, 42, 0.12);
+      --s-shadow-finding: 0 20px 44px -12px rgba(15, 23, 42, 0.36), 0 2px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    .stage-dark {
+      --s-mat: #090b10;
+      --s-bg: #101217;
+      --s-aura-1: rgba(96, 165, 250, 0.14);
+      --s-aura-2: rgba(139, 92, 246, 0.10);
+      --s-aura-focus: rgba(96, 165, 250, 0.19);
+      --s-ink: #f8fafc;
+      --s-muted: #94a3b8;
+      --s-faint: #64748b;
+      --s-surface: rgba(24, 27, 35, 0.84);
+      --s-surface-focus: rgba(30, 34, 45, 0.97);
+      --s-border: rgba(255, 255, 255, 0.09);
+      --s-border-focus: rgba(96, 165, 250, 0.46);
+      --s-chip: rgba(255, 255, 255, 0.06);
+      --s-chip-hover: rgba(255, 255, 255, 0.12);
+      --s-chip-active-bg: rgba(96, 165, 250, 0.18);
+      --s-chip-active-ink: #93c5fd;
+      --s-accent: #60a5fa;
+      --s-accent-2: #a78bfa;
+      --s-accent-grad: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+      --s-name-grad: linear-gradient(100deg, #f8fafc 0%, #93c5fd 55%, #c4b5fd 100%);
+      --s-find-bg: #1d212b;
+      --s-find-ink: #f8fafc;
+      --s-find-border: rgba(255, 255, 255, 0.18);
+      --s-sparkle: #e2e8f0;
+      --s-sparkle-2: #94a3b8;
+      --s-card-ring: rgba(255, 255, 255, 0.14);
+      --s-shadow-box: 0 26px 64px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --s-shadow-box-focus: 0 36px 88px -14px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(96, 165, 250, 0.42), 0 0 50px -10px rgba(59, 130, 246, 0.32);
+      --s-shadow-card: 0 18px 34px -10px rgba(0, 0, 0, 0.65);
+      --s-shadow-find: 0 14px 32px -8px rgba(0, 0, 0, 0.72);
+      --s-shadow-finding: 0 22px 48px -10px rgba(0, 0, 0, 0.82);
+    }
+
+    .stage-canvas {
+      background-color: var(--s-bg);
+    }
+
+    /* Ambient Soft Light Orbs */
+    .ambient-orb {
+      position: absolute;
+      border-radius: 999px;
+      pointer-events: none;
+      filter: blur(68px);
+      transition: opacity 700ms ease;
+    }
+    @keyframes orbFloat1 {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50%      { transform: translate(-46%, -54%) scale(1.10); }
+    }
+    @keyframes orbFloat2 {
+      0%, 100% { transform: translate(-50%, -50%) scale(1.04); }
+      50%      { transform: translate(-54%, -46%) scale(0.92); }
+    }
+    .orb-1 { animation: orbFloat1 12s ease-in-out infinite; }
+    .orb-2 { animation: orbFloat2 15s ease-in-out infinite; }
+
+    .focus-spotlight {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1);
+      background: radial-gradient(ellipse 46% 42% at 50% 50%, var(--s-aura-focus) 0%, transparent 74%);
+    }
+    .stage-focused .focus-spotlight,
+    .stage-searching .focus-spotlight { opacity: 1; }
+
+    /* =========================================================
+       CENTER STACK + BRAND ICON & "HomeSense / Finding House 24/7"
+       ========================================================= */
+    .hero-center-stack {
+      transition: transform 720ms cubic-bezier(0.22, 1.24, 0.36, 1);
+    }
+    .stage-searching .hero-center-stack {
+      transform: translateY(20px);
+    }
+
+    .brand-lockup {
+      transition: transform 640ms cubic-bezier(0.22, 1.28, 0.36, 1), opacity 280ms ease, filter 280ms ease;
+    }
+    .stage-focused:not(.stage-searching) .brand-lockup {
+      transform: translateY(-5px) scale(0.98);
+    }
+    .stage-searching .brand-lockup {
+      transform: translateY(-4px) scale(1.04);
+    }
+
+    .brand-icon-wrap {
+      position: relative;
+      z-index: 40;
+      transition: transform 640ms cubic-bezier(0.22, 1.32, 0.36, 1), box-shadow 600ms ease;
+    }
+    .emblem-pop {
+      opacity: 0;
+      transform: scale(0.38) rotate(-85deg);
+    }
+    .is-revealed .emblem-pop {
+      animation: emblemIn 860ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: 100ms;
+    }
+    @keyframes emblemIn {
+      0%   { opacity: 0; transform: scale(0.38) rotate(-85deg); }
+      52%  { opacity: 1; transform: scale(1.16, 0.88) rotate(8deg); }
+      76%  { opacity: 1; transform: scale(0.94, 1.07) rotate(-3deg); }
+      100% { opacity: 1; transform: scale(1, 1) rotate(0deg); }
+    }
+    .stage-searching .brand-icon-wrap {
+      box-shadow: 0 16px 42px -8px rgba(70, 134, 244, 0.52), 0 0 0 5px rgba(96, 165, 250, 0.14);
+    }
+    @keyframes iconHoverFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50%      { transform: translateY(-3px) rotate(5deg); }
+    }
+    .stage-searching .emblem-svg {
+      animation: iconHoverFloat 2.2s ease-in-out infinite;
+    }
+
+    /* Brand Text STAYS visible & serene during Finding! */
+    .brand-text-group {
+      transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    .k-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+      padding: 0.08em 0.01em 0.09em;
+      margin: -0.08em -0.01em -0.09em;
+    }
+    .k-char {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(115%) rotateX(24deg);
+      filter: blur(6px);
+      transform-origin: 50% 100%;
+    }
+    .is-revealed .k-char {
+      animation: charRise 720ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+      animation-delay: var(--d, 0ms);
+    }
+    @keyframes charRise {
+      0%   { opacity: 0; transform: translateY(115%) scale(0.86, 1.18) rotateX(24deg); filter: blur(6px); }
+      58%  { opacity: 1; transform: translateY(-6%) scale(1.04, 0.96) rotateX(0deg); filter: blur(0px); }
+      100% { opacity: 1; transform: translateY(0%) scale(1, 1) rotateX(0deg); filter: blur(0px); }
+    }
+    .name-grad {
+      background: var(--s-name-grad);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: charRise 720ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards, nameShimmer 6s linear infinite;
+      animation-delay: var(--d, 0ms), 950ms;
+    }
+    @keyframes nameShimmer {
+      0%   { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    .k-pop {
+      opacity: 0;
+      transform: translateY(15px) scale(0.86, 1.12);
+      filter: blur(4px);
+    }
+    .is-revealed .k-pop {
+      animation: springPop 680ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+      animation-delay: var(--d, 0ms);
+    }
+    @keyframes springPop {
+      0%   { opacity: 0; transform: translateY(15px) scale(0.86, 1.12); filter: blur(4px); }
+      62%  { opacity: 1; transform: translateY(-3px) scale(1.05, 0.94); filter: blur(0px); }
+      100% { opacity: 1; transform: translateY(0) scale(1, 1); filter: blur(0px); }
+    }
+
+    /* =========================================================
+       SPLIT-CAPSULE COMPOSER:
+       Left Independent Glass Textbox + Right Independent "Find" Wing
+       T3 Elastic Tug-of-War Snap drives ingestion via WAAPI!
+       ========================================================= */
+    .composer-entrance {
+      opacity: 0;
+      transform: translateY(22px) scale(0.92, 0.84);
+      filter: blur(7px);
+    }
+    .is-revealed .composer-entrance {
+      animation: boxBloom 840ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: 320ms;
+    }
+    @keyframes boxBloom {
+      0%   { opacity: 0; transform: translateY(22px) scale(0.92, 0.84); filter: blur(7px); }
+      56%  { opacity: 1; transform: translateY(-4px) scale(1.03, 1.05); filter: blur(0px); }
+      80%  { opacity: 1; transform: translateY(1px) scale(0.99, 0.98); filter: blur(0px); }
+      100% { opacity: 1; transform: translateY(0) scale(1, 1); filter: blur(0px); }
+    }
+
+    .composer-bar {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: 62px;
+      margin: 0 auto;
+    }
+
+    /* Left Independent Part: Frosted Glass Textbox
+       Stays 100% SOLID while T3 Tug-of-War snaps it straight behind the dark button! */
+    .textbox-part {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 70px;
+      z-index: 2;
+      transform-origin: right center;
+      opacity: 1;
+      will-change: transform, right, opacity;
+    }
+    .stage-searching .textbox-part {
+      pointer-events: none;
+    }
+
+    .composer-halo {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 22px 9px 9px 22px;
+      padding: 1.5px;
+      background: var(--s-border);
+      box-shadow: var(--s-shadow-box);
+      transition: transform 420ms cubic-bezier(0.22, 1.3, 0.36, 1), box-shadow 500ms ease;
+    }
+    .composer-halo::before {
+      content: '';
+      position: absolute;
+      inset: -1.5px;
+      border-radius: inherit;
+      background: conic-gradient(from var(--halo-angle, 0deg), transparent 0deg, var(--s-accent) 68deg, var(--s-accent-2) 132deg, transparent 210deg, transparent 360deg);
+      opacity: 0;
+      transition: opacity 460ms ease;
+      z-index: 0;
+    }
+    .stage-focused .composer-halo {
+      transform: scale(1.014);
+      box-shadow: var(--s-shadow-box-focus);
+    }
+    .stage-focused .composer-halo::before { opacity: 1; }
+
+    .composer-inner {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border-radius: 20.5px 7.5px 7.5px 20.5px;
+      background: var(--s-surface);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      overflow: hidden;
+      transition: background 400ms ease;
+    }
+    .stage-focused .composer-inner {
+      background: var(--s-surface-focus);
+    }
+
+    .input-slot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .keystroke-bar {
+      position: absolute;
+      left: 18px;
+      right: 12px;
+      bottom: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--s-accent), var(--s-accent-2), transparent);
+      opacity: 0;
+      transform: scaleX(0.15);
+      pointer-events: none;
+    }
+    .keystroke-bar.fire { animation: keyPulse 450ms cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes keyPulse {
+      0%   { opacity: 0.95; transform: scaleX(0.15); }
+      55%  { opacity: 0.72; transform: scaleX(1); }
+      100% { opacity: 0; transform: scaleX(1); }
+    }
+
+    /* Kinetic Ink Mirror + Native Textarea (Sub-Pixel Aligned) */
+    .typed-mirror {
+      position: absolute;
+      inset: 0;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 21px;
+      letter-spacing: normal;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      pointer-events: none;
+      overflow: hidden;
+      color: var(--s-ink);
+    }
+    .typed-ch {
+      display: inline-block;
+      animation: typedInkIn 260ms cubic-bezier(0.22, 1.38, 0.36, 1) both;
+    }
+    @keyframes typedInkIn {
+      0%   { opacity: 0; transform: translateY(6px) scale(0.74, 1.28); filter: blur(2px); color: var(--s-accent); }
+      55%  { opacity: 1; transform: translateY(-2px) scale(1.08, 0.92); filter: blur(0px); }
+      100% { opacity: 1; transform: translateY(0) scale(1, 1); filter: blur(0px); color: inherit; }
+    }
+
+    #promptInput {
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 21px;
+      letter-spacing: normal;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      background: transparent;
+      outline: none;
+      resize: none;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      caret-color: var(--s-accent);
+    }
+    #promptInput::selection {
+      background: rgba(70, 134, 244, 0.28);
+      -webkit-text-fill-color: transparent;
+    }
+
+    .placeholder-layer {
+      position: absolute;
+      inset: 0;
+      padding: 0 18px;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      font-size: 14.5px;
+      line-height: 21px;
+      color: var(--s-faint);
+      transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .placeholder-layer.is-hidden {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    .ph-char {
+      display: inline-block;
+      white-space: pre;
+      opacity: 0;
+      transform: translateY(6px);
+      filter: blur(3px);
+      animation: phIn 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: var(--d, 0ms);
+    }
+    .ph-char.out {
+      animation: phOut 220ms ease forwards;
+      animation-delay: var(--d, 0ms);
+    }
+    @keyframes phIn { to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+    @keyframes phOut {
+      from { opacity: 1; transform: translateY(0); filter: blur(0); }
+      to   { opacity: 0; transform: translateY(-6px); filter: blur(3px); }
+    }
+    .ph-caret {
+      display: inline-block;
+      width: 1.5px;
+      height: 15px;
+      margin-left: 2px;
+      vertical-align: -2px;
+      border-radius: 2px;
+      background: var(--s-accent);
+      animation: caretBlink 1.05s steps(2, start) infinite;
+    }
+    @keyframes caretBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.14; } }
+
+    /* =========================================================
+       RIGHT INDEPENDENT DARK SEARCH BUTTON -> BORDERED ROUNDED RECTANGLE "Finding •••"
+       - Hero: dark 64px right-hand wing with magnifying glass only
+       - Searching: driven by T3 Elastic Tug-of-War Snap WAAPI -> glides & skids into
+         dead-center as a clean bordered rounded rectangle (164x60, border-radius: 16px)
+         revealing "Finding •••" beside the actively searching magnifying glass!
+       ========================================================= */
+    .find-morph-surface {
+      position: absolute;
+      top: 0;
+      left: calc(100% - 64px);
+      width: 64px;
+      height: 62px;
+      z-index: 10;
+      padding: 0;
+      border: 1.5px solid var(--s-find-border);
+      border-radius: 9px 18px 18px 9px;
+      background: var(--s-find-bg);
+      color: var(--s-find-ink);
+      cursor: pointer;
+      outline: none;
+      box-shadow: var(--s-shadow-find);
+      transform-origin: center center;
+      will-change: transform, left, width, height, border-radius;
+      transition: transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1), filter 180ms ease;
+    }
+    .find-morph-surface:hover:not(.is-busy) {
+      transform: translateY(-1px) scale(1.04, 0.97);
+    }
+    .find-morph-surface:active:not(.is-busy) {
+      transform: scale(0.92, 1.07);
+    }
+    .stage-searching .find-morph-surface {
+      border-color: rgba(255, 255, 255, 0.22);
+      transition: none;
+    }
+
+    .find-inner-fill {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0px;
+      overflow: hidden;
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      transition: gap 360ms cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+    .find-inner-fill.has-gap {
+      gap: 8px;
+    }
+
+    /* Subtle Crisp Monochrome Sheen Across the Dark Button */
+    .find-sheen {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(112deg, transparent 25%, rgba(255,255,255,0.14) 50%, transparent 75%);
+      transform: translateX(-140%);
+    }
+    .stage-searching .find-sheen {
+      animation: findingSheen 2.4s ease-in-out infinite;
+    }
+    @keyframes findingSheen {
+      0%, 46% { transform: translateX(-140%); }
+      100%    { transform: translateX(140%); }
+    }
+
+    /* Magnifying Glass — Actively Searching Orbital Scan */
+    .find-icon-svg {
+      position: relative;
+      z-index: 2;
+      transition: transform 320ms cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+    .find-morph-surface:hover:not(.is-busy) .find-icon-svg {
+      transform: rotate(-14deg) scale(1.12);
+    }
+    .stage-searching .find-icon-svg {
+      animation: glassSearching 2.0s ease-in-out infinite;
+    }
+    @keyframes glassSearching {
+      0%   { transform: translate(-2px, -2px) rotate(-12deg) scale(1.04); }
+      25%  { transform: translate(2px, -2.5px) rotate(8deg) scale(1.08); }
+      50%  { transform: translate(2px, 2px) rotate(12deg) scale(1.04); }
+      75%  { transform: translate(-2px, 2.5px) rotate(-8deg) scale(1.07); }
+      100% { transform: translate(-2px, -2px) rotate(-12deg) scale(1.04); }
+    }
+
+    /* "Finding" + Triple Dots — Revealed cleanly as T3 finishes sliding to center! */
+    .finding-text-group {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      max-width: 0px;
+      overflow: hidden;
+      opacity: 0;
+      transition:
+        max-width 380ms cubic-bezier(0.22, 1.3, 0.36, 1),
+        opacity 220ms ease;
+    }
+    .finding-text-group.is-open {
+      max-width: 98px;
+      opacity: 1;
+    }
+    .f-ch {
+      display: inline-block;
+      transform: translateY(8px) scale(0.76, 1.24);
+      opacity: 0;
+      transition: transform 360ms cubic-bezier(0.22, 1.4, 0.36, 1), opacity 220ms ease;
+      transition-delay: calc(var(--i, 0) * 26ms);
+    }
+    .finding-text-group.is-open .f-ch {
+      transform: translateY(0) scale(1, 1);
+      opacity: 1;
+    }
+
+    .finding-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 5px;
+    }
+    .finding-dots span {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: currentColor;
+      animation: dotPulse 1.15s ease-in-out infinite;
+    }
+    .finding-dots span:nth-child(2) { animation-delay: 180ms; }
+    .finding-dots span:nth-child(3) { animation-delay: 360ms; }
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: scale(0.5); opacity: 0.35; }
+      40%           { transform: scale(1.18); opacity: 1; }
+    }
+
+    /* Crisp Subtle 4-Point Sparkles ONLY Around Centered Dark "Finding" Box (Zero Rounded Waves!) */
+    .finding-fx-layer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 260px;
+      height: 170px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 420ms ease 460ms;
+      z-index: 1;
+    }
+    .stage-searching .finding-fx-layer { opacity: 1; }
+
+    .sparkle-star {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      color: var(--s-sparkle);
+      opacity: 0;
+    }
+    .stage-searching .sparkle-star {
+      animation: sparkleTwinkle var(--dur, 2.2s) ease-in-out infinite;
+      animation-delay: var(--del, 0ms);
+    }
+    @keyframes sparkleTwinkle {
+      0%, 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.3) rotate(0deg); }
+      45%      { opacity: 0.78; transform: translate(calc(var(--sx) * 1.14), calc(var(--sy) * 1.14)) scale(1.08) rotate(45deg); }
+      75%      { opacity: 0.35; transform: translate(calc(var(--sx) * 1.22), calc(var(--sy) * 1.22)) scale(0.72) rotate(80deg); }
+    }
+
+    /* =========================================================
+       VIETNAMESE FILTER SHORTCUT TAGS
+       ========================================================= */
+    .tags-wrap {
+      transition: opacity 340ms ease, transform 420ms cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    .stage-focused:not(.stage-searching) .tags-wrap {
+      opacity: 0.65;
+      transform: translateY(3px);
+    }
+    .stage-searching .tags-wrap {
+      pointer-events: none;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: var(--s-chip);
+      border: 1px solid var(--s-border);
+      color: var(--s-muted);
+      transition:
+        transform 260ms cubic-bezier(0.22, 1.25, 0.36, 1),
+        background 220ms ease,
+        border-color 220ms ease,
+        color 220ms ease,
+        box-shadow 240ms ease;
+    }
+    .tag-pill:hover {
+      transform: translateY(-2px);
+      background: var(--s-chip-hover);
+      border-color: var(--s-border-focus);
+      color: var(--s-ink);
+      box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.24);
+    }
+    .tag-pill.is-selected {
+      background: var(--s-chip-active-bg);
+      border-color: var(--s-border-focus);
+      color: var(--s-chip-active-ink);
+    }
+    .tag-pill svg { transition: transform 260ms cubic-bezier(0.22, 1.3, 0.36, 1); }
+    .tag-pill:hover svg { transform: scale(1.14) rotate(-6deg); }
+
+    /* =========================================================
+       REAL PHOTOGRAPHIC CARDS (Compact 74x92 — Curved & Radial!)
+       ========================================================= */
+    .photo-card {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 74px;
+      height: 92px;
+      border-radius: 14px;
+      cursor: pointer;
+      user-select: none;
+      will-change: transform, opacity, filter;
+      background-repeat: no-repeat;
+      background-size: 500% 200%;
+      box-shadow: var(--s-shadow-card), inset 0 0 0 1px var(--s-card-ring);
+      transition: box-shadow 220ms ease;
+    }
+    .photo-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.22) 0%, transparent 45%, rgba(0,0,0,0.08) 100%);
+      pointer-events: none;
+    }
+    .photo-card:hover {
+      z-index: 90 !important;
+      filter: blur(0px) !important;
+      box-shadow: 0 22px 40px -10px rgba(15, 23, 42, 0.34), 0 0 0 2px var(--s-accent);
+    }
+    .photo-card .card-tip {
+      position: absolute;
+      left: 50%;
+      bottom: -26px;
+      transform: translateX(-50%) translateY(4px);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      padding: 2.5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(15, 23, 42, 0.90);
+      color: #f8fafc;
+      backdrop-filter: blur(8px);
+      transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .photo-card:hover .card-tip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================
+       PHASE 3: EXPRESSIVE PIN MORPH (V1, V2, V4, V5, V8)
+                + DOWNWARD HOUSE ROULETTE + IMMEDIATE TOUCHDOWN SQUASH
+                -> M2 ARCHITECTURAL GRID TILES MAP REVEAL
+       ========================================================= */
+    .stage-morphing .brand-lockup,
+    .stage-morphing .finding-fx-layer {
+      opacity: 0 !important;
+      transform: translateY(-10px) scale(0.92);
+      filter: blur(4px);
+      transition: opacity 240ms ease, transform 300ms cubic-bezier(0.32, 0, 0.2, 1), filter 240ms ease;
+      pointer-events: none;
+    }
+    .stage-morphing .find-morph-surface {
+      opacity: 0 !important;
+      pointer-events: none;
+      transition: none !important;
+    }
+
+    /* Graphic Motion FX Layer (T3 Tension Ticks, Charge Arcs, Split Shards, Impact Ticks) */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 44;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Continuous Shape-Shifting Morph Actor (Positioned live at exact button center cx, cy!) */
+    .morph-actor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 46;
+      pointer-events: none;
+      display: none;
+      background: var(--s-find-bg);
+      box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.48);
+      will-change: transform, width, height, border-radius, margin;
+    }
+    .morph-actor.is-live { display: block; }
+
+    /* House Icon Roulette Slot (Mounted directly INSIDE the Pin Head!) */
+    .roulette-window {
+      width: 26px;
+      height: 26px;
+      overflow: hidden;
+      border-radius: 999px;
+      position: relative;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+    }
+    .roulette-reel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform, filter;
+    }
+    .roulette-cell {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 26px;
+    }
+
+    /* Final Static HomeSense Pin (Exact 0.0px handoff to Leaflet) */
+    .hs-pin {
+      position: relative;
+      width: 46px;
+      height: 58px;
+    }
+    .hs-pin-head {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background: #0f172a;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 14px 26px -8px rgba(15, 23, 42, 0.55);
+    }
+    .hs-pin-icon {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+    .hs-pin-shadow {
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      width: 24px;
+      height: 7px;
+      margin-left: -12px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.30);
+      filter: blur(2px);
+    }
+    .pin-overlay {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 46;
+      pointer-events: none;
+      display: none;
+      transform-origin: 50% 96%;
+      will-change: transform;
+    }
+    .pin-overlay.is-live { display: block; }
+
+    /* Map Layer + M2 Architectural Grid Tiles Curtain */
+    .map-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      visibility: hidden;
+      background: #f2efe9;
+      will-change: transform;
+    }
+    .map-layer.is-live { visibility: visible; }
+    #leafletMap {
+      position: absolute;
+      inset: 0;
+      background: #f2efe9;
+      font-family: inherit;
+    }
+    .map-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      display: none;
+    }
+    .map-curtain.is-live { display: block; }
+
+    /* Leaflet marker skin for real markers */
+    .hs-leaflet-pin { background: transparent; border: 0; }
+    .price-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.35);
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 460ms cubic-bezier(0.22, 1.35, 0.36, 1), background 200ms ease, color 200ms ease;
+      cursor: pointer;
+    }
+    .price-pill.is-in { transform: translate(-50%, -50%) scale(1); }
+    .price-pill:hover { background: #0f172a; color: #ffffff; }
+    .hs-price-icon { background: transparent; border: 0; overflow: visible; }
+
+    /* Map UI chrome (glass header, back button, result card) */
+    .map-ui {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+    }
+    .map-ui .ui-in {
+      opacity: 0;
+      transform: translateY(14px) scale(0.94);
+      transition: opacity 380ms ease, transform 540ms cubic-bezier(0.22, 1.32, 0.36, 1);
+      transition-delay: var(--d, 0ms);
+    }
+    .map-ui.is-live .ui-in {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+    .glass-chip {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 14px 34px -14px rgba(15, 23, 42, 0.28);
+      color: #0f172a;
+    }
+    .result-photo {
+      background-image: var(--sprite);
+      background-repeat: no-repeat;
+      background-size: 500% 200%;
+    }
+    .leaflet-container .leaflet-control-attribution {
+      font-size: 10px;
+      background: rgba(255,255,255,0.75);
+    }
+    .leaflet-control-zoom { border: 0 !important; box-shadow: 0 10px 24px -10px rgba(15,23,42,0.35) !important; }
+    .leaflet-control-zoom a { color: #0f172a !important; }
+/* ---- full-screen hero (no test frame, no header) ---- */
+.hero-root{position:fixed;inset:0;z-index:40;display:flex}
+.hero-root .stage-canvas{position:absolute;inset:0;width:auto;min-height:0;border-radius:0;border:0;box-shadow:none;overflow:hidden}
+/* handoff: the hero's own scenery steps aside so the grid tiles uncover the real search page */
+.hero-root .stage-canvas.stage-handoff{background:transparent;transition:none}
+.hero-root .stage-handoff .ambient-orb,.hero-root .stage-handoff .focus-spotlight,.hero-root .stage-handoff #cardsLayer,
+.hero-root .stage-handoff .hero-center-stack,.hero-root .stage-handoff .map-layer{visibility:hidden}
