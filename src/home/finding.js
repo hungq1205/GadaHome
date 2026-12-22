@@ -1,11 +1,12 @@
 // Text box → Finding pictures → map marker. A pure function of time, so it can be scrubbed, slowed and cut short safely.
 // The orange search button becomes the first orange piece of the first picture; the last picture shrinks into the marker's icon.
 import { cubic, clamp, lerp } from '../lib/motion.js';
+import { PAD, PULL, SLAM, STEM, TOUCH, createMarker } from './marker.js';
 import { GRAPHICS, NS, OR, set, svgEl } from './graphics.js';
 
 const EZ = {
   lin: t => t, whip: cubic(.82, 0, .18, 1), pop: cubic(.14, 1, .28, 1), out: cubic(.23, 1, .32, 1), heavy: cubic(.55, 0, .85, .35),
-  spring: cubic(.22, 1.32, .36, 1), io: cubic(.5, 0, .3, 1), snap: cubic(.6, 0, .2, 1.22)
+  slam: cubic(.84, 0, .16, 1), spring: cubic(.22, 1.32, .36, 1), io: cubic(.5, 0, .3, 1), snap: cubic(.6, 0, .2, 1.22)
 };
 /** Keyframes: k(t, [t0, v0], [t1, v1, ease], ...) */
 const k = (t, ...f) => {
@@ -18,8 +19,8 @@ const S = 46, FOOT = 37;            // marker head size; the pictures' feet, mea
 const IN_MS = 720, SWAP = 400;       // the box becomes the first picture; one picture changes into the next
 const LEAD = 80, GAP = 760;         // first jump of a picture; from one jump to the next, so there is a rest in between
 const turnOf = id => LEAD + GAP * 3 + GRAPHICS[id].take + 240;
-const OUT = 500, LANDING = 440;     // last picture → marker; touchdown
-const ALL = 3;                      // a search always shows this many pictures
+const GROUND = 28;                  // the marker's tip in the pictures' coordinates
+const ALL = 3;                      // a search always shows this many pictures, if it gets that many
 const N = 140;                      // points per outline while a shape is changing
 
 /* ---- outlines ---- */
@@ -52,7 +53,7 @@ export function createFinding(home, { pictures, target }) {
   still(boxEl); still(sendEl);
   sendEl.style.transition = 'none'; sendEl.style.scale = '1'; sendEl.style.translate = '0 0';
   const B = rect(boxEl), b0 = rect(sendEl), R0 = parseFloat(getComputedStyle(boxEl).borderTopLeftRadius);
-  const bx = b0.x + b0.w / 2, by = b0.y + b0.h / 2, s0 = b0.w, cx = target.x, ground = target.y, cy = ground - S * .707, HY = ground - 28;
+  const bx = b0.x + b0.w / 2, by = b0.y + b0.h / 2, s0 = b0.w, cx = target.x, ground = target.y, cy = ground - S * .707, HY = ground - GROUND;
   const L = B.x - cx, my = B.y + B.h / 2 - HY;   // the box in the pictures' own coordinates
 
   const div = (cls, parent) => { const d = document.createElement('div'); d.className = cls; parent.appendChild(d); return d; };
@@ -76,17 +77,17 @@ export function createFinding(home, { pictures, target }) {
 
   /* ---- drawing ---- */
   // x,y is the ball's centre when unsquashed; squash pivots on its foot unless pv is 0 (centre)
-  const drawBall = ({ x, y, s = S, sx = 1, sy = 1, rot = 0, tip = 0, house = 0, ics = 1, pv = 1, sh = 0, flat = 0, show = 1 }) => {
+  const drawBall = ({ x, y, s = S, sx = 1, sy = 1, rot = 0, tip = 0, house = 0, ics = 1, pv = 1, sh = 0, flat = 0, show = 1, head = 1 }) => {
     const foot = s * (.5 + .207 * tip) * pv;
     ball.style.cssText = `transform:translate(${x}px,${y + foot}px) rotate(${rot}deg) scale(${sx},${sy}) translateY(${-foot}px);visibility:${show && s > .5 ? 'visible' : 'hidden'}`;
-    headEl.style.cssText = `width:${s}px;height:${s}px;left:${-s / 2}px;top:${-s / 2}px;border-radius:50% 50% 50% ${50 * (1 - tip)}%;transform:rotate(-45deg);border-width:${2.5 * tip}px;` + (flat ? 'box-shadow:none' : '');
+    headEl.style.cssText = `width:${s}px;height:${s}px;left:${-s / 2}px;top:${-s / 2}px;border-radius:50% 50% 50% ${50 * (1 - tip)}%;transform:rotate(-45deg);border-width:${2.5 * tip}px;` + (flat ? 'box-shadow:none' : '') + (head ? '' : ';visibility:hidden');
     ic.style.transform = `scale(${s / 46 * ics})`; ic.children[0].style.display = house ? 'none' : ''; ic.children[1].style.display = house ? '' : 'none';
     shadow.style.cssText = `top:${foot - 2}px;opacity:${sh}`;
   };
   // the white body: outline `d` in picture coordinates, squashed around its feet
-  const drawBody = (d, { x = 0, y = 0, sx = 1, sy = 1, rot = 0, sc = 1, foot = FOOT } = {}) => {
+  const drawBody = (d, { x = 0, y = 0, sx = 1, sy = 1, rot = 0, sc = 1, foot = FOOT, edge = 12, tint = 0 } = {}) => {
     sv.style.visibility = d ? 'visible' : 'hidden'; if (!d) { inner.style.visibility = 'hidden'; return; }
-    set(body, { d }); const tr = `translate(${cx + x} ${HY + y + foot * sc}) rotate(${rot}) scale(${sc * sx} ${sc * sy}) translate(0 ${-foot})`; set(g, { transform: tr }); layer.setAttribute('transform', tr);
+    const col = `rgb(255,${Math.round(lerp(255, 74, tint))},${Math.round(lerp(255, 13, tint))})`; set(body, { d, fill: col, 'stroke-width': edge }); const tr = `translate(${cx + x} ${HY + y + foot * sc}) rotate(${rot}) scale(${sc * sx} ${sc * sy}) translate(0 ${-foot})`; set(g, { transform: tr }); layer.setAttribute('transform', tr);
     if (inner.style.visibility !== 'hidden') inner.style.clipPath = `path("${d}")`;
   };
   const layer = svgEl('g', top);
@@ -107,7 +108,6 @@ export function createFinding(home, { pictures, target }) {
       });
     });
   };
-  burst(() => T + 25, cx, ground, { spread: 50, start: 180 }); burst(() => T + 25, cx, ground, { spread: 50, start: 0 });
 
   // "Đang tìm" with three dots; letters spring in one by one and tuck away the same way
   const lab = div('mx-label', root), ch = [...'Đang tìm'].map(c => { const s = document.createElement('span'); s.textContent = c === ' ' ? '\u00a0' : c; lab.appendChild(s); return s; });
@@ -138,8 +138,12 @@ export function createFinding(home, { pictures, target }) {
       }
     };
   });
-  let last, t2, T, toIcon;
-  const stopAfter = i => { last = turns[i]; t2 = last.end; T = t2 + OUT; toIcon = [last.P, align(last.P, shape('house'))]; };
+  let last, t2, T, flat;
+  const marker = createMarker(root, cx, ground);
+  // a picture's outline turned, slanted and stretched round its middle
+  const turned = (P, x, y, rot, skew, sx, sy) => { const a = rot * PI / 180, s = Math.tan(skew * PI / 180); return P.map(([u, v]) => { const m = u * sx + s * v * sy, n = v * sy; return [x + m * cos(a) - n * sin(a), y + m * sin(a) + n * cos(a)]; }); };
+  const pad = turned(sample('M-11 0A11 6 0 1 1 11 0A11 6 0 1 1 -11 0Z'), -2, GROUND + 3, -4, 6, 1.25, .74);
+  const stopAfter = i => { last = turns[i]; t2 = last.end; T = t2 + STEM; flat = [turned(last.P, 14, 0, 2.5, -6, 1.02, 1.02), align(last.P, pad)]; };
   stopAfter(turns.length - 1);
   const first = turns[0], slot = GRAPHICS[first.id].at[0];
   const steps = turns.slice(1).map((n, i) => [turns[i].P, align(turns[i].P, n.P)]);
@@ -167,21 +171,10 @@ export function createFinding(home, { pictures, target }) {
   })();
 
   /* ---- last picture → marker ---- */
-  // whatever is showing shrinks into a tiny house while the orange grows behind it: it ends up as the icon in the marker
+  // the picture is pulled aside and slams down into a flat pad; from there on it is the marker's (marker.js)
   const leave = t => {
-    const u = t - t2, m = k(u, [0, 0], [90, -.06], [270, 1, EZ.whip]), c = clamp(m, 0, 1), sc = lerp(1, .2, m), hop = u > 270, y = -6 * c + (hop ? k(u, [270, 0], [360, -58, EZ.pop], [OUT, cy - 12 - (HY - 6), EZ.heavy]) : 0);
-    const sx = hop ? k(u, [270, 1.2], [350, .84, EZ.pop], [OUT, .9]) : 1, sy = hop ? k(u, [270, .8], [350, 1.2, EZ.pop], [OUT, 1.14]) : 1, tip = k(u, [300, 0], [OUT - 20, 1, EZ.io]);
-    drawBody(hop ? '' : u < 2 ? GRAPHICS[last.id].d : line(mix(...toIcon, k(u, [70, 0], [250, 1, EZ.whip]))), { y: y + 3.2 * c, sc, foot: 0 });
-    drawBall({ x: cx, y: HY + y, s: k(u, [60, 0], [270, S + 6, EZ.whip], [360, S]), pv: hop ? 1 : 0, sx, sy, tip, house: 1, ics: hop ? 1 : 0 });
-  };
-  const landing = t => {
-    const u = t - T; drawBody('');
-    drawBall({
-      x: cx, tip: 1, house: 1, sh: k(u, [0, .5], [45, 1], [190, .35], [300, 1]),
-      y: cy + k(u, [0, -12], [40, 3, EZ.lin], [115, 4], [215, -13, EZ.pop], [320, 2, EZ.heavy], [LANDING, 0]),
-      sx: k(u, [0, .9], [40, 1.26, EZ.lin], [115, 1.3], [215, .87, EZ.pop], [320, 1.07, EZ.heavy], [LANDING, 1]),
-      sy: k(u, [0, 1.14], [40, .73, EZ.lin], [115, .69], [215, 1.17, EZ.pop], [320, .94, EZ.heavy], [LANDING, 1])
-    });
+    const u = t - t2, e = k(u, [PULL, 0], [PAD, 1, EZ.slam]); drawBall({ x: 0, y: 0, show: 0 });
+    drawBody(u >= PAD ? '' : line(u < PULL ? mix(last.P, flat[0], u / PULL) : mix(...flat, e)), { edge: lerp(12, 0, e), tint: clamp(e * 1.7 - .2, 0, 1) });
   };
   // everything that isn't the text box gets out of the way
   const surroundings = t => {
@@ -194,13 +187,14 @@ export function createFinding(home, { pictures, target }) {
 
   let now = 0;
   return {
-    // times that depend on where the run ends: the marker's touchdown and the very end
-    get lands() { return T + 40; }, get duration() { return T + LANDING; },
-    settled: () => now > t1 + 140, finish: () => { const i = indexAt(now); if (now < t2) stopAfter(max(ALL - 1, now < turns[i].end ? i : min(i + 1, turns.length - 1))); },
+    // times that depend on where the run ends: the marker's touchdown and the very end. `tiles` is when the map starts to show
+    get lands() { return T + SLAM; }, get tiles() { return T + SLAM + 99; }, get duration() { return T + TOUCH; },
+    settled: () => now > t1 + 140, finish: () => { const i = indexAt(now); if (now < t2) stopAfter(max(min(ALL, turns.length) - 1, now < turns[i].end ? i : min(i + 1, turns.length - 1))); },
     render(t) {
-      now = t = clamp(t, 0, T + LANDING); surroundings(t); inner.style.visibility = 'hidden';
-      if (t < t1) enter(t); else if (t < t2) { finding(t); drawBall({ x: 0, y: 0, show: 0 }); } else if (t < T) leave(t); else landing(t);
-      root.classList.toggle('small', t > t2 + 120); ball.style.zIndex = t >= t2 ? 0 : 3; turns.forEach(c => c.draw(t)); drawLabel(t); bursts.forEach(b => b(t));
+      now = t = clamp(t, 0, T + TOUCH); surroundings(t); inner.style.visibility = 'hidden';
+      if (t < t1) enter(t); else if (t < t2) { finding(t); drawBall({ x: 0, y: 0, show: 0 }); } else leave(t);
+      marker(t - t2);
+      root.classList.toggle('small', t > t2 + PULL); turns.forEach(c => c.draw(t)); drawLabel(t); bursts.forEach(b => b(t));
     },
     destroy() {
       root.remove(); home.classList.remove('leaving'); boxEl.style.visibility = ''; sendEl.style.cssText = '';

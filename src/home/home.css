@@ -180,3 +180,4 @@
 }
 @media (max-height:760px) and (min-width:761px){.home h1{margin-bottom:26px}.previews{margin-top:40px}.cp-field{margin-bottom:24px}}
 @media (prefers-reduced-motion:reduce){.home *{animation:none!important;transition:none!important}}
+.opening .side{visibility:hidden}   /* on a phone the bar is too wide to slide all the way out */

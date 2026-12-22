@@ -10,7 +10,7 @@ const routeOf = () => (location.hash.replace(/^#\/?/, '').startsWith('search') ?
 //   #/        the front page
 //   #/search  the map search page, opened with what the front page collected
 // `tune` passes design options to the front page (the lab does).
-// A search from the front page starts the search page underneath it, and the front page then breaks away around the marker.
+// A search from the front page starts the search page underneath it, and the front page then opens up from the marker.
 export default function App({ tune }) {
   const [route, setRoute] = useState(routeOf);
   const [q, setQ] = useState('');

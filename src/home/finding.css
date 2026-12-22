@@ -6,7 +6,7 @@
 .mx-house,.mx-top,.mx-fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mx-house{filter:drop-shadow(0 12px 14px rgba(30,30,25,.16))}
 .small .mx-house{filter:none}
-.mx-ball{position:absolute;left:0;top:0;width:0;height:0}
+.mx-ball{z-index:3;position:absolute;left:0;top:0;width:0;height:0}
 .mx-ball>*{position:absolute}
 .mx-head{background:var(--or);border:0 solid #fff;box-shadow:0 12px 22px -10px rgba(110,30,0,.5)}
 .mx-ic{left:-10.5px;top:-10.5px;width:21px;height:21px;color:#fff}
@@ -16,3 +16,12 @@
 .mx-label{position:absolute;left:0;top:0;display:flex;align-items:center;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:22px;color:#1B1B1A;white-space:nowrap}
 .mx-label span{display:block}
 .mx-label i{display:block;width:3.5px;height:3.5px;margin:7px 0 0 3px;border-radius:50%;background:currentColor}
+/* the marker (marker.js) */
+.mk-stem{position:absolute;z-index:3;box-sizing:border-box;background:var(--or);box-shadow:0 18px 36px -10px rgba(110,30,0,.42)}
+.mk-pin{position:absolute;z-index:3;width:46px;height:58px;margin:-55px 0 0 -23px;transform-origin:50% 96%}
+.mk-head{position:absolute;left:0;top:0;box-sizing:border-box;width:46px;height:46px;border-radius:50% 50% 50% 0;rotate:-45deg;background:var(--or);border:2.5px solid #fff;box-shadow:0 14px 26px -8px rgba(110,30,0,.5)}
+.mk-shadow{position:absolute;z-index:2;width:24px;height:7px;margin:-4px 0 0 -12px;border-radius:50%;background:rgba(30,30,25,.3);filter:blur(2px)}
+.mk-win{position:absolute;left:10px;top:10px;width:26px;height:26px;border-radius:50%;overflow:hidden;color:#fff;-webkit-mask-image:linear-gradient(transparent 0%,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(transparent 0%,#000 18%,#000 82%,transparent 100%)}
+.mk-win span{display:grid;place-items:center;width:26px;height:26px}
+.mk-win svg{display:block}
+.mk-fx{position:absolute;inset:0;z-index:4;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round}

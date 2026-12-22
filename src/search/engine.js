@@ -3,6 +3,7 @@
 // React owns the content; this owns the per-frame geometry (60fps work stays out of React renders).
 import L from 'leaflet';
 import { ACCENT, INK, LINE, NS, reduce, E, CSS, clamp, lerp, Sp, play } from '../lib/motion.js';
+import { loop } from '../lib/loop.js';
 import { DATA } from './data.js';
 
 const RAIL = 52, TOP0 = 30, STEP = 50;
@@ -20,7 +21,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 export function createSearchEngine(R, live, cb, opts = {}) {
   const { row, rail, svg, defs } = R;
   const handoff = opts.handoff || null;
-  let alive = true, raf = 0;
+  let alive = true, stop = null;
 
   /* ---------------- map ---------------- */
   const map = L.map(R.map, { zoomControl: false, attributionControl: true, zoomSnap: .25 });
@@ -297,7 +298,6 @@ export function createSearchEngine(R, live, cb, opts = {}) {
       drawGhost(p, dt, r);
       drawPill(p, dt, r);
     }
-    raf = requestAnimationFrame(frame);
   }
 
   function fitAll(ids, animate, visLeft, duration) {
@@ -355,7 +355,7 @@ export function createSearchEngine(R, live, cb, opts = {}) {
     // every marker waits, including the top one: the hero's own pin stands in for it until its landing is fully done
     DATA.forEach(d => { const el = mkEl(d.id); if (el) el.style.visibility = 'hidden'; });
   }
-  raf = requestAnimationFrame(frame);
+  stop = loop(frame, 3000);   // panels also open while the tab is in the background
 
   return {
     map, PANELS, VIS, toggleTo, showDetail, closeDetail, fitAll, touchdown, hop, setShown, highlight, keepInView, mkEl, mapVisible,
@@ -377,7 +377,7 @@ export function createSearchEngine(R, live, cb, opts = {}) {
       });
     },
     destroy() {
-      alive = false; cancelAnimationFrame(raf); clearTimeout(slow);
+      alive = false; stop(); clearTimeout(slow);
       R.map.removeEventListener('click', onMapDivClick); R.map.removeEventListener('pointerover', onMapDivOver);
       ORDER.forEach(p => { p.pill.hit.remove(); p.pill.ghost.hit.remove(); p.pill.g.remove(); p.pill.ghost.g.remove(); });
       defs.innerHTML = '';

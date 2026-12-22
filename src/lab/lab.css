@@ -6,3 +6,7 @@ body .lab-bar{position:fixed;left:50%;top:12px;translate:-50% 0;z-index:90;displ
 .lab-slide span{display:flex;justify-content:space-between}
 .lab-slide input{width:100%;height:14px;margin:0;accent-color:#FF4A0D;cursor:grab}
 .lab-slide b{font-weight:600;font-variant-numeric:tabular-nums}
+.lab-pick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;flex-basis:100%}.lab-pick span{font-weight:600;margin-right:8px}
+.lab-pick button[aria-pressed=true]{background:#1B1B1A;color:#fff}
+/* out of the way while a search plays, and off the search page's header */
+.lab-bar,.lab-show{transition:opacity 160ms}body:has(.home.leaving) :is(.lab-bar,.lab-show){opacity:0;pointer-events:none}body:not(:has(.home)) .lab-bar{top:auto;bottom:14px}

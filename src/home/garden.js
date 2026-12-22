@@ -33,10 +33,12 @@ function grow(w, h, keep) {
       P.push({ side, x, y, a, want, free: room(side, x, y, a, n).map(d => min(d, far)), r, len: 0, z, kind, n, k: hash(n, 52), corner, dx: 0, v: 0 }); return;
     }
   };
+  // no plant stands straight: each leans its own way, some a little and some more
+  const lean = n => (hash(n, 2) > .5 ? 1 : -1) * (.1 + .36 * hash(n, 16));
   for (let z = 0; z < 4; z++) {
     const gap = [124, 140, 165, 205][z] * sqrt(u), top = Math.round(w / gap), tall = Math.round(h / gap), reach = [1.12, 1, .92, 1.08][z];
-    for (let i = 0; i < top; i++) for (const m of [0, 1]) { const n = z * 100 + i + m * 1000, at = k => (i + .1 + hash(n, 1) * .8 + k * .3) / top, want = (190 + 130 * hash(n, 3)) * reach; if (m) add('b', k => [at(k) * w, h + 8, -PI / 2 + (hash(n, 2) - .5) * .5 - (at(k) - .5) * .2], want, z, RISE[(i * 3 + z * 4 + floor(hash(n, 51) * 2)) % RISE.length], n, 2); else add('t', k => [at(k) * w, -8, PI / 2 + (hash(n, 2) - .5) * .4 + (at(k) - .5) * .25], want, z, HANG[(i * 3 + z * 5 + floor(hash(n, 51) * 2)) % HANG.length], n); }
-    for (let i = 0; i < tall; i++) for (const m of [1, -1]) { const n = z * 100 + i + (m > 0 ? 2000 : 2500), y0 = (i + .15 + hash(n, 1) * .7) / tall; if (y0 < .1 || y0 > .9) continue; add(m > 0 ? 'r' : 'l', () => [m > 0 ? w + 8 : -8, y0 * h, (m > 0 ? PI : 0) + (hash(n, 2) - .5) * .5], (phone ? 80 : 130) + 130 * hash(n, 3), z, SIDE[(i * 3 + z * 3 + (m > 0 ? 0 : 4) + floor(hash(n, 51) * 2)) % SIDE.length], n); }
+    for (let i = 0; i < top; i++) for (const m of [0, 1]) { const n = z * 100 + i + m * 1000, at = k => (i + .1 + hash(n, 1) * .8 + k * .3) / top, want = (190 + 130 * hash(n, 3)) * reach; if (m) add('b', k => [at(k) * w, h + 8, -PI / 2 + lean(n) - (at(k) - .5) * .2], want, z, RISE[(i * 3 + z * 4 + floor(hash(n, 51) * 2)) % RISE.length], n, 2); else add('t', k => [at(k) * w, -8, PI / 2 + lean(n) + (at(k) - .5) * .25], want, z, HANG[(i * 3 + z * 5 + floor(hash(n, 51) * 2)) % HANG.length], n); }
+    for (let i = 0; i < tall; i++) for (const m of [1, -1]) { const n = z * 100 + i + (m > 0 ? 2000 : 2500), y0 = (i + .15 + hash(n, 1) * .7) / tall; if (y0 < .1 || y0 > .9) continue; add(m > 0 ? 'r' : 'l', () => [m > 0 ? w + 8 : -8, y0 * h, (m > 0 ? PI : 0) + lean(n) * 1.15], (phone ? 80 : 130) + 130 * hash(n, 3), z, SIDE[(i * 3 + z * 3 + (m > 0 ? 0 : 4) + floor(hash(n, 51) * 2)) % SIDE.length], n); }
   }
   // the order in which plants join as the amount goes up: the golden ratio keeps any part of them evenly spread along the edge
   for (let z = 0; z < 4; z++) 'tblr'.split('').forEach((d, q) => { const L = P.filter(p => p.z === z && p.side === d).sort((a, b) => 'lr'.includes(d) ? a.y - b.y : a.x - b.x); L.forEach((p, i) => { p.at = (i * .618 + hash(z * 9 + q, 60)) % 1; }); L.sort((a, b) => a.at - b.at).forEach((p, i) => { p.at = (i + .5) / L.length; const at = (i + q * 2) % TONE[z].length; p.T = TONE[z][at]; p.warm = WARM[z].includes(at); }); });
@@ -60,11 +62,19 @@ function grow(w, h, keep) {
 const EVEN = .62, MORE = { t: 1.6, b: 1.3, l: 1.2, r: 1.3 };
 const share = (p, b) => lerp((b > .5 ? 1.75 - b * 1.5 : 1) * MORE[p.side], (p.logo ? 1.5 : EVEN) * b * 2, p.corner);
 
+// Blown off the page: a plant is swept past its own edge, foot and all, the ones nearest to the blast first
+const GONE = .62;
+function leave(c, p, s, blow) {
+  if (s.mode !== 'out') return plant(c, p, s, blow);
+  const { x, y } = p, u = clamp((s.modeT - .05 - .1 * p.k - hypot(x - s.from.x, y - s.from.y) / 9000) / .4, 0, 1), d = (p.len * 1.25 + 90) * u ** 2; if (u >= 1) return;
+  p.x -= cos(p.a) * d; p.y -= sin(p.a) * d; plant(c, p, s, blow); p.x = x; p.y = y;
+}
+
 // Each depth is kept on its own sheet. The near ones are redrawn every other frame and the far ones every fourth, which leaves the time to the flying leaves.
 function layer(c, P, s, z, blow) {
-  const K = P.sheets ??= [], r = c.getTransform().a, W = c.canvas.width, H = c.canvas.height; let k = K[z]; const fresh = !k || k.v.width !== W || k.v.height !== H;
+  const K = P.sheets ??= [], r = c.getTransform().a, W = c.canvas.width, H = c.canvas.height; const every = s.mode === 'out' ? (z > 1 ? 1 : 2) : z > 1 || s.rush ? 2 : 4; let k = K[z]; const fresh = !k || k.v.width !== W || k.v.height !== H;
   if (fresh) { const [v, q] = sheet(W, H); k = K[z] = { v, q, n: 0 }; }
-  if (fresh || s.still || ++k.n % (z > 1 || s.rush ? 2 : 4) === (z > 1 || s.rush ? z % 2 : z * 2)) { k.q.setTransform(1, 0, 0, 1, 0, 0); k.q.clearRect(0, 0, W, H); k.q.setTransform(r, 0, 0, r, 0, 0); for (const p of P) if (p.z === z) { const on = smooth((min(1, s.amt * share(p, s.corner)) - p.at) * 14 + .5); const q = clamp(s.reach, 0, 1) * (REACH.length - 1), i = min(REACH.length - 2, floor(q)); p.len = min(p.want * (.5 + s.reach), lerp(p.free[i], p.free[i + 1], q - i)); p.len = lerp(p.len, min(p.len, lerp(p.even[i], p.even[i + 1], q - i)), p.corner * min(1, 2 - 2 * s.corner)) * on * (p.thin ?? 1); if (p.len > 32) plant(k.q, p, s, blow); else p.S = null; } }
+  if (fresh || s.still || ++k.n % every === (every > 2 ? z * 2 : z % every)) { s.every = every; k.q.setTransform(1, 0, 0, 1, 0, 0); k.q.clearRect(0, 0, W, H); k.q.setTransform(r, 0, 0, r, 0, 0); for (const p of P) if (p.z === z) { const on = smooth((min(1, s.amt * share(p, s.corner)) - p.at) * 14 + .5); const q = clamp(s.reach, 0, 1) * (REACH.length - 1), i = min(REACH.length - 2, floor(q)); p.len = min(p.want * (.5 + s.reach), lerp(p.free[i], p.free[i + 1], q - i)); p.len = lerp(p.len, min(p.len, lerp(p.even[i], p.even[i + 1], q - i)), p.corner * min(1, 2 - 2 * s.corner)) * on * (p.thin ?? 1); if (p.len > 32) leave(k.q, p, s, blow); else p.S = null; } }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(k.v, 0, 0); c.restore();
 }
 
@@ -72,29 +82,49 @@ function layer(c, P, s, z, blow) {
 // time to the next event: mostly short, sometimes a long calm
 const pause = (t, lo, hi) => lo + (hi - lo) * hash(t, 77) ** 2.2;
 const rim = (k, w, h) => { const a = hash(k) * TAU, r = .8 + hash(k, 2) * .35; return [w / 2 + cos(a) * w * .47 * r, h / 2 + sin(a) * h * .46 * r]; };   // a place near the edge of the page
-const STORM = [30, 60], BLOW = 2.3, LONGEST = 8, EASE = .45;   // seconds between two strong winds, the least and the most one lasts (it blows until the last leaf is gone), and how long it dies down
-const EMPTY = 1.8, REFILL = 4.2;   // then the page stays empty for 2 seconds, and from second 2 to 6 the leaves come back one by one (they need a moment to fly in)
+const BLOW = 2.3, LONGEST = 8, EASE = .45;   // the least and the most seconds a strong wind lasts (it blows until the last leaf is gone), and how long it dies down
+const EMPTY = .4, REFILL = 9, CALM = 12;   // then the leaves drift back gradually, a few at a time and loosely overlapping, until the page is full after 10 seconds. It stays full for 2, and then it blows again
+const FULL = 2200;   // the speed of a strong wind at 100
 
 /** All the air on the page: small gusts from any side, now and then a whirl, the pointer, and rarely one strong wind that clears everything. at(x, y) is its speed there in px/s. */
 function weather() {
   let G = [], W = [], T = [], K = null, gustAt = 0, whirlAt = 0, stormAt = 0, asked = 0, lx = null, ly = 0;
-  const air = { storm: 0, a: 0, ends: 0, step(s, w, h) {
-    const t = s.t, dt = s.dt; if (!stormAt) { stormAt = t + 16; whirlAt = t + 4; asked = s.storm; }
+  // small gusts and whirls: when new ones come, how they move, and their speed at (x, y)
+  const spawn = (t, w, h) => {
+    if (t > gustAt) { const n = hash(t, 5) > .74 ? 2 : 1; for (let i = 0; i < n; i++) { const [x, y] = rim(t + i * 9, w, h); G.push({ x, y, a: hash(t, i + 1) * TAU, r: 170 + 260 * hash(t, i + 2), v: 190 + 330 * hash(t, i + 3) ** 1.5, age: 0, life: .9 + 1.7 * hash(t, i + 4), bow: (hash(t, i + 6) - .5) * 1.1 }); } gustAt = t + pause(t, .4, 4.4); }
+    if (t > whirlAt) { const [x, y] = rim(t, w, h); W.push({ x, y, m: hash(t, 1) > .5 ? 1 : -1, r: 80 + 120 * hash(t, 2), v: 230 + 190 * hash(t, 3), age: 0, life: 3 + 4 * hash(t, 4), k: hash(t, 5) * 90 }); whirlAt = t + 7 + 11 * hash(t, 9); }
+  }, step = (t, dt, w, h) => {
+    G = G.filter(g => (g.age += dt / g.life) < 1); for (const g of G) { g.a += g.bow * dt; g.x += cos(g.a) * g.v * .5 * dt; g.y += sin(g.a) * g.v * .5 * dt; g.on = smooth(g.age * 4) * smooth((1 - g.age) * 1.8) * g.v; }
+    W = W.filter(g => (g.age += dt / g.life) < 1); for (const g of W) { const q = n1(t * .35 + g.k) * PI * 1.4 + g.k, o = smooth((1.5 - middle(g.x, g.y, w, h)) * 2), dx = g.x - w / 2, dy = g.y - h / 2, r = hypot(dx, dy) + 1; g.vx = cos(q) * 62 + dx / r * o * 120; g.vy = sin(q) * 44 + dy / r * o * 120; g.x = clamp(g.x + g.vx * dt, 10, w - 10); g.y = clamp(g.y + g.vy * dt, 10, h - 10); g.on = smooth(g.age * 5) * smooth((1 - g.age) * 5); }
+  }, eddies = (x, y) => {
+    let vx = 0, vy = 0; for (const g of G) { const d = ((x - g.x) ** 2 + (y - g.y) ** 2) / (g.r * g.r); if (d < 5) { const q = exp(-d) * g.on; vx += cos(g.a) * q; vy += sin(g.a) * q; } } 
+    for (const g of W) { const dx = x - g.x, dy = y - g.y, d = hypot(dx, dy) + 1, u = d / g.r; if (u > 4) continue; const spin = u * exp(1 - u) * g.v * g.on * g.m, pull = (g.age < .8 ? -.36 * (u - .55) * exp(1 - u) : .9 * exp(-u)) * g.v * g.on; vx += -dy / d * spin + dx / d * pull + g.vx * exp(-u) * g.on; vy += dx / d * spin + dy / d * pull + g.vy * exp(-u) * g.on; }
+    return [vx, vy];
+  };
+  const air = { eddies, storm: 0, a: 0, ends: 0, step(s, w, h) {
+    const t = s.t, dt = s.dt; if (!stormAt) { stormAt = t + 7; whirlAt = t + 4; asked = s.storm; }
+    // a search takes over: all winds stop, and the page breathes in, then out (see at)
+    air.mode = s.mode; air.mt = s.modeT; air.s = s; air.w = w; air.h = h; if (s.mode) {
+      K = null; air.storm = 0; T = []; stormAt = t + CALM; if (s.mode !== 'in' || s.modeT < dt * 2) { G = []; W = []; gustAt = t + 1; whirlAt = t + 1.6; }
+      // while the pictures play, the small gusts and the whirls go on as always
+      if (s.mode === 'in') spawn(t, w, h);
+      step(t, dt, w, h); return;
+    }
     // a strong wind: everything holds its breath, then a front crosses the page
     if (!K && (t > stormAt || s.storm !== asked)) { asked = s.storm; K = { t: -.55, v: 300 + 1900 * s.strong, a: hash(t, 3) * TAU, far: abs(w) + abs(h) }; air.a = K.a; G = []; W = []; }
-    if (K) { K.t += dt; K.w = w; K.h = h; if (!K.off && (K.t > BLOW && !s.flying || K.t > LONGEST)) { K.off = K.t; air.ends = t; } if (K.off && K.t > K.off + EASE) { K = null; stormAt = t + lerp(...STORM, hash(t, 8)); gustAt = t + 2; whirlAt = t + 9; } } air.storm = K ? (K.t > 0 ? 1 : -1) : 0;
-    if (!K && t > gustAt) { const n = hash(t, 5) > .74 ? 2 : 1; for (let i = 0; i < n; i++) { const [x, y] = rim(t + i * 9, w, h); G.push({ x, y, a: hash(t, i + 1) * TAU, r: 170 + 260 * hash(t, i + 2), v: 190 + 330 * hash(t, i + 3) ** 1.5, age: 0, life: .9 + 1.7 * hash(t, i + 4), bow: (hash(t, i + 6) - .5) * 1.1 }); } gustAt = t + pause(t, .4, 4.4); }
-    G = G.filter(g => (g.age += dt / g.life) < 1); for (const g of G) { g.a += g.bow * dt; g.x += cos(g.a) * g.v * .5 * dt; g.y += sin(g.a) * g.v * .5 * dt; g.on = smooth(g.age * 4) * smooth((1 - g.age) * 1.8) * g.v; }
-    if (!K && t > whirlAt) { const [x, y] = rim(t, w, h); W.push({ x, y, m: hash(t, 1) > .5 ? 1 : -1, r: 80 + 120 * hash(t, 2), v: 230 + 190 * hash(t, 3), age: 0, life: 3 + 4 * hash(t, 4), k: hash(t, 5) * 90 }); whirlAt = t + 7 + 11 * hash(t, 9); }
-    W = W.filter(g => (g.age += dt / g.life) < 1); for (const g of W) { const q = n1(t * .35 + g.k) * PI * 1.4 + g.k, o = smooth((1.5 - middle(g.x, g.y, w, h)) * 2), dx = g.x - w / 2, dy = g.y - h / 2, r = hypot(dx, dy) + 1; g.vx = cos(q) * 62 + dx / r * o * 120; g.vy = sin(q) * 44 + dy / r * o * 120; g.x = clamp(g.x + g.vx * dt, 10, w - 10); g.y = clamp(g.y + g.vy * dt, 10, h - 10); g.on = smooth(g.age * 5) * smooth((1 - g.age) * 5); }
+    if (K) { K.t += dt; K.w = w; K.h = h; if (!K.off && (K.t > BLOW && !s.flying || K.t > LONGEST)) { K.off = K.t; air.ends = t; } if (K.off && K.t > K.off + EASE) { K = null; stormAt = air.ends + CALM; gustAt = t + 2; whirlAt = t + 9; } } air.storm = K ? (K.t > 0 ? 1 : -1) : 0;
+    if (!K) spawn(t, w, h);
+    step(t, dt, w, h);
     // the pointer drags the air along behind it
     if (s.pw > .1) { if (lx !== null) { const vx = (s.px - lx) / max(.008, s.real), vy = (s.py - ly) / max(.008, s.real), v = hypot(vx, vy), e = T[T.length - 1]; if (v > 60 && (!e || hypot(e.x - s.px, e.y - s.py) > 26)) T.push({ x: s.px, y: s.py, vx: vx * min(1, 900 / v), vy: vy * min(1, 900 / v), age: 0 }); } lx = s.px; ly = s.py; } else lx = null;
     T = T.filter(q => (q.age += dt / 1.25) < 1).slice(-26); for (const q of T) { q.x += q.vx * .16 * dt; q.y += q.vy * .16 * dt; }
   }, at(x, y) {
     let vx = 0, vy = 0;
+    // in: every edge has its own wind that blows straight away from it, hard at first and then steady. out: one blast from the middle
+    if (air.mode === 'in') { const { w, h, mt } = air, v = (760 * exp(-mt * 1.5) + 130 + 50 * n1(mt * 1.7 + (x + y) * .002)) * smooth(mt * 7), a = w * .24, b = h * .26, [ex, ey] = eddies(x, y); return [ex + v * (exp(-max(0, x) / a) - exp(-max(0, w - x) / a)), ey + v * (exp(-max(0, y) / b) - exp(-max(0, h - y) / b))]; }
+    if (air.mode === 'out') { const dx = x - air.s.from.x, dy = y - air.s.from.y, r = hypot(dx, dy) + 1, v = FULL * smooth((air.mt - r / 5200) * 14), q = n1(x * .006 + y * .005 + air.mt * 4) * .3; return [(dx - dy * q) / r * v, (dy + dx * q) / r * v]; }
     if (K) { const ca = cos(K.a), sa = sin(K.a), along = ((x - K.w / 2) * ca + (y - K.h / 2) * sa) / K.far + .5, v = K.t < 0 ? -70 * smooth((K.t + .55) / .5) : K.v * smooth((K.t - along * .55) * 5) * (K.off ? smooth(1 - (K.t - K.off) / EASE) : 1), sway = n1(x * .004 + y * .003 - K.t * 3) * .28; vx += (ca - sa * sway) * v; vy += (sa + ca * sway) * v; }
-    for (const g of G) { const d = ((x - g.x) ** 2 + (y - g.y) ** 2) / (g.r * g.r); if (d < 5) { const q = exp(-d) * g.on; vx += cos(g.a) * q; vy += sin(g.a) * q; } }
-    for (const g of W) { const dx = x - g.x, dy = y - g.y, d = hypot(dx, dy) + 1, u = d / g.r; if (u > 4) continue; const spin = u * exp(1 - u) * g.v * g.on * g.m, pull = (g.age < .8 ? -.36 * (u - .55) * exp(1 - u) : .9 * exp(-u)) * g.v * g.on; vx += -dy / d * spin + dx / d * pull + g.vx * exp(-u) * g.on; vy += dx / d * spin + dy / d * pull + g.vy * exp(-u) * g.on; }
+    const [ex, ey] = eddies(x, y); vx += ex; vy += ey;
     let hx = 0, hy = 0, n = 0; for (const q of T) { const d = ((x - q.x) ** 2 + (y - q.y) ** 2) / 15000; if (d > 5) continue; const k = exp(-d) * (1 - q.age); hx += q.vx * k; hy += q.vy * k; n += k; } const m = .75 / max(1, n * .8); return [vx + hx * m, vy + hy * m];
   } }; return air;
 }
@@ -103,35 +133,56 @@ function weather() {
 /** size(w, h, s) and draw(c, w, h, s), with s = t seconds and dt since the last frame (both slow down in slow motion), real the true dt, still for
  *  less motion, grow 0..1 at the start, the numbers of Ambient.jsx (amt, corner, fill, reach, leaves, strong, storm), px, py, pw the pointer and
  *  its weight, keep the sidebar's places that stay free [x, y, half width, half height] with the logo first, back how far everything has stepped back from
- *  the text box (0, or 1 while someone writes; it runs in true time and springs past 1 at first) and from the point it is pushed away from, wave(x, y) height of the ripples there. */
+ *  the text box (0, or 1 while someone writes; it runs in true time and springs past 1 at first, and below 0 everything is drawn towards it) and from the point it is pushed away from, wave(x, y) height of the ripples there,
+ *  blind to let time pass without drawing. For a search, mode is 'in' or 'out' for modeT seconds; empty is set once everything has left the page. */
 export function garden() {
-  let P = [], L = [], air = weather();
+  let P = [], L = [], air = weather(), shared = false;
+  // where a leaf stays during a search: its own place on the page, round which it keeps wandering
+  const spot = (l, s, w, h) => [(l.to?.[0] ?? .5) * w + 30 * n1(s.t * .2 + l.i * 3) + 12 * sin(s.modeT * .9 + l.i), (l.to?.[1] ?? .1) * h + 26 * n1(s.t * .23 + l.i * 7 + 40)];
+  // Places for n leaves: some in every corner, a good part loosely along the four edges, the rest between there and the middle, which stays free.
+  // Each goes to the leaf that is nearest, starting from the middle. Leaves from number `had` on are not on the page yet and fly in.
+  const scatter = (n, had, w, h) => {
+    const Q = [], free = L.slice(0, n), rx = min(w * .3, 360) + 20, ry = min(h * .3, 240), open = (x, y, k = 1) => hypot((x - .5) * w / rx, ((y - .5) * h - 20) / ry) > k; for (let i = had; i < n; i++) L[i].back = 1;
+    const M = min(3, Math.round(n / 22)); for (let c = 0; c < 4; c++) for (let i = 0; i < M; i++) { const x = .025 + (.03 + .1 * hash(c * 9 + i, 31)) * (i ? 1 : .4), y = .04 + (.03 + .15 * hash(c * 9 + i, 32)) * (i === 1 ? .4 : 1); Q.push([c & 1 ? 1 - x : x, c > 1 ? 1 - y : y]); }
+    const E = Math.round(n * .36), round = 2 * (w + h); for (let i = 0; i < E; i++) { let d = (i + .2 + .6 * hash(i, 33)) / E * round; const m = .025 + .075 * hash(i, 34); if (d < w) Q.push([d / w, m * 1.5]); else if ((d -= w) < h) Q.push([1 - m, d / h]); else if ((d -= h) < w) Q.push([1 - d / w, 1 - m * 1.5]); else Q.push([m, 1 - (d - w) / h]); }
+    for (let k = 1; Q.length < n && k < n * 9; k++) { const x = .08 + .84 * ((k * .7549 + .05 * hash(k, 21)) % 1), y = .1 + .8 * ((k * .5698 + .07 * hash(k, 22)) % 1); if (open(x, y)) Q.push([x, y]); }
+    Q.sort((a, b) => hypot(a[0] - .5, a[1] - .5) - hypot(b[0] - .5, b[1] - .5)); for (const q of Q) { let best = 0, near = 1e9; free.forEach((l, i) => { const d = l.back ? 260 + 300 * hash(l.i, 15) : hypot(l.x - q[0] * w, l.y - q[1] * h); if (d < near) { near = d; best = i; } }); const [l] = free.splice(best, 1); if (l) l.to = q; }
+  };
   // a new leaf waits its turn, then drifts in from any edge
   const enter = (l, s, w, h) => { const k = s.t + l.i, e = hash(k, 1) * (w + h) * 2, a = e < w ? [e, -34] : e < w + h ? [w + 34, e - w] : e < w * 2 + h ? [e - w - h, h + 34] : [-34, e - w * 2 - h]; l.x = a[0]; l.y = a[1]; const q = atan2(h / 2 - l.y, w / 2 - l.x) + (hash(k, 2) - .5) * 1.5, v = 55 + 60 * hash(k, 3); l.vx = cos(q) * v; l.vy = sin(q) * v; l.push = 1; l.in = [l.vx, l.vy]; l.back = 0; };
   return { size: sized((w, h, S) => { P = grow(w, h, S?.keep || []); L = Array.from({ length: Math.round(clamp(w * h / 4100, 80, 440)) }, (_, i) => { let x, y, k = 0; do { x = hash(i, 1 + k) * w; y = hash(i, 2 + k) * h; k += 7; } while (middle(x, y, w, h) < 1.1 && k < 90); return { i, x, y, vx: 0, vy: 0, d: hash(i, 3), k: hash(i, 4), a: hash(i, 5) * TAU, sp: 0, ph: hash(i, 6) * 9, shape: i % SHAPES, z: 8 + 9 * hash(i, 8) + 14 * hash(i, 8) ** 4, col: LEAF[(i * 3 + (i / 10 | 0)) % LEAF.length], back: 0, push: 0 }; }); }), draw(c, w, h, s) {
-    P.slide(s.fill); air.step(s, w, h); const most = 170 + 240 * s.strong, blow = (x, y) => { const [a, b] = air.at(x, y), v = hypot(a, b), k = v > most ? most / v / 175 : 1 / 175; return [a * k, b * k]; }, n = Math.round(L.length * clamp(s.leaves, 0, 1)), dt = s.dt, storm = air.storm > 0;
+    P.slide(s.fill); air.step(s, w, h); const most = 170 + 240 * s.strong, blow = (x, y) => { const [a, b] = air.at(x, y), v = hypot(a, b), k = v > most ? most / v / 175 : 1 / 175; return [a * k, b * k]; }, had = Math.round(L.length * clamp(s.leaves, 0, 1)), n = s.mode ? min(L.length, Math.round(had * 1.5)) : had, dt = s.dt, storm = air.storm > 0, inn = s.mode === 'in', off = s.mode === 'out';
+    if (inn && !shared) scatter(n, had, w, h); shared = inn;
     for (let i = 0; i < n; i++) {
-      const l = L[i]; if (l.back === Infinity && !air.storm) l.back = air.ends + EMPTY + REFILL * hash(s.t, i); if (l.back) { if (s.t > l.back && !air.storm) enter(l, s, w, h); continue; }
+      const l = L[i]; if (l.back && off) { l.back = Infinity; continue; } if (l.back && inn) { if (hash(i, 14) < s.modeT / .9) { enter(l, s, w, h); const [x, y] = l.to || [.5, 0], m = min(x * w, w - x * w, y * h, h - y * h); if (m === x * w) { l.x = -34; l.y = y * h; } else if (m === w - x * w) { l.x = w + 34; l.y = y * h; } else { l.x = x * w; l.y = m === y * h ? -34 : h + 34; } l.push = 0; } continue; } if (l.back && air.storm) l.back = Infinity; if (l.back === Infinity && !air.storm) l.back = air.ends + EMPTY + REFILL * hash(s.t, i) ** .85; if (l.back) { if (s.t > l.back && !air.storm) enter(l, s, w, h); continue; }
       let [vx, vy] = air.at(l.x, l.y); const near = .6 + l.d * .8, own = l.i * 5.3;
       // depth drifts too, so a leaf passes in front of a plant and later behind it
       l.d = clamp(l.d + n1(s.t * .13 + own) * dt * .22, 0, 1);
       // on top of the wind each leaf has a mind of its own: a slow private course, stronger at some times than at others
       const mood = .5 + .5 * n1(s.t * .23 + own * 2), q = n1(s.t * .19 + own) * TAU, v = 30 * (.25 + mood); vx = vx * near + cos(q) * v; vy = vy * near + sin(q) * v * .8 + 15 * (.5 + l.k) + sin(l.ph) * 14;
       if (l.push) { vx += l.in[0] * l.push; vy += l.in[1] * l.push; l.push = max(0, l.push - dt / 3.5); }
+      // a search draws the leaves in, each to its own place, so they end up all over the page
+      // first the wind takes it there, then it is only loosely held: gusts and whirls carry it off and it drifts back, but not into the middle
+      if (inn) {
+        const [tx, ty] = spot(l, s, w, h), dx = tx - l.x, dy = ty - l.y, r = hypot(dx, dy) + 1, loose = smooth((s.modeT - .8) / .8), v = min(r * lerp(1.9, .75, loose), 190 + 420 * exp(-s.modeT * .9)) * (.7 + .5 * l.k), [ex, ey] = air.eddies(l.x, l.y);
+        vx = (vx - ex) * .22 + ex + dx / r * v; vy = (vy - ey) * .22 + ey + dy / r * v;
+        const mx = l.x - w / 2, my = l.y - h / 2 - 20, m = hypot(mx, my) + 1, g = smooth((1.12 - hypot(mx / min(w * .3, 360), my / min(h * .3, 240))) / .35) * 260; vx += mx / m * g; vy += my / m * g;
+      }
       // each leaf dares to come a different way into the middle before it slides off round the content. A strong wind takes it straight across.
-      const e = middle(l.x, l.y, w, h), edge = .82 + .42 * hash(l.i, 12); if (e < edge && !storm) { const dx = l.x - w / 2, dy = l.y - h / 2, r = hypot(dx, dy) + 1, g = .92 * smooth((edge - e) / .3), m = dx * vy - dy * vx > 0 ? 1 : -1, sp = hypot(vx, vy); vx = lerp(vx, -dy / r * m * sp + dx / r * 60, g); vy = lerp(vy, dx / r * m * sp + dy / r * 60, g); }
-      for (const [x, y, rx, ry] of s.fill > .5 ? s.keep.slice(1) : s.keep) { const dx = l.x - x, dy = l.y - y, ox = abs(dx) - rx, oy = abs(dy) - ry, m = l.z * 1.3 + 16; if (ox > m || oy > m) continue; const g = 150 * smooth((m - max(ox, oy)) / 26); if (oy > ox) vy += sign(dy) * g; else vx += sign(dx) * g + (storm ? 0 : 20); }
+      const e = middle(l.x, l.y, w, h), edge = .82 + .42 * hash(l.i, 12); if (e < edge && !storm && !s.mode) { const dx = l.x - w / 2, dy = l.y - h / 2, r = hypot(dx, dy) + 1, g = .92 * smooth((edge - e) / .3), m = dx * vy - dy * vx > 0 ? 1 : -1, sp = hypot(vx, vy); vx = lerp(vx, -dy / r * m * sp + dx / r * 60, g); vy = lerp(vy, dx / r * m * sp + dy / r * 60, g); }
+      if (!s.mode) for (const [x, y, rx, ry] of s.fill > .5 ? s.keep.slice(1) : s.keep) { const dx = l.x - x, dy = l.y - y, ox = abs(dx) - rx, oy = abs(dy) - ry, m = l.z * 1.3 + 16; if (ox > m || oy > m) continue; const g = 150 * smooth((m - max(ox, oy)) / 26); if (oy > ox) vy += sign(dy) * g; else vx += sign(dx) * g + (storm ? 0 : 20); }
       vy -= s.wave(l.x, l.y) * 200;
-      const quick = min(1, dt * (1.6 + l.k * 2.2) * (storm ? 1.8 : 1)); l.vx += (vx - l.vx) * quick; l.vy += (vy - l.vy) * quick; l.x += l.vx * dt; l.y += l.vy * dt;
+      const quick = min(1, dt * (off ? 9 : (1.6 + l.k * 2.2) * (storm || inn ? 1.8 : 1))); l.vx += (vx - l.vx) * quick; l.vy += (vy - l.vy) * quick; l.x += l.vx * dt; l.y += l.vy * dt;
       const sp = min(700, hypot(l.vx, l.vy)); l.sp += ((.35 + sp * .017) * (l.i & 1 ? 1 : -1) * (.6 + mood * .8) - l.sp) * min(1, dt * 2); l.a += l.sp * dt * .8; l.ph += (abs(l.sp) * 1.4 + .5) * dt;
       // gone: a single leaf is soon replaced, but those that a strong wind took wait until it is over
-      if (l.x < -60 || l.x > w + 60 || l.y > h + 60 || l.y < -60) l.back = air.storm ? Infinity : s.t + 2.5 * hash(s.t, l.i);
+      if (l.x < -60 || l.x > w + 60 || l.y > h + 60 || l.y < -60) l.back = air.storm || off ? Infinity : s.t + 2.5 * hash(s.t, l.i);
     }
-    s.flying = 0; for (let i = 0; i < n; i++) if (!L[i].back) s.flying++;
+    s.flying = 0; for (let i = 0; i < n; i++) if (!L[i].back) s.flying++; s.empty = off && !s.flying && s.modeT > GONE;
+    if (s.blind) return;
     // stepped back: each leaf is pushed outward its own way, a little smaller and deeper among the plants
-    const b = s.back, deep = l => l.d - .3 * b, fly = (from, to) => { for (let i = 0; i < n; i++) { const l = L[i], d = deep(l); if (l.back || d < from || d >= to) continue;
+    const b = s.back, deep = l => s.mode && hash(l.i, 17) < .7 ? 1 : l.d - .3 * b, fly = (from, to) => { for (let i = 0; i < n; i++) { const l = L[i], d = deep(l); if (l.back || d < from || d >= to) continue;
       const z = l.z * (.62 + l.d * .85) * (.3 + .7 * s.grow); if (abs(b) < .002) { blade(c, l, z); continue; }
-      const dx = l.x - s.from.x, dy = l.y - s.from.y, r = hypot(dx, dy) + 1, m = b * (26 + 44 * hash(l.i, 41)) * (.55 + .8 * exp(-r / 420)), x = l.x, y = l.y, a = l.a; l.x += dx / r * m; l.y += dy / r * m; l.a += b * (hash(l.i, 42) - .5) * .9; blade(c, l, z * (1 - .16 * b)); l.x = x; l.y = y; l.a = a; } };
+      const dx = l.x - s.from.x, dy = l.y - s.from.y, r = hypot(dx, dy) + 1, m = b * (b < 0 ? .3 : 1) * (26 + 44 * hash(l.i, 41)) * (.55 + .8 * exp(-r / 420)), x = l.x, y = l.y, a = l.a; l.x += dx / r * m; l.y += dy / r * m; l.a += b * (hash(l.i, 42) - .5) * .9; blade(c, l, z * (1 - .16 * b)); l.x = x; l.y = y; l.a = a; } };
     layer(c, P, s, 0, blow); fly(-9, .25); layer(c, P, s, 1, blow); fly(.25, .5); layer(c, P, s, 2, blow); fly(.5, .76); layer(c, P, s, 3, blow); fly(.76, 2);
   } };
 }
