@@ -193,7 +193,7 @@ h1,h2{text-wrap:balance}
 .hs-pin-head{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#0f172a;border:2.5px solid #fff;box-shadow:0 14px 26px -8px rgba(15,23,42,.55);transition:background-color 200ms ease}
 .hs-pin-icon{position:absolute;left:0;top:0;width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:#fff}
 .hs-pin-shadow{position:absolute;left:50%;bottom:-5px;width:24px;height:7px;margin-left:-12px;border-radius:50%;background:rgba(15,23,42,.3);filter:blur(2px)}
-.mk.on .hs-pin-head{background:var(--accent)}
+.mk.on .hs-pin-head{background:#FF4A0D}
 .pp{transform-origin:50% 100%;display:flex;flex-direction:column;align-items:center;pointer-events:auto;border:0;padding:0;background:none;cursor:pointer}
 .pp .tag{padding:6px 10px;border-radius:10px;background:#fff;color:var(--ink);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 6px 16px rgba(40,40,90,.18);transition:background-color 160ms ease,color 160ms ease}
 .pp .tip{width:10px;height:10px;margin-top:-6px;background:#fff;transform:rotate(45deg);border-radius:2px;transition:background-color 160ms ease}

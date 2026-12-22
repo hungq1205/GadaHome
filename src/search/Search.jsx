@@ -30,11 +30,12 @@ function Bubble({ d, host, onOpen, engine, mode }) {
 }
 
 /**
- * The search page. `handoff` comes from the hero: { x, y, phase } where (x, y) is where the hero's pin
- * landed in this row. phase: 'pending' (covered by the hero) → 'reveal' (tiles uncovering it) → 'done'.
+ * The search page. `handoff` comes from the front page: { x, y, phase } where (x, y) is where its marker lands
+ * in the viewport. phase: 'pending' (the front page still covers this one) → 'done' (the marker is ours now).
+ * `onMapReady` fires once the map around that point has drawn.
  */
-export default function Search({ q, saved, setSaved, handoff }) {
-  const [filters, setFilters] = useState(() => ({ ...defaults(), q }));
+export default function Search({ q, saved, setSaved, handoff, initial, openId, onMapReady }) {
+  const [filters, setFilters] = useState(() => ({ ...defaults(), ...initial, q }));
   useEffect(() => { setFilters(f => (f.q === q ? f : { ...f, q })); }, [q]);
   const items = useMemo(() => DATA.filter(d => matches(filters, d)), [filters]);
   const ids = items.map(d => d.id);
@@ -65,6 +66,7 @@ export default function Search({ q, saved, setSaved, handoff }) {
       onMarkerClick: id => setFocus(id, 'map'),
       onMarkerHover: id => setFocus(id, 'map'),
       onMapClick: () => setFocusState(null),
+      onMapReady: () => onMapReady?.(),
       onDetailClosed: () => setSel(null),
       onSettled: () => { const b = R.row.current.querySelector('.bub'); if (b) e.keepInView(b, 'fit'); }
     }, { handoff: handoff ? { x: handoff.x, y: handoff.y, topId: ids[0], ids } : null });
@@ -76,14 +78,13 @@ export default function Search({ q, saved, setSaved, handoff }) {
     return () => { e.destroy(); eng.current = null; };
   }, []);
 
-  // handoff from the hero: the reveal uncovers the map, then the map travels to the results,
-  // the results panel whips open and the top home lights up in the list and on the map
+  // the front page has gone: its marker becomes ours, the results panel whips open
+  // and the top home lights up in the list and on the map
   const phase = handoff?.phase;
-  // swap the hero's pin for the real marker in the same frame the hero goes away (no frame with two pins, none with zero)
+  // swap the front page's marker for the real one in the same frame (no frame with two, none with zero)
   useLayoutEffect(() => { if (phase === 'done' && ids[0]) eng.current?.showTop(ids[0]); }, [phase]);
   useEffect(() => {
     const e = eng.current; if (!e || !handoff) return;
-    if (phase === 'reveal') e.placeTop(handoff.x, handoff.y);
     if (phase === 'done') {
       // 1. the landed marker is the selected home  2. the map's controls fade in
       // 3. the results panel opens  4. the other homes fade in, nearest first
@@ -117,6 +118,9 @@ export default function Search({ q, saved, setSaved, handoff }) {
     if (swapping) { setStagger(0); return; }
     setStagger(e.showDetail() ? 300 : 0);
   }, []);
+
+  // a home picked on the front page opens its details once the panels are in place
+  useEffect(() => { if (!openId) return; const t = setTimeout(() => openDetail(openId, false), reduce ? 0 : 520); return () => clearTimeout(t); }, []);
 
   const onSave = useCallback((id, heart) => {
     setSaved(s => {

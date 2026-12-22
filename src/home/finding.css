@@ -1,0 +1,18 @@
+.mx{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.mx b{animation:none!important}
+.mx>*{z-index:1}
+.mx-inner{position:absolute;width:0;height:0}
+.mx-piece{position:absolute;left:0;top:0;font-size:12.5px;font-weight:500}
+.mx-house,.mx-top,.mx-fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mx-house{filter:drop-shadow(0 12px 14px rgba(30,30,25,.16))}
+.small .mx-house{filter:none}
+.mx-ball{position:absolute;left:0;top:0;width:0;height:0}
+.mx-ball>*{position:absolute}
+.mx-head{background:var(--or);border:0 solid #fff;box-shadow:0 12px 22px -10px rgba(110,30,0,.5)}
+.mx-ic{left:-10.5px;top:-10.5px;width:21px;height:21px;color:#fff}
+.mx-ic svg{display:block;width:21px;height:21px;overflow:visible}
+.mx-shadow{left:-13px;width:26px;height:7px;border-radius:50%;background:rgba(30,30,25,.3);filter:blur(2px)}
+.mx-fx{fill:none;stroke-width:2.4;stroke-linecap:round;z-index:4}
+.mx-label{position:absolute;left:0;top:0;display:flex;align-items:center;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:22px;color:#1B1B1A;white-space:nowrap}
+.mx-label span{display:block}
+.mx-label i{display:block;width:3.5px;height:3.5px;margin:7px 0 0 3px;border-radius:50%;background:currentColor}

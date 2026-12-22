@@ -12,7 +12,7 @@ const ICON = {
   list: '<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><circle cx="5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="5" cy="17.5" r="1.1" fill="currentColor"/>',
   detail: '<path d="M3.5 11L12 4.5l8.5 6.5V20h-17z"/><path d="M10 20v-5.5h4V20"/>'
 };
-const PIN = '<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg></span></span>';
+const PIN = '<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon"><svg width="21" height="21" viewBox="0 0 21 21"><path transform="translate(10.5 13.7) scale(.2)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="M-40 31V-29L-47 -29L0 -69L47 -29L40 -29V31Z"/></svg></span></span>';
 const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const A = hexToRgb(a), B = hexToRgb(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(',')})`; };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -24,7 +24,10 @@ export function createSearchEngine(R, live, cb, opts = {}) {
 
   /* ---------------- map ---------------- */
   const map = L.map(R.map, { zoomControl: false, attributionControl: true, zoomSnap: .25 });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  let drawn = false;
+  const mapDrawn = () => { if (!drawn && alive) { drawn = true; cb.onMapReady?.(); } };
+  tiles.once('load', mapDrawn); const slow = setTimeout(mapDrawn, 3500);   // a slow or missing connection never holds the search up
   map.setView([21.04, 105.83], 12);
   const markers = {};
   DATA.forEach(d => {
@@ -362,7 +365,7 @@ export function createSearchEngine(R, live, cb, opts = {}) {
     unfreeze() { frozen = false; userMove = false; recordAnchor(); },
     // the hero's reveal has uncovered the map: other homes touch down
     // The other homes appear last: a plain fade, rippling outward from the selected one (further = later).
-    showTop(topId) { const el = mkEl(topId); if (el) el.style.visibility = ''; },
+    showTop(topId) { const el = mkEl(topId); if (!el) return; const h = el.querySelector('.hs-pin-head'); h.style.transition = 'none'; el.classList.add('on'); el.style.visibility = ''; h.offsetWidth; h.style.transition = ''; },
     spreadFrom(topId) {
       const c = map.latLngToContainerPoint(markers[topId].m.getLatLng());
       DATA.forEach(d => {
@@ -374,7 +377,7 @@ export function createSearchEngine(R, live, cb, opts = {}) {
       });
     },
     destroy() {
-      alive = false; cancelAnimationFrame(raf);
+      alive = false; cancelAnimationFrame(raf); clearTimeout(slow);
       R.map.removeEventListener('click', onMapDivClick); R.map.removeEventListener('pointerover', onMapDivOver);
       ORDER.forEach(p => { p.pill.hit.remove(); p.pill.ghost.hit.remove(); p.pill.g.remove(); p.pill.ghost.g.remove(); });
       defs.innerHTML = '';
