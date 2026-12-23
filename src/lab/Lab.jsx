@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import App from '../App.jsx';
 import './lab.css';
 
-const START = { amount: 64, corner: 80, fill: 46, reach: 50, pull: 67, leaves: 22, strong: 24, delay: 300, pace: 100 }, KEY = 'gada-lab-22';
-const saved = () => { try { return { ...START, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return START; } };
+const START = { amount: 64, corner: 80, fill: 46, reach: 59, pull: 67, leaves: 22, strong: 24, delay: 300, pace: 100 }, KEY = 'gada-lab-25';
+const saved = () => { try { return { ...START, ...JSON.parse(localStorage.getItem(KEY) || JSON.stringify({ ...JSON.parse(localStorage.getItem('gada-lab-23')), reach: START.reach })) }; } catch { return START; } };
 const Slider = ({ label, value, onChange, min = 0, max = 100, step = 1, unit = '' }) => <label className="lab-slide"><span>{label}<b>{value}{unit}</b></span><input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(+e.target.value)} /></label>;
 
 // The real app with a small bar on top of it. Corners: 50 is as full as the middle of the edges, lower is emptier, higher is fuller. The numbers are 0 to 100 and are remembered on this computer.

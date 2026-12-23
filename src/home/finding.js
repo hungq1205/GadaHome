@@ -187,8 +187,8 @@ export function createFinding(home, { pictures, target }) {
 
   let now = 0;
   return {
-    // times that depend on where the run ends: the marker's touchdown and the very end. `tiles` is when the map starts to show
-    get lands() { return T + SLAM; }, get tiles() { return T + SLAM + 99; }, get duration() { return T + TOUCH; },
+    // times that depend on where the run ends: the marker's touchdown and the very end.
+    get lands() { return T + SLAM; }, get duration() { return T + TOUCH; },
     settled: () => now > t1 + 140, finish: () => { const i = indexAt(now); if (now < t2) stopAfter(max(min(ALL, turns.length) - 1, now < turns[i].end ? i : min(i + 1, turns.length - 1))); },
     render(t) {
       now = t = clamp(t, 0, T + TOUCH); surroundings(t); inner.style.visibility = 'hidden';

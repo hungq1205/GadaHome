@@ -8,7 +8,7 @@ const sized = make => { let W0 = 0, H0 = 0; return (w, h, S) => { if (abs(w - W0
 
 /* ---- plants ---- */
 // [light half, dark half, veins and stem] from one colour
-const shades = v => { const dark = v === '#3E3B35' || v === '#5F594D'; return [mix(v, '#FFFFFF', dark ? .09 : .16), mix(v, '#4A3520', dark ? 0 : .07), mix(v, dark ? '#FFFFFF' : '#4A3520', dark ? .2 : .2)]; };
+const shades = v => { const dark = v === '#3E3B35' || v === '#5F594D'; return [mix(v, '#FFFFFF', dark ? .09 : .16), mix(v, '#4A3520', dark ? 0 : v === '#FFFFFF' ? .17 : v === '#ECEAE5' ? .13 : .08), mix(v, dark ? '#FFFFFF' : '#4A3520', dark ? .2 : .2)]; };
 // far to near. Each row starts with the ones that must always be there, so few plants still have the full range of colour
 const TONE = [['#E4E1D9', '#F9DDD0', '#DAD6CB', '#ECEAE5', '#D3CEC2'], ['#CFCABD', '#FFC4AB', '#FFFFFF', '#B9B3A4', '#DEDACF', '#A29B8A'], ['#A39C8B', '#E98A60', '#E3E0D7', '#7F7868', '#FFFFFF', '#C4BEB0'], ['#3E3B35', '#FF5A1F', '#B4AD9D', '#FFFFFF', '#5F594D', '#D0CBBF', '#C9521F']].map(L => L.map(shades));
 const REACH = [1.75, 1.55, 1.34, 1.1, .92, .76];   // the ellipse round the content where stems stop, from the least reach to the most
@@ -130,11 +130,12 @@ function weather() {
 }
 
 /* ---- the garden ---- */
+const HAZE = '#D6D0C9';
 /** size(w, h, s) and draw(c, w, h, s), with s = t seconds and dt since the last frame (both slow down in slow motion), real the true dt, still for
  *  less motion, grow 0..1 at the start, the numbers of Ambient.jsx (amt, corner, fill, reach, leaves, strong, storm), px, py, pw the pointer and
  *  its weight, keep the sidebar's places that stay free [x, y, half width, half height] with the logo first, back how far everything has stepped back from
  *  the text box (0, or 1 while someone writes; it runs in true time and springs past 1 at first, and below 0 everything is drawn towards it) and from the point it is pushed away from, wave(x, y) height of the ripples there,
- *  blind to let time pass without drawing. For a search, mode is 'in' or 'out' for modeT seconds; empty is set once everything has left the page. */
+ *  haze 0..1 how far away it looks, blind to let time pass without drawing. For a search, mode is 'in' or 'out' for modeT seconds; empty is set once everything has left the page. */
 export function garden() {
   let P = [], L = [], air = weather(), shared = false;
   // where a leaf stays during a search: its own place on the page, round which it keeps wandering
@@ -150,7 +151,7 @@ export function garden() {
   };
   // a new leaf waits its turn, then drifts in from any edge
   const enter = (l, s, w, h) => { const k = s.t + l.i, e = hash(k, 1) * (w + h) * 2, a = e < w ? [e, -34] : e < w + h ? [w + 34, e - w] : e < w * 2 + h ? [e - w - h, h + 34] : [-34, e - w * 2 - h]; l.x = a[0]; l.y = a[1]; const q = atan2(h / 2 - l.y, w / 2 - l.x) + (hash(k, 2) - .5) * 1.5, v = 55 + 60 * hash(k, 3); l.vx = cos(q) * v; l.vy = sin(q) * v; l.push = 1; l.in = [l.vx, l.vy]; l.back = 0; };
-  return { size: sized((w, h, S) => { P = grow(w, h, S?.keep || []); L = Array.from({ length: Math.round(clamp(w * h / 4100, 80, 440)) }, (_, i) => { let x, y, k = 0; do { x = hash(i, 1 + k) * w; y = hash(i, 2 + k) * h; k += 7; } while (middle(x, y, w, h) < 1.1 && k < 90); return { i, x, y, vx: 0, vy: 0, d: hash(i, 3), k: hash(i, 4), a: hash(i, 5) * TAU, sp: 0, ph: hash(i, 6) * 9, shape: i % SHAPES, z: 8 + 9 * hash(i, 8) + 14 * hash(i, 8) ** 4, col: LEAF[(i * 3 + (i / 10 | 0)) % LEAF.length], back: 0, push: 0 }; }); }), draw(c, w, h, s) {
+  return { size: sized((w, h, S) => { P = grow(w, h, S?.keep || []); L = Array.from({ length: Math.round(clamp(w * h / 4100, 80, 440)) }, (_, i) => { let x, y, k = 0; do { x = hash(i, 1 + k) * w; y = hash(i, 2 + k) * h; k += 7; } while (middle(x, y, w, h) < 1.1 && k < 90); return { i, x, y, vx: 0, vy: 0, d: hash(i, 3), k: hash(i, 4), a: hash(i, 5) * TAU, sp: 0, ph: hash(i, 6) * 9, shape: i % SHAPES, z: (z => z > 19 ? 19 + (z - 19) * .35 : z)(8 + 9 * hash(i, 8) + 14 * hash(i, 8) ** 4), col: LEAF[(i * 3 + (i / 10 | 0)) % LEAF.length], back: 0, push: 0 }; }); }), draw(c, w, h, s) {
     P.slide(s.fill); air.step(s, w, h); const most = 170 + 240 * s.strong, blow = (x, y) => { const [a, b] = air.at(x, y), v = hypot(a, b), k = v > most ? most / v / 175 : 1 / 175; return [a * k, b * k]; }, had = Math.round(L.length * clamp(s.leaves, 0, 1)), n = s.mode ? min(L.length, Math.round(had * 1.5)) : had, dt = s.dt, storm = air.storm > 0, inn = s.mode === 'in', off = s.mode === 'out';
     if (inn && !shared) scatter(n, had, w, h); shared = inn;
     for (let i = 0; i < n; i++) {
@@ -179,10 +180,13 @@ export function garden() {
     }
     s.flying = 0; for (let i = 0; i < n; i++) if (!L[i].back) s.flying++; s.empty = off && !s.flying && s.modeT > GONE;
     if (s.blind) return;
-    // stepped back: each leaf is pushed outward its own way, a little smaller and deeper among the plants
+    // stepped back: each leaf is pushed outward its own way and deeper among the plants, at its own size
     const b = s.back, deep = l => s.mode && hash(l.i, 17) < .7 ? 1 : l.d - .3 * b, fly = (from, to) => { for (let i = 0; i < n; i++) { const l = L[i], d = deep(l); if (l.back || d < from || d >= to) continue;
       const z = l.z * (.62 + l.d * .85) * (.3 + .7 * s.grow); if (abs(b) < .002) { blade(c, l, z); continue; }
-      const dx = l.x - s.from.x, dy = l.y - s.from.y, r = hypot(dx, dy) + 1, m = b * (b < 0 ? .3 : 1) * (26 + 44 * hash(l.i, 41)) * (.55 + .8 * exp(-r / 420)), x = l.x, y = l.y, a = l.a; l.x += dx / r * m; l.y += dy / r * m; l.a += b * (hash(l.i, 42) - .5) * .9; blade(c, l, z * (1 - .16 * b)); l.x = x; l.y = y; l.a = a; } };
-    layer(c, P, s, 0, blow); fly(-9, .25); layer(c, P, s, 1, blow); fly(.25, .5); layer(c, P, s, 2, blow); fly(.5, .76); layer(c, P, s, 3, blow); fly(.76, 2);
+      const dx = l.x - s.from.x, dy = l.y - s.from.y, r = hypot(dx, dy) + 1, m = b * (b < 0 ? .3 : 1) * (26 + 44 * hash(l.i, 41)) * (.55 + .8 * exp(-r / 420)), x = l.x, y = l.y, a = l.a; l.x += dx / r * m; l.y += dy / r * m; l.a += b * (hash(l.i, 42) - .5) * .9; blade(c, l, z * (1 - (s.mode ? .16 : 0) * b)); l.x = x; l.y = y; l.a = a; } };
+    // while someone writes, the garden seems further away: air lies between it and the eye, a little more in front of each depth behind.
+    // It takes away contrast and colour (darks get lighter, whites get duller) but nothing changes size.
+    const air_ = k => { if (s.haze < .01) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = k * s.haze; c.fillStyle = HAZE; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); };
+    layer(c, P, s, 0, blow); fly(-9, .25); air_(.14); layer(c, P, s, 1, blow); fly(.25, .5); air_(.14); layer(c, P, s, 2, blow); fly(.5, .76); air_(.14); layer(c, P, s, 3, blow); fly(.76, 2); air_(.44);
   } };
 }

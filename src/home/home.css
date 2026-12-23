@@ -131,11 +131,10 @@
 .home .quick .chip{height:29px;padding:0 10.5px;background:var(--soft);font-size:11.5px;font-weight:500}
 .home .quick .chip.on{background:var(--k)}
 
-/* while someone writes: the box comes up toward you and a little down to the middle, the rest of the page steps back, and a grey glow spreads from the box so everything behind it sinks away */
+/* while someone writes: the box comes up toward you and a little down to the middle, the rest of the page steps back, and a grey glow spreads from the box so everything behind it sinks away. The garden looks further away (garden.js, haze) */
 .cp-box{isolation:isolate;transition:box-shadow 320ms}
 .home h1{position:relative;z-index:6}
 .composer,.home h1,.side{transition:transform 300ms var(--spring)}
-.ambient{transition:opacity 200ms}.focused .ambient{opacity:.8}
 @media (min-width:761px){.side{transform-origin:0 50%}.focused .side{transform:scale(.95)}}
 .focused .composer{transform:translateY(26px) scale(1.055)}
 .focused h1{transform:translateY(8px) scale(.95)}

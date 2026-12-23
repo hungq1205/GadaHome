@@ -100,7 +100,7 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
       if (!ended && asked && ready.current) { ended = true; m.finish(); }
       if (!landed && t >= m.lands) { landed = t; bg.current.burst(at.x, at.y); }
       // the map is uncovered only when the last leaf and plant are off the page
-      if (landed && !opened && t >= m.tiles) { opened = t + bg.current.open(at.x, at.y, pace); home.classList.add('opening'); }
+      if (landed && !opened && (bg.current.empty() || t > landed + 1500)) { opened = t + bg.current.open(at.x, at.y, pace); home.classList.add('opening'); }
       if (!opened || t < opened + 30) return;
       if (found) { onDone(); return false; }
       const pin = home.querySelector('.mx'); pin.style.transformOrigin = `${at.x}px ${at.y}px`;   // nothing to point at: the marker hops away

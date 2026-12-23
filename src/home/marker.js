@@ -4,7 +4,7 @@
 // the time asked for, so it can be slowed and scrubbed like everything else. (x, y) is where the marker's tip ends up.
 import { OR, svgEl } from './graphics.js';
 
-const HIGH = 92, HANG = 170, FALL = 150, REST = 510;          // how high it turns into the marker, how long it hangs, the drop, then the old bounce
+const HIGH = 50, HANG = 140, FALL = 115, REST = 510;          // how high it turns into the marker, how long it hangs, the drop, then the old bounce
 export const STEM = 880, SLAM = HANG + FALL, TOUCH = SLAM + REST;   // picture → marker; when it hits the ground; touchdown
 export const PULL = .18 * STEM, PAD = .35 * STEM;            // the picture is pulled aside until PULL and lies flat at PAD; from there on this file draws it
 const INK = '#1B1B1A', out = 'cubic-bezier(.16,1,.3,1)';
@@ -23,7 +23,7 @@ export function createMarker(root, x, y) {
     box(176, 62, -88, -31, '18px', '1.5px solid rgba(255,255,255,.22)', 'translate(14px,0px) rotate(2.5deg) skewX(-6deg) scale(1.02,1.02)', { offset: .18, easing: 'cubic-bezier(.84,0,.16,1)' }),
     box(22, 12, -11, -6, '50%', '1.5px solid rgba(255,255,255,.2)', 'translate(-2px,3px) rotate(-4deg) skewX(6deg) scale(1.25,.74)', { offset: .35, easing: 'ease-in-out' }),
     box(20, 10, -10, -3, '50%', '2px solid #fff', 'translate(0px,6px) rotate(0deg) skewX(0deg) scale(1.42,.6)', { offset: .54, easing: 'cubic-bezier(.14,1,.25,1)' }),
-    box(12, 66, -6, -66, '999px', '2px solid #fff', 'translate(0px,-52px) rotate(3deg) skewX(0deg) scale(.9,1.12)', { offset: .74, easing: 'cubic-bezier(.22,1.25,.36,1)' }),
+    box(12, 66, -6, -66, '999px', '2px solid #fff', 'translate(0px,-27px) rotate(3deg) skewX(0deg) scale(.9,1.12)', { offset: .74, easing: 'cubic-bezier(.22,1.25,.36,1)' }),
     box(46, 46, -23, -55, '50% 50% 50% 0%', '2.5px solid #fff', `translate(0px,${-HIGH + 8}px) rotate(-45deg) skewX(0deg) scale(.92,1.12)`)
   ], STEM);
   // the charge gathers round the flat pad: three short strokes wind in, six ticks fly out
