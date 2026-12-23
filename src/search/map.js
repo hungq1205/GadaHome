@@ -2,10 +2,11 @@
 import L from 'leaflet';
 import { CSS, play, reduce } from '../lib/motion.js';
 import { DATA } from './data.js';
+import { KINDS, PLACES } from './places.js';
 
 const CLOSE = 14.5;                 // the closest the map goes by itself
 const GLIDE = { duration: .7, easeLinearity: .15 };
-const PIN = '<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon"><svg width="21" height="21" viewBox="0 0 21 21"><path transform="translate(10.5 13.7) scale(.2)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="M-40 31V-29L-47 -29L0 -69L47 -29L40 -29V31Z"/></svg></span></span>';
+const PIN = '<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon"><svg width="21" height="21" viewBox="0 0 21 21"><path transform="translate(10.5 12.9) scale(.16)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="M-40 31V-29L-47 -29L0 -69L47 -29L40 -29V31Z"/></svg></span></span>';
 const home = id => DATA.find(d => d.id === id);
 
 /**
@@ -13,7 +14,7 @@ const home = id => DATA.find(d => d.id === id);
  * `room`  () => [left, top, right, bottom], how much of the map is covered on each side
  * `at`    { x, y } where the front page's marker lands; the first home is put exactly there. Without it the map frames all homes.
  */
-export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, onLeave, onEmpty }) {
+export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, onLeave, onEmpty, onSpot, onSpotOpen }) {
   let alive = true, shown = new Set(ids);
   const map = L.map(el, { zoomControl: false, attributionControl: false, zoomSnap: .5, minZoom: 10, maxZoom: 18 });
   const pins = {}, pin = id => pins[id].getElement()?.querySelector('.mk'), pp = id => pin(id)?.querySelector('.pp');
@@ -36,15 +37,24 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
   let ready = false; const drawn = () => { if (!ready && alive) { ready = true; onReady?.(); } };
   tiles.once('load', drawn); const slow = setTimeout(drawn, 3500);   // a slow or missing connection never holds the search up
 
+  // the places around, under the homes
+  const places = PLACES.map((p, i) => L.marker(p.ll, { keyboard: false, zIndexOffset: -1000,
+    icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pl" data-i="${i}"><button class="pl-pin" aria-label="${p.name}, ${KINDS[p.kind].name}">${KINDS[p.kind].svg}</button></div>` }) }).addTo(map));
+  // zoomed far out they would only pile up on the homes, so they wait until the map is closer
+  const crowd = () => el.classList.toggle('far', map.getZoom() < 12);
+  map.on('zoomend viewreset load', crowd);
+  map.whenReady(crowd);
+  const spot = m => m.getElement()?.querySelector('.pl');
+
   DATA.forEach(d => {
     const html = `<div class="mk" data-id="${d.id}"><div class="pw"><button class="pp" aria-label="Xem ${d.name} trên bản đồ">${PIN}</button></div></div>`;
     pins[d.id] = L.marker(d.ll, { keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html }) }).addTo(map);
     if (!shown.has(d.id)) pin(d.id).style.display = 'none';
   });
-  const click = e => { const m = e.target.closest('.mk'); if (m && !e.target.closest('.tagp')) onPin(m.dataset.id); };
+  const click = e => { const s = e.target.closest('.pl-pin'); if (s) { onSpotOpen(+s.parentNode.dataset.i); return; } const m = e.target.closest('.mk'); if (m && !e.target.closest('.tagp')) onPin(m.dataset.id); };
   // a marker and the card on it count as one thing under the pointer
-  const over = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk'); if (!m || m.contains(e.relatedTarget)) return; if (e.target.closest('.pp')) onHover(m.dataset.id); else if (e.target.closest('.tagp')) onStay(); };
-  const out = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk'); if (m && !m.contains(e.relatedTarget)) onLeave(); };
+  const over = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk,.pl'); if (!m || m.contains(e.relatedTarget)) return; if (m.matches('.pl')) { onSpot(+m.dataset.i); return; } if (e.target.closest('.pp')) onHover(m.dataset.id); else if (e.target.closest('.tagp')) onStay(); };
+  const out = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk,.pl'); if (m && !m.contains(e.relatedTarget)) onLeave(); };
   el.addEventListener('click', click); el.addEventListener('pointerover', over); el.addEventListener('pointerout', out);
   map.on('click', () => onEmpty());
 
@@ -56,6 +66,9 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
 
   return {
     map, pin, fit, drop,
+    spot: i => spot(places[i]),
+    /** Puts one place above everything while its card is open. */
+    raise: i => places.forEach((m, k) => m.setZIndexOffset(k === i ? 2000 : -1000)),
     hop: id => play(pp(id), [{ transform: 'none' }, { transform: 'translateY(2px) scale(1.14,.88)', offset: .22 }, { transform: 'translateY(-12px) scale(.92,1.1)', offset: .55, easing: CSS.heavy }, { transform: 'translateY(1px) scale(1.06,.95)', offset: .82 }, { transform: 'none' }], { duration: 440, easing: CSS.out }),
     look: id => DATA.forEach(d => { pin(d.id).classList.toggle('on', d.id === id); pins[d.id].setZIndexOffset(d.id === id ? 1000 : 0); }),
     show(list) {
@@ -83,9 +96,10 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
     /** The other homes fade in, the nearest to `id` first. */
     spread(id, delay) {
       const c = map.latLngToContainerPoint(pins[id].getLatLng());
+      places.forEach(m => { const p = map.latLngToContainerPoint(m.getLatLng()); play(spot(m), [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: delay + Math.min(900, Math.hypot(p.x - c.x, p.y - c.y) * 1.5), easing: 'ease-out', fill: 'backwards' }); });
       shown.forEach(k => { if (k === id) return; const p = map.latLngToContainerPoint(pins[k].getLatLng()); play(pin(k), [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: delay + Math.min(900, Math.hypot(p.x - c.x, p.y - c.y) * 1.5), easing: 'ease-out', fill: 'backwards' }); });
     },
-    leave() { let i = 0; shown.forEach(id => away(id, i++ * 22)); },
+    leave() { places.forEach(m => play(spot(m), [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' })); let i = 0; shown.forEach(id => away(id, i++ * 22)); },
     resize(list) { map.invalidateSize({ pan: false }); fit(list, false); },
     destroy() { alive = false; clearTimeout(slow); el.removeEventListener('click', click); el.removeEventListener('pointerover', over); el.removeEventListener('pointerout', out); map.remove(); }
   };

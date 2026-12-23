@@ -60,7 +60,7 @@ export function createFinding(home, { pictures, target }) {
   const root = div('mx', home), sv = svgEl('svg', root, { class: 'mx-house' }), g = svgEl('g', sv);
   const body = svgEl('path', g, { fill: '#fff', stroke: '#fff', 'stroke-width': 12, 'stroke-linejoin': 'round' }), inner = div('mx-inner', root);
   const top = svgEl('svg', root, { class: 'mx-top' }), ball = div('mx-ball', root), fx = svgEl('svg', root, { class: 'mx-fx' });
-  ball.innerHTML = `<div class="mx-shadow"></div><div class="mx-head"></div><div class="mx-ic"><svg viewBox="0 0 21 21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="9.6" r="5.7"/><path d="M14 14l4 4"/></svg><svg viewBox="0 0 21 21"><path transform="translate(10.5 13.7) scale(.2)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="${GRAPHICS.house.d}"/></svg></div>`;
+  ball.innerHTML = `<div class="mx-shadow"></div><div class="mx-head"></div><div class="mx-ic"><svg viewBox="0 0 21 21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="9.6" r="5.7"/><path d="M14 14l4 4"/></svg><svg viewBox="0 0 21 21"><path transform="translate(10.5 12.9) scale(.16)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="${GRAPHICS.house.d}"/></svg></div>`;
   const [shadow, headEl, ic] = ball.children;
 
   const cards = home.classList.contains('tucked') || home.classList.contains('tucking') ? [] : [...home.querySelectorAll('.pc:not(.off)')], all = [strip, head, side, ...cards].filter(Boolean);
