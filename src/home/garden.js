@@ -47,12 +47,13 @@ function grow(w, h, keep) {
   // Along the bottom: no bare stretch, and none that barely shows. Where nothing would stand within a step, the nearest plant always does,
   // and every one there grows a quarter taller than on the other edges.
   const low = P.filter(p => p.side === 'b'), up = p => (share(p, .8) * .64 - p.at) * 14 + .5 > .6;
-  for (const p of low) if ((share(p, .8) * .64 - p.at) * 14 + .5 > 0) p.at = 0;   // none half grown
+  for (const p of low) { const g = (share(p, .8) * .64 - p.at) * 14 + .5; if (g > 0) { p.raised = g < 1; p.at = 0; } }   // none half grown
   for (let x = 60; x < w - 20; x += 80) {
     if (low.some(p => up(p) && abs(p.x - x) < 48)) continue;
-    const near = low.filter(p => !up(p) && abs(p.x - x) < 90).sort((a, b) => abs(a.x - x) - abs(b.x - x))[0]; if (near) near.at = 0;
+    const near = low.filter(p => !up(p) && abs(p.x - x) < 90).sort((a, b) => abs(a.x - x) - abs(b.x - x))[0]; if (near) { near.at = 0; near.raised = true; }
   }
-  for (const p of low) { p.want *= 1.25; p.free = p.free.map(d => max(d * 1.25, 130 * u)); }   // never a stump, also below the content
+  // Those that were short or missing before stand about a fifth lower than the rest.
+  for (const p of low) { const k = p.raised || p.free[3] * 1.25 < 130 * u ? 1.0125 : 1.25; p.want *= k; p.free = p.free.map(d => max(d * k, 104 * k * u)); }   // never a stump, also below the content
   // how long the plants in the middle of each edge can get: with even corners, the ones there are about as long
   for (const d of 'tblr') { const M = P.filter(p => p.corner < .3 && (p.side === d || d === 'l' && p.side === 'r')), even = REACH.map((_, i) => M.length ? M.reduce((v, p) => v + min(p.free[i], p.want), 0) / M.length : 200); for (const p of P) if (p.side === d) p.even = even.map(v => max(90, v * (1 + .7 * p.k))); }
   // The logo's corner: the same plants, pushed away from it along the edges. Those on the top edge slide to the right and those on the left
