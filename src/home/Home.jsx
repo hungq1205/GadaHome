@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CSS, play, reduce, ticks } from '../lib/motion.js';
 import { loop } from '../lib/loop.js';
+import { jiggle } from '../lib/jiggle.js';
 import Sidebar from './Sidebar.jsx';
 import Composer from './Composer.jsx';
 import Previews from './Previews.jsx';
@@ -17,20 +18,21 @@ let lastFirst = null;   // the picture the previous search began with, so two in
 
 /**
  * The front page. A search turns the text box into a Finding picture and then into a marker on the map:
- *   onSearch({ q, filters }, { x, y })  the first picture is up: put the map underneath, the marker lands at (x, y).
+ *   onSearch({ q, text, filters }, { x, y })  the first picture is up: put the map underneath, the marker lands at (x, y).
  *                                       Returns false when nothing matches.
  *   mapReady                            the map has drawn; the pictures keep changing until then
  *   onDone()                            the page has opened up and only the marker is left
+ * `back` is true when the search page has just made room for it, so the sidebar is already there.
  * `amount`, `reach`, `pull`, `corner`, `fill`, `leaves`, `strong` and `storm` tune the background (see Ambient.jsx) and `pace` how fast the map
  * is uncovered (1 is normal, see reveal.js). A new `tryout` number runs a short search with one picture, for looking at the end of it.
  * The wind plays along: it draws everything in `delay` ms after the text box starts to shrink, and blows the page empty when the marker lands.
  * While someone writes, everything behind the text box moves in slow motion and the homes wait behind it (tuck.js).
  */
-export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, mapReady, tryout = 0, pace = 1, delay = 300, amount, reach, pull, corner, fill, leaves, strong, storm }) {
+export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, mapReady, back = false, tryout = 0, pace = 1, delay = 300, amount, reach, pull, corner, fill, leaves, strong, storm }) {
   const el = useRef(null), head = useRef(null), fx = useRef(null), tm = useRef([]);
   const refs = { root: useRef(null), box: useRef(null), send: useRef(null), strip: useRef(null) };
   const [text, setTextRaw] = useState(''), [man, setMan] = useState(NONE), [focused, setFocused] = useState(false), [busy, setBusy] = useState(false);
-  const bg = useRef(null), ready = useRef(false), run = useRef(null), homes = useRef(null), gone = useRef(false);
+  const bg = useRef(null), ready = useRef(false), run = useRef(null), homes = useRef(null), gone = useRef(false), calm = useRef(null);
   ready.current = !!mapReady;
   const parsed = useMemo(() => parse(text), [text]);
 
@@ -61,7 +63,8 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
     play(refs.box.current, [{ transform: 'translateY(60px) scale(.8,.72)', opacity: 0 }, { transform: 'translateY(-8px) scale(.965,1.09)', opacity: 1, offset: .42 }, { transform: 'translateY(3px) scale(1.012,.955)', offset: .7 }, { transform: 'none' }], { duration: 560, delay: 130, easing: CSS.out, fill: 'backwards' });
     play(refs.send.current, [{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.26,.8) rotate(10deg)', offset: .5 }, { transform: 'scale(.92,1.1)', offset: .76 }, { transform: 'none' }], { duration: 440, delay: 430, easing: CSS.out, fill: 'backwards' });
     refs.box.current.querySelectorAll('.cp-row > *').forEach((c, i) => play(c, [{ transform: 'translateY(20px) scale(.9,1.14)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.03,.95)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 380, delay: 300 + i * 45, easing: CSS.out, fill: 'backwards' }));
-    return () => { tm.current.forEach(clearTimeout); run.current?.(); };
+    calm.current = jiggle(el.current);
+    return () => { tm.current.forEach(clearTimeout); run.current?.(); calm.current(); };
   }, []);
 
   // set by hand: other code also puts classes here (leaving, opening, tucked), and React would wipe them
@@ -76,7 +79,7 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
   }, [focused]);
 
   const leave = done => {   // plain, quick exit: opening a home or the map directly, or when motion is reduced
-    el.current.classList.add('leaving');
+    el.current.classList.add('leaving'); calm.current();
     const H = [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-8px) scale(1.01,.98)', opacity: 1, offset: .34 }, { transform: 'translateY(46px) scale(.95,.9)', opacity: 0 }];
     const o = i => ({ duration: 230, delay: i * 24, easing: CSS.heavy, fill: 'forwards' });
     [...el.current.querySelectorAll('.pc')].forEach((c, i) => play(c, H, o(i)));
@@ -85,8 +88,8 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
   };
   const submit = (short = false) => {
     if (busy) return;
-    setBusy(true); gone.current = true; document.activeElement?.blur?.();
-    const what = { q: parsed.area || '', filters: { room: f.room, am: f.am, lo: f.lo, hi: f.hi } };
+    setBusy(true); gone.current = true; calm.current(); document.activeElement?.blur?.();
+    const what = { q: parsed.area || '', text, filters: { room: f.room, am: f.am, lo: f.lo, hi: f.hi } };
     if (reduce) return leave(() => { onSearch(what); onDone(); });
 
     const home = el.current, r = home.getBoundingClientRect(), at = { x: r.width / 2, y: r.height / 2 + 20 };
@@ -115,7 +118,7 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
   return (
     <div className="home" ref={el}>
       <Ambient amount={amount} reach={reach} pull={pull} corner={corner} fill={fill} leaves={leaves} strong={strong} storm={storm} slow={focused} ref={bg} />
-      <Sidebar savedCount={savedCount} onMap={onMap} />
+      <Sidebar savedCount={savedCount} onMap={onMap} still={back} />
       <main>
         <div className="mid">
           <h1 ref={head} aria-label="Xin chào! Sẵn sàng tìm nhà mới chưa?">{'Xin chào! Sẵn sàng tìm nhà mới chưa?'.split(' ').map((w, i) => <span key={i} aria-hidden="true" className={i < 2 ? 'dim' : ''}>{w}</span>)}</h1>

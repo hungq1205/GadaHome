@@ -13,6 +13,8 @@ const shades = v => { const dark = v === '#3E3B35' || v === '#5F594D'; return [m
 const TONE = [['#E4E1D9', '#F9DDD0', '#DAD6CB', '#ECEAE5', '#D3CEC2'], ['#CFCABD', '#FFC4AB', '#FFFFFF', '#B9B3A4', '#DEDACF', '#A29B8A'], ['#A39C8B', '#E98A60', '#E3E0D7', '#7F7868', '#FFFFFF', '#C4BEB0'], ['#3E3B35', '#FF5A1F', '#B4AD9D', '#FFFFFF', '#5F594D', '#D0CBBF', '#C9521F']].map(L => L.map(shades));
 const REACH = [1.75, 1.55, 1.34, 1.1, .92, .76];   // the ellipse round the content where stems stop, from the least reach to the most
 const WARM = [[1], [1], [1], [1, 6]];
+const COSTLY = ['palm', 'banana', 'monstera', 'willow', 'fern', 'pampas'];
+const QUICK = { t: ['vine', 'leafy', 'sprig', 'wisteria', 'berry'], b: ['sprig', 'leafy'], l: ['leafy', 'sprig', 'berry'], r: ['leafy', 'sprig', 'berry'] };
 // about how far a plant's leaves stand out from its stem, as a part of its length
 const WIDE = { broad: .24, monstera: .34, banana: .2, palm: .3, fern: .2, leafy: .17, sprig: .15, grass: .3, pampas: .16, poppy: .16 };
 function grow(w, h, keep) {
@@ -42,6 +44,15 @@ function grow(w, h, keep) {
   }
   // the order in which plants join as the amount goes up: the golden ratio keeps any part of them evenly spread along the edge
   for (let z = 0; z < 4; z++) 'tblr'.split('').forEach((d, q) => { const L = P.filter(p => p.z === z && p.side === d).sort((a, b) => 'lr'.includes(d) ? a.y - b.y : a.x - b.x); L.forEach((p, i) => { p.at = (i * .618 + hash(z * 9 + q, 60)) % 1; }); L.sort((a, b) => a.at - b.at).forEach((p, i) => { p.at = (i + .5) / L.length; const at = (i + q * 2) % TONE[z].length; p.T = TONE[z][at]; p.warm = WARM[z].includes(at); }); });
+  // Along the bottom: no bare stretch, and none that barely shows. Where nothing would stand within a step, the nearest plant always does,
+  // and every one there grows a quarter taller than on the other edges.
+  const low = P.filter(p => p.side === 'b'), up = p => (share(p, .8) * .64 - p.at) * 14 + .5 > .6;
+  for (const p of low) if ((share(p, .8) * .64 - p.at) * 14 + .5 > 0) p.at = 0;   // none half grown
+  for (let x = 60; x < w - 20; x += 80) {
+    if (low.some(p => up(p) && abs(p.x - x) < 48)) continue;
+    const near = low.filter(p => !up(p) && abs(p.x - x) < 90).sort((a, b) => abs(a.x - x) - abs(b.x - x))[0]; if (near) near.at = 0;
+  }
+  for (const p of low) { p.want *= 1.25; p.free = p.free.map(d => max(d * 1.25, 130 * u)); }   // never a stump, also below the content
   // how long the plants in the middle of each edge can get: with even corners, the ones there are about as long
   for (const d of 'tblr') { const M = P.filter(p => p.corner < .3 && (p.side === d || d === 'l' && p.side === 'r')), even = REACH.map((_, i) => M.length ? M.reduce((v, p) => v + min(p.free[i], p.want), 0) / M.length : 200); for (const p of P) if (p.side === d) p.even = even.map(v => max(90, v * (1 + .7 * p.k))); }
   // The logo's corner: the same plants, pushed away from it along the edges. Those on the top edge slide to the right and those on the left
@@ -54,6 +65,17 @@ function grow(w, h, keep) {
     if (top) p.x = u; else { p.y = u < above ? u : from + u - above; p.thin = smooth(abs(u - above) / 22); }
     const d = clear(keep.slice(1), p.x, p.y, p.a, top ? p.r : 14); p.free = room(p.side, p.x, p.y, p.a, p.n).map(v => min(v, d));
   } };
+  // Of each kind that is slow to draw only the three biggest stay, counting those on the page first (at the usual amount and corners), and
+  // none that is smaller than the usual plant. The others give their place to quick kinds that can grow from the same edge.
+  const seen = p => (share(p, .8) * .64 - p.at) * 14 + .5 > 0, big = p => (seen(p) ? 1e4 : 0) + min(p.want, p.free[3]);
+  const usual = P.reduce((v, p) => v + min(p.want, p.free[3]), 0) / P.length;
+  for (const kind of COSTLY) for (const p of P.filter(p => p.kind === kind).sort((a, b) => big(b) - big(a)).filter((p, i) => i >= 3 || min(p.want, p.free[3]) < usual)) { const L = QUICK[p.side]; p.kind = L[floor(hash(p.n, 81) * L.length)]; }
+  // Along the top they hang side by side, so there each quick one takes the kind whose nearest twin is furthest away.
+  const top = P.filter(p => p.side === 't'), done = top.filter(p => COSTLY.includes(p.kind));
+  for (const p of top.filter(p => !COSTLY.includes(p.kind)).sort((a, b) => seen(b) - seen(a) || a.x - b.x)) {
+    const score = k => { const same = done.filter(q => q.kind === k); return min(1e4, ...same.map(q => abs(q.x - p.x))) - same.length; };
+    p.kind = QUICK.t.reduce((best, k) => (score(k) > score(best) ? k : best)); done.push(p);
+  }
   return P.sort((a, b) => a.z - b.z || a.k - b.k);
 }
 

@@ -1,69 +1,49 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ACCENT, INK, CSS, play, squish } from '../lib/motion.js';
+import { CSS, play, squish } from '../lib/motion.js';
 import { INSIDE, img } from './data.js';
+import * as I from './icons.jsx';
 
-const FACES = [
-  <><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h4l1.5 5-2.5 1.5a12 12 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z" /></svg>Liên hệ</>,
-  <><svg aria-hidden="true" className="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><circle cx="12" cy="12" r="9" opacity=".3" /><path d="M21 12a9 9 0 0 0-9-9" /></svg>Đang gửi…</>,
-  <><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4.5 4.5L19 7" /></svg>Đã gửi yêu cầu</>
-];
-const MINI_LABELS = ['Xem ảnh phòng ngủ', 'Xem ảnh phòng tắm', 'Xem ảnh bếp'];
+const LABEL = ['Phòng ngủ', 'Phòng tắm', 'Bếp'];
 
-// The house details. Sections stagger in whenever a new house is shown.
-export default function Detail({ d, staggerDelay, call, onCall }) {
-  const [shot, setShot] = useState(0);
-  const root = useRef(null), callBtn = useRef(null), lastStep = useRef(null);
+/** A home's details, on a sheet next to the list. `d` is null when it is closed; the sheet keeps its last home until it has gone. */
+export default function Detail({ d, many, call, onCall, onStep, onClose, sheet }) {
+  const [kept, setKept] = useState(d), [shot, setShot] = useState(null), up = useRef(false);
+  const h = d || kept; if (d && d !== kept) setKept(d);
   useLayoutEffect(() => {
-    setShot(0);
-    if (staggerDelay == null || !root.current) return;
-    root.current.querySelectorAll('[data-in]').forEach((n, i) => play(n, [{ transform: `translateY(${[18, 14, 10, 8, 6][i] || 6}px) scale(.99,1.02)`, opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 420, delay: staggerDelay + i * 50, easing: CSS.out, fill: 'backwards' }));
-  }, [d?.id, staggerDelay]);
-  const step = !d ? 0 : call.busy === d.id ? 1 : (call.sent[d.id] ? 2 : 0);
-  useLayoutEffect(() => {   // the request lands: squash the button and spark green ticks
-    if (lastStep.current === 1 && step === 2 && callBtn.current) { squish(callBtn.current); onCall.landed(callBtn.current); }
-    lastStep.current = step;
-  }, [step]);
-  if (!d) return <div className="pin-in" />;
+    const el = sheet.current; if (!el) return; setShot(null);
+    if (d) {
+      const again = up.current; up.current = true; el.querySelector('.dt').scrollTop = 0;
+      if (!again) play(el, [{ transform: 'translateX(-46px) scale(.97,1.01)', opacity: 0 }, { transform: 'translate(0,-4px) scale(1.004,.998)', opacity: 1, offset: .62 }, { transform: 'none' }], { duration: 460, easing: CSS.out });
+      el.querySelectorAll('.gal,.dt>*').forEach((e, i) => play(e, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 380, delay: (again ? 0 : 110) + i * 40, easing: CSS.out, fill: 'backwards' }));
+      return;
+    }
+    if (!up.current) return; up.current = false;
+    const a = play(el, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-6px) scale(1.004,.996)', opacity: 1, offset: .3 }, { transform: 'translateY(44px) scale(.96,.94)', opacity: 0 }], { duration: 240, easing: CSS.heavy, fill: 'forwards' });
+    if (a) a.onfinish = () => { if (!up.current) setKept(null); }; else setKept(null);
+  }, [d]);
+  const state = h && (call.busy === h.id ? 1 : call.sent[h.id] ? 2 : 0), btn = useRef(null), was = useRef(state);
+  useLayoutEffect(() => { if (state === 2 && was.current === 1) squish(btn.current); was.current = state; }, [state]);
+  if (!h) return null;
   return (
-    <div className="pin-in" ref={root}>
-      <div className="gal" data-in>
-        <div className="big">
-          <div className="ph" role="img" aria-label={d.alt} style={{ backgroundImage: img(d.img) }} />
-          {INSIDE.map((h, i) => <div key={h} className="ph shot" aria-hidden="true" style={{ backgroundImage: img(h), opacity: shot === i + 1 ? 1 : 0, scale: shot === i + 1 ? '1' : '1.05' }} />)}
-        </div>
-        <div className="minis">
-          {INSIDE.map((h, i) => (
-            <button key={h} className="mini ph" aria-pressed={shot === i + 1} aria-label={MINI_LABELS[i]} style={{ backgroundImage: img(h) }}
-              onClick={e => { squish(e.currentTarget); setShot(s => (s === i + 1 ? 0 : i + 1)); }}>
-              {i === 2 && <span className="more">+6</span>}
-            </button>
-          ))}
-        </div>
+    <section className="sheet" aria-label="Chi tiết nhà" ref={sheet} inert={d ? undefined : ''}>
+      <div className="gal">
+        <div className="big"><i style={{ backgroundImage: img(h.img) }} role="img" aria-label={h.alt} />{INSIDE.map((p, k) => <i key={k} className={'shot' + (shot === k ? ' on' : '')} style={{ backgroundImage: img(p) }} />)}</div>
+        <div className="minis">{INSIDE.map((p, k) => <button key={k} className={shot === k ? 'on' : ''} aria-label={'Xem ảnh ' + LABEL[k].toLowerCase()} aria-pressed={shot === k} style={{ backgroundImage: img(p) }} onClick={e => { squish(e.currentTarget); setShot(shot === k ? null : k); }}><span>{LABEL[k]}</span></button>)}</div>
       </div>
-      <div className="dhead" data-in>
-        <div><h2>{d.name}</h2><span className="ad"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zm0-9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" /></svg>{d.addr}</span></div>
-        <div className="dprice"><b>{d.price}</b><small>/ tháng</small></div>
+      <div className="dt">
+        <div className="dhd"><div><h2>{h.name}</h2><span className="ad"><I.Pin s={14} w={2} />{h.addr}</span></div><div className="pr"><b>{h.price}</b><small>/ tháng</small></div></div>
+        <ul className="fx"><li><b>{h.m2} m²</b>Diện tích</li><li><b>{h.n}</b>Phòng ngủ</li><li><b>{h.wc}</b>Phòng tắm</li><li><b>{h.cars}</b>Chỗ để xe</li></ul>
+        <p>{h.desc}</p>
+        <div className="tags"><span>{h.extra}</span><span>Tin do Gada viết lại theo định dạng chuẩn</span><span>Đã gộp các bài đăng trùng</span></div>
+        <div className="own"><span className="ini">{h.owner.split(' ').pop()[0]}</span><div><b>{h.owner}</b><small><I.Star s={12} />{h.rating} · {h.reviews}</small></div>
+          <button className="rnd" aria-label="Nhắn tin" onClick={e => squish(e.currentTarget)}><I.Msg s={17} w={1.9} /></button>
+          <button className={'call' + (state === 2 ? ' done' : '')} ref={btn} onClick={() => onCall(h.id)}><span>{[<><I.Phone s={15} />Liên hệ</>, <><I.Spin s={15} w={3} />Đang gửi…</>, <><I.Check s={16} w={2.8} />Đã gửi yêu cầu</>][state]}</span></button></div>
       </div>
-      <div className="dchips" data-in><span>{d.m2} m²</span><span>{d.n} phòng ngủ</span><span>{d.wc} phòng tắm</span><span>{d.cars} chỗ để xe</span><span>{d.extra}</span></div>
-      <div className="dinfo" data-in>
-        <h3>Thông tin chi tiết</h3>
-        <p>{d.desc} <a href="#/search" onClick={e => e.preventDefault()} style={{ color: ACCENT, fontWeight: 500, textDecoration: 'underline' }}>Xem thêm</a></p>
-        <div className="tags"><span>Tin do Gada viết lại theo định dạng chuẩn</span><span>Đã gộp các bài đăng trùng</span></div>
+      <div className="dnav">
+        {many && <button className="rnd" aria-label="Nhà trước" onClick={() => onStep(-1)}><I.Chev s={14} w={2.3} style={{ transform: 'rotate(180deg)' }} /></button>}
+        {many && <button className="rnd" aria-label="Nhà sau" onClick={() => onStep(1)}><I.Chev s={14} w={2.3} /></button>}
+        <button className="rnd dark" aria-label="Đóng" onClick={onClose}><I.X s={14} w={2.3} /></button>
       </div>
-      <div className="dfoot" data-in>
-        <div className="owner">
-          <span className="ini" aria-hidden="true">{d.owner.split(' ').pop().charAt(0)}</span>
-          <div><b>{d.owner}</b><small><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#B7791F" style={{ verticalAlign: -1 }}><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" /></svg> <b style={{ display: 'inline', color: INK }}>{d.rating}</b> ({d.reviews})</small></div>
-        </div>
-        <div className="acts">
-          <button ref={callBtn} className={'call' + (step === 2 ? ' done' : '')} aria-busy={step === 1} onClick={() => onCall.start(d.id)}>
-            {FACES.map((f, i) => (
-              <span key={i} className="face" aria-hidden={step !== i} style={{ opacity: step === i ? 1 : 0, transform: step === i ? 'none' : step > i ? 'translateY(-14px) scale(1.1,.8)' : 'translateY(14px) scale(.9,1.1)' }}>{f}</span>
-            ))}
-          </button>
-          <button className="msg" aria-label="Nhắn tin cho người đăng"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M5 5h14v11H10l-5 4zM9 9h6M9 12h4" /></svg></button>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

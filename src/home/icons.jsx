@@ -1,4 +1,4 @@
-const S = ({ s = 18, w = 1.8, children, ...p }) => (
+export const S = ({ s = 18, w = 1.8, children, ...p }) => (
   <svg aria-hidden="true" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" {...p}>{children}</svg>
 );
 export const Spark = p => <S {...p} fill="currentColor" stroke="none"><path d="M10 5l1.9 5.1L17 12l-5.1 1.9L10 19l-1.9-5.1L3 12l5.1-1.9z" /><path d="M18.5 2.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" /></S>;

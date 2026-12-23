@@ -4,6 +4,7 @@
 .home button{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .home :focus-visible{outline:2px solid var(--or);outline-offset:3px}
 .home ::selection{background:#ffd3c2}
+.home button svg,.home .hlogo svg{overflow:visible}   /* room for the jiggle (lib/jiggle.js) */
 .home.opening{background:none;pointer-events:none}
 .ambient{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hfx{position:absolute;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;overflow:visible}
@@ -16,13 +17,10 @@
 .hlogo .lmark svg{position:absolute;right:-4px;top:-2px}
 .side .hlogo{zoom:var(--z)}
 .hlogo .word{font-size:12px;font-weight:700;letter-spacing:-.03em;line-height:1}
-.hlogo .lmark svg{transition:transform 320ms var(--spring)}
-.hlogo:hover .lmark svg{transform:rotate(90deg) scale(1.25)}
 .side nav{position:relative;display:flex;flex-direction:column;gap:4px}
 .side button{position:relative;width:calc(35px*var(--z));height:calc(35px*var(--z));display:grid;place-items:center;z-index:1}
 .side .ic{position:relative;display:grid;place-items:center;width:calc(32px*var(--z));height:calc(32px*var(--z));transition:color 140ms}
 .side .ic svg{width:calc(16px*var(--z));height:calc(16px*var(--z));transition:transform 260ms var(--spring)}
-.side button:hover .ic svg{transform:translateY(-1px) scale(1.12,1.04)}
 .side button:active .ic svg{transform:scale(1.16,.82);transition-duration:80ms}
 .side nav .on .ic{color:#fff}
 .side .ic b{position:absolute;right:1px;top:2px;min-width:13px;height:13px;padding:0 4px;border-radius:7px;background:var(--k);color:#fff;font-size:9.5px;font-weight:600;line-height:13px;text-align:center}
@@ -78,8 +76,6 @@
 .home .chip.solo{height:37px;padding:0 14px;border-radius:18.5px;background:var(--soft)}
 .home .chip.solo:hover{background:#ECECE9}
 .home .chip.solo.on{background:var(--k)}
-.chip.solo svg{transition:transform 300ms var(--spring)}
-.chip.solo:hover svg{transform:rotate(-10deg) scale(1.08)}
 .beds .chip>span{display:inline-flex;align-items:center;gap:5px}
 .beds .chip{z-index:1}
 .home .beds .chip.lit{color:#fff;background:none}
@@ -88,15 +84,11 @@
 .home .beds.wide .extra{width:46.5px}
 .home .arrow{width:30.5px;height:30.5px;margin:0 1px 0 3px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(30,30,25,.1);display:grid;place-items:center}
 .arrow svg{transition:transform 320ms var(--spring)}
-.arrow:hover svg{transform:translateX(2px)}
 .wide .arrow svg{transform:rotate(180deg)}
-.wide .arrow:hover svg{transform:translateX(-2px) rotate(180deg)}
 
 .home .send{position:absolute;z-index:3;right:16px;bottom:13.5px;width:46.5px;height:46.5px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;transition:scale 240ms var(--spring),translate 240ms var(--spring),background-color 140ms}
 .home .send:hover{translate:0 -2px;scale:1.07 1.02;background:#F23F03}
 .home .send:active{translate:0 0;scale:1.12 .84;transition-duration:80ms}
-.send svg{transition:transform 300ms var(--spring)}
-.send:hover svg{transform:rotate(-14deg) scale(1.08)}
 
 .strip{position:relative;z-index:1;margin:-24px 35px 0;padding:35px 13px 11px 19px;min-height:70.5px;border-radius:0 0 24px 24px;background:#EFEFED;box-shadow:inset 0 0 0 1px rgba(30,30,25,.075);display:flex;align-items:center;gap:9.5px;color:var(--mut);font-size:12.5px}
 .strip>svg{flex:none}
@@ -107,8 +99,6 @@
 .tok{padding:4px 9px;border-radius:11px;background:#fff;color:var(--k);font-size:12px;font-weight:500;line-height:16px}
 .home .strip .x{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--k);transition:background-color 140ms}
 .strip .x:hover{background:rgba(30,30,25,.07)}
-.strip .x svg{transition:transform 280ms var(--spring)}
-.strip .x:hover svg{transform:rotate(90deg)}
 
 .pop{position:absolute;z-index:8;left:19px;top:calc(100% + 6.5px);width:290px;padding:16px 17.5px 16px;border-radius:22.5px;background:#fff;box-shadow:0 0 0 1px rgba(30,30,25,.06),0 21px 48px -13px rgba(30,30,25,.32);transform-origin:56px 0;font-size:12.5px}
 .pop .pophd{display:flex;justify-content:space-between;align-items:center}

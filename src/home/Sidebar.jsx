@@ -10,10 +10,13 @@ const ITEMS = [
   { k: 'share', label: 'Ở ghép', icon: I.People, soon: true }
 ];
 
+// `page` is where it stands: 'home' (the front page) or 'map' (the search page). The other one of the two is a real link: onMap and onHome.
+// `leaving` sends the dot home when the page is left some other way.
+// `still` skips its entrance, for when the same sidebar was already on the screen.
 // Left rail: two white capsules on the background, nothing grows behind them. The dark blob is a spring: it stretches along its travel, and only leans toward pages that don't exist yet.
-export default function Sidebar({ savedCount, onMap }) {
+export default function Sidebar({ savedCount, page = 'home', onMap, onHome, leaving = false, still = false }) {
   const nav = useRef(null), blob = useRef(null), logo = useRef(null);
-  const [active, setActive] = useState('home'), [soon, setSoon] = useState(null);
+  const [active, setActive] = useState(page), [soon, setSoon] = useState(null);
   const s = useRef({ sp: null, raf: 0, last: 0, tm: 0 }).current;
 
   const yOf = k => { const b = nav.current.querySelector(`[data-k="${k}"]`); return b.offsetTop; };
@@ -32,18 +35,23 @@ export default function Sidebar({ savedCount, onMap }) {
   const go = y => { s.sp.t = y; if (reduce) { s.sp.x = y; s.sp.v = 0; } run(); };
 
   useLayoutEffect(() => {
-    s.sp = new Sp(yOf('home'), 620, 32);
+    s.sp = new Sp(yOf(page), 620, 32);
     blob.current.style.transform = `translateY(${s.sp.x}px)`;
+    const fix = () => { s.sp.x = s.sp.t = yOf(page); blob.current.style.transform = `translateY(${s.sp.x}px)`; };
+    addEventListener('resize', fix);
+    if (!still) enter();
+    return () => { cancelAnimationFrame(s.raf); clearTimeout(s.tm); removeEventListener('resize', fix); };
+  }, []);
+  const enter = () => {
     play(logo.current, [{ transform: 'translateY(-46px) scale(.9,1.14)', opacity: 0 }, { transform: 'translateY(3px) scale(1.2,.78)', opacity: 1, offset: .45 }, { transform: 'translateY(-5px) scale(.93,1.1)', offset: .72 }, { transform: 'none' }], { duration: 480, delay: 60, easing: CSS.out, fill: 'backwards' });
     popIn(blob.current.firstChild, 180);
     nav.current.querySelectorAll('button').forEach((b, i) => popIn(b.firstChild, 190 + i * 38));
-    document.querySelectorAll('.side .foot > *').forEach((b, i) => popIn(b, 400 + i * 45));
-    const fix = () => { s.sp.x = s.sp.t = yOf('home'); blob.current.style.transform = `translateY(${s.sp.x}px)`; };
-    addEventListener('resize', fix);
-    return () => { cancelAnimationFrame(s.raf); clearTimeout(s.tm); removeEventListener('resize', fix); };
-  }, []);
+    nav.current.parentElement.querySelectorAll('.foot > *').forEach((b, i) => popIn(b, 400 + i * 45));
+  };
 
-  useEffect(() => { if (active === 'map') { const t = setTimeout(onMap, reduce ? 0 : 300); return () => clearTimeout(t); } }, [active]);
+  useEffect(() => { if (active === page) return; const t = setTimeout(active === 'map' ? onMap : onHome, reduce ? 0 : 300); return () => clearTimeout(t); }, [active]);
+
+  useEffect(() => { if (leaving && active !== 'home') { setActive('home'); go(yOf('home')); } }, [leaving]);
 
   const click = (it, e) => {
     squish(e.currentTarget.firstChild);

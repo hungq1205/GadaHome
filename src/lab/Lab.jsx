@@ -10,7 +10,7 @@ const Slider = ({ label, value, onChange, min = 0, max = 100, step = 1, unit = '
 export default function Lab() {
   const [t, setT] = useState(saved), [storm, setStorm] = useState(0), [hidden, setHidden] = useState(false), [tryout, setTryout] = useState(0);
   // shows the end of a search right away, from the front page
-  const show = () => { const away = !document.querySelector('.home'); if (away) location.hash = '#/'; setTimeout(() => setTryout(n => n + 1), away ? 1700 : 60); };
+  const show = () => { const away = !document.querySelector('.home:not(.finder)'); if (away) location.hash = '#/'; setTimeout(() => setTryout(n => n + 1), away ? 1700 : 60); };
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* private window */ } }, [t]);
   const set = k => v => setT(o => ({ ...o, [k]: v })), tune = { amount: t.amount / 100, corner: t.corner / 100, fill: t.fill / 100, leaves: t.leaves / 100, strong: t.strong / 100, reach: t.reach / 100, pull: t.pull / 100, delay: t.delay, pace: t.pace / 100, storm, tryout };
   return (

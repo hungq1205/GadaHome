@@ -1,181 +1,158 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import L from 'leaflet';
-import { ACCENT, CSS, play, reduce, squish, ticks } from '../lib/motion.js';
-import { DATA, matches, img } from './data.js';
-import { createSearchEngine } from './engine.js';
+import { CSS, play, popIn, reduce } from '../lib/motion.js';
+import { jiggle } from '../lib/jiggle.js';
+import { parse } from '../home/parse.js';
+import Sidebar from '../home/Sidebar.jsx';
+import { DATA, DEFAULT_FILTERS, matches } from './data.js';
+import { createMap } from './map.js';
 import Filters from './Filters.jsx';
 import Results from './Results.jsx';
 import Detail from './Detail.jsx';
+import { Menu, SearchBox, Tag, Tools } from './parts.jsx';
+import '../home/home.css';
 import './search.css';
 
-// The map bubble, rendered into the focused marker.
-function Bubble({ d, host, onOpen, engine, mode }) {
-  const el = useRef(null);
-  useLayoutEffect(() => {
-    const b = el.current; if (!b) return;
-    L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
-    engine.keepInView(b, mode);
-    play(b, [{ transform: 'translateY(10px) scale(.62,.4)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.04,.96)', opacity: 1, offset: .55 }, { transform: 'scale(.99,1.01)', offset: .8 }, { transform: 'none' }], { duration: 420, easing: CSS.out });
-  }, [d.id]);
-  return createPortal(
-    <div className="bub" ref={el}>
-      <span className="ph" style={{ backgroundImage: img(d.img) }} role="img" aria-label={d.alt} />
-      <div className="t">
-        <span className="k">Nhà riêng</span><span className="nm">{d.name}</span><span className="ad">{d.addr}</span>
-        <span className="pr">{d.price} <small>/ tháng</small></span>
-        <button className="go" onClick={e => { e.stopPropagation(); onOpen(d.id); }}>Xem chi tiết</button>
-      </div>
-    </div>, host);
-}
+const none = () => ({ ...DEFAULT_FILTERS, am: {} }), byId = id => DATA.find(d => d.id === id);
+const phone = () => innerWidth <= 760;
+const KEYS = ['pet', 'furn', 'yard', 'park'];
+const GLIDE = 760;   // the map moving over while the cards come in
 
 /**
- * The search page. `handoff` comes from the front page: { x, y, phase } where (x, y) is where its marker lands
- * in the viewport. phase: 'pending' (the front page still covers this one) → 'done' (the marker is ours now).
- * `onMapReady` fires once the map around that point has drawn.
+ * The search page: a map with everything floating on it.
+ *   start    { q, text, filters, openId } what the front page collected; `openId` opens that home right away
+ *   how      'fresh' (opened by its address), 'over' (from the sidebar or a picked home) or 'marker' (a search)
+ *   handoff  for 'marker': { x, y, phase }. The front page's marker lands at (x, y). While phase is 'pending' only the map is here,
+ *            under the front page; with 'done' the marker is ours and the rest comes in around it
+ *   leaving  the front page is coming back
+ *   onMapReady fires once the map has drawn
  */
-export default function Search({ q, saved, setSaved, handoff, initial, openId, onMapReady }) {
-  const [filters, setFilters] = useState(() => ({ ...defaults(), ...initial, q }));
-  useEffect(() => { setFilters(f => (f.q === q ? f : { ...f, q })); }, [q]);
-  const items = useMemo(() => DATA.filter(d => matches(filters, d)), [filters]);
-  const ids = items.map(d => d.id);
-  const [focus, setFocusState] = useState(null);
-  const [sel, setSel] = useState(null);
-  const [stagger, setStagger] = useState(null);
-  const [call, setCall] = useState({ busy: null, sent: {} });
-  const [said, setSaid] = useState('');
-  const [ready, setReady] = useState(false);
-  const [chromeOn, setChromeOn] = useState(!handoff);
-  const focusSrc = useRef('list');
+export default function Search({ start = {}, how = 'fresh', handoff, leaving = false, saved, setSaved, onMapReady, onHome }) {
+  const [f, setF] = useState(() => ({ ...none(), ...start.filters, q: start.q || '' })), [text, setText] = useState(start.text || start.q || '');
+  const [focus, setFocus] = useState({ id: null, photo: false }), [sel, setSel] = useState(null);
+  const [folded, setFolded] = useState(innerWidth <= 1180), [call, setCall] = useState({ busy: null, sent: {} });
+  const root = useRef(null), mapEl = useRef(null), list = useRef(null), sheet = useRef(null), map = useRef(null), timers = useRef([]);
+  const [host, setHost] = useState(() => () => null);
+  const ids = useMemo(() => DATA.filter(d => matches(f, d)).map(d => d.id), [f]), key = ids.join();
+  const waiting = handoff?.phase === 'pending', read = useRef(null); read.current ??= parse(text);
+  const now = useRef({}); Object.assign(now.current, { ids, sel, focus, waiting });
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, reduce ? 0 : ms));
 
-  const R = { row: useRef(null), map: useRef(null), rail: useRef(null), svg: useRef(null), defs: useRef(null), fx: useRef(null), mapchrome: useRef(null), filters: useRef(null), list: useRef(null), detail: useRef(null) };
-  const countRefs = { list: useRef(null), map: useRef(null) };
-  const eng = useRef(null);
-  const live = useRef({ sel: null }).current;
-  live.sel = sel;
+  /* ---- the card on a marker ---- */
+  // It is there while the pointer is on its marker, on the card, or on its home in the list. A clicked marker keeps its card.
+  const kept = useRef(null), going = useRef(0);
+  const stay = useCallback(() => clearTimeout(going.current), []);
+  const rest = () => setFocus({ id: kept.current, photo: !!kept.current, back: true });
+  const leave = useCallback(() => { stay(); going.current = setTimeout(() => { if (!now.current.sel) rest(); }, 180); }, []);   // time to cross from the marker to its card
 
-  const setFocus = useCallback((id, src = 'list') => {
-    focusSrc.current = src;
-    setFocusState(prev => { if (prev === id && id && src === 'map') eng.current?.hop(id); return id; });
-  }, []);
-
-  // engine: created once, torn down on unmount
+  /* ---- the map ---- */
+  // how much of it is covered on the left, top, right and bottom
+  const room = () => {
+    if (phone()) return [40, 190, 60, innerHeight - list.current.offsetTop + 14];
+    if (now.current.sel && sheet.current) return [sheet.current.offsetLeft + sheet.current.offsetWidth + 8, 150, 12, 60];
+    return [list.current.offsetLeft + list.current.offsetWidth + 46, 150, 90, 60];
+  };
+  const look = useCallback((id, photo = false) => setFocus(o => (o.id === id && (o.photo || !photo) ? o : { id, photo })), []);
   useLayoutEffect(() => {
-    const els = Object.fromEntries(Object.entries(R).map(([k, r]) => [k, r.current]));
-    const e = eng.current = createSearchEngine(els, live, {
-      onMarkerClick: id => setFocus(id, 'map'),
-      onMarkerHover: id => setFocus(id, 'map'),
-      onMapClick: () => setFocusState(null),
-      onMapReady: () => onMapReady?.(),
-      onDetailClosed: () => setSel(null),
-      onSettled: () => { const b = R.row.current.querySelector('.bub'); if (b) e.keepInView(b, 'fit'); }
-    }, { handoff: handoff ? { x: handoff.x, y: handoff.y, topId: ids[0], ids } : null });
-    if (!handoff) {
-      e.fitAll(ids, false);
-      DATA.forEach((d, i) => e.touchdown(d.id, 380 + i * 90));
-    }
-    setReady(true);
-    return () => { e.destroy(); eng.current = null; };
-  }, []);
-
-  // the front page has gone: its marker becomes ours, the results panel whips open
-  // and the top home lights up in the list and on the map
-  const phase = handoff?.phase;
-  // swap the front page's marker for the real one in the same frame (no frame with two, none with zero)
-  useLayoutEffect(() => { if (phase === 'done' && ids[0]) eng.current?.showTop(ids[0]); }, [phase]);
-  useEffect(() => {
-    const e = eng.current; if (!e || !handoff) return;
-    if (phase === 'done') {
-      // 1. the landed marker is the selected home  2. the map's controls fade in
-      // 3. the results panel opens  4. the other homes fade in, nearest first
-      const top = ids[0], T = reduce ? [0, 0, 0] : [0, 260, 560], timers = [];
-      timers.push(setTimeout(() => { if (top) setFocus(top, 'auto'); }, T[0]));
-      timers.push(setTimeout(() => setChromeOn(true), T[1]));
-      timers.push(setTimeout(() => e.toggleTo('list', false, () => {
-        if (top) squish(R.list.current.querySelector(`.card[data-id="${top}"]`));
-        if (top) e.spreadFrom(top);
-        timers.push(setTimeout(() => e.unfreeze(), 1600));
-      }), T[2]));
-      return () => timers.forEach(clearTimeout);
-    }
-  }, [phase]);
-
-  // markers follow the results; focus and details drop houses that are filtered out
-  useEffect(() => {
-    const e = eng.current; if (!e) return;
-    e.setShown(ids);
-    setSaid(items.length + ' kết quả');
-    if (focus && !ids.includes(focus)) setFocusState(null);
-    if (sel && !ids.includes(sel)) e.closeDetail(true);
-  }, [ids.join()]);
-  useEffect(() => { eng.current?.highlight(focus); }, [focus, ready]);
-
-  const openDetail = useCallback((id, toggle) => {
-    const e = eng.current, P = e.PANELS.detail;
-    if (live.sel === id && e.detailShown() && !P.closing) { if (toggle || P.want) e.toggleTo(P, !P.want); return; }
-    const swapping = live.sel && live.sel !== id && !P.want && e.detailShown();
-    setSel(id); setFocus(id, 'open'); e.hop(id);
-    if (swapping) { setStagger(0); return; }
-    setStagger(e.showDetail() ? 300 : 0);
-  }, []);
-
-  // a home picked on the front page opens its details once the panels are in place
-  useEffect(() => { if (!openId) return; const t = setTimeout(() => openDetail(openId, false), reduce ? 0 : 520); return () => clearTimeout(t); }, []);
-
-  const onSave = useCallback((id, heart) => {
-    setSaved(s => {
-      const on = !s[id], svg = heart.querySelector('svg');
-      if (on) {
-        play(svg, [{ transform: 'scale(.6,.6)' }, { transform: 'scale(1.3,.78)', offset: .4 }, { transform: 'scale(.9,1.14)', offset: .72 }, { transform: 'none' }], { duration: 420, easing: CSS.out });
-        const r = heart.getBoundingClientRect(), o = R.row.current.getBoundingClientRect();
-        ticks(R.fx.current, r.left - o.left + r.width / 2, r.top - o.top + r.height / 2, ACCENT, 5, 160, -90);
-      } else squish(svg);
-      return { ...s, [id]: on };
+    const m = map.current = createMap(mapEl.current, {
+      ids, room, at: handoff, onReady: () => onMapReady?.(), onEmpty: () => { if (now.current.sel) return; stay(); kept.current = null; look(null); },
+      onHover: id => { if (!now.current.sel) { stay(); look(id, true); } }, onStay: stay, onLeave: leave,
+      onPin: id => { if (now.current.sel || phone()) { open(id); return; } stay(); kept.current = id; look(id, true); m.hop(id); }
     });
+    setHost(() => id => m.pin(id));
+    let w = root.current.clientWidth, h = root.current.clientHeight;
+    const ro = new ResizeObserver(() => { const { clientWidth: a, clientHeight: b } = root.current; if (a === w && b === h) return; w = a; h = b; if (!now.current.waiting) m.resize(now.current.ids); });
+    ro.observe(root.current); const still = jiggle(root.current);
+    return () => { ro.disconnect(); still(); timers.current.forEach(clearTimeout); stay(); m.destroy(); };
   }, []);
 
-  const onCall = useMemo(() => ({
-    start: id => setCall(c => {
-      if (c.busy || c.sent[id]) return c;
-      setTimeout(() => { setCall(c2 => ({ busy: null, sent: { ...c2.sent, [id]: true } })); setSaid('Đã gửi yêu cầu liên hệ'); }, 1100);
-      return { ...c, busy: id };
-    }),
-    landed: btn => { const r = btn.getBoundingClientRect(), o = R.row.current.getBoundingClientRect(); ticks(R.fx.current, r.left - o.left + r.width / 2, r.top - o.top, '#1B7446', 5, 140, -90); }
-  }), []);
+  const first = useRef(true);
+  useLayoutEffect(() => {   // the filters changed what is found
+    if (first.current) { first.current = false; return; }
+    if (kept.current && !ids.includes(kept.current)) kept.current = null;
+    if (focus.id && !ids.includes(focus.id)) setFocus({ id: null });
+    if (sel && !ids.includes(sel)) setSel(null);
+    map.current.show(ids); if (ids.length && !(sel && ids.includes(sel))) map.current.fit(ids);
+  }, [key]);
+  useLayoutEffect(() => { if (!waiting) map.current.look(focus.id); }, [focus.id, waiting]);
 
-  const focusD = focus && ids.includes(focus) ? DATA.find(d => d.id === focus) : null;
-  const host = ready && focusD ? eng.current?.mkEl(focusD.id) : null;
-  const selD = sel ? DATA.find(d => d.id === sel) : null;
+  /* ---- coming in, and leaving ---- */
+  const $ = s => root.current.querySelector(s), $$ = s => [...root.current.querySelectorAll(s)];
+  useLayoutEffect(() => {
+    if (waiting) return;
+    const m = map.current, from = how === 'marker', top = ids[0], t = from ? 60 : 0;
+    const drop = (s, delay) => play($(s), [{ transform: 'translateY(-26px) scale(.97,1.04)', opacity: 0 }, { transform: 'translateY(3px)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 480, delay, easing: CSS.out, fill: 'backwards' });
+    if (from && !reduce) {
+      // the sidebar comes back the way it left, the map moves over with the cards, and the other homes light up around the one that was found
+      const slide = (s, away, past) => play($(s), [{ transform: away }, { transform: past, offset: .62 }, { transform: 'none' }], { duration: 520, delay: t, easing: CSS.out, fill: 'backwards' });
+      if (phone()) { slide('.side nav', 'translateY(64px)', 'translateY(-4px)'); slide('.hlogo', 'translateY(-60px)', 'translateY(3px)'); play($('.side'), [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: t, fill: 'backwards' }); }
+      else slide('.side', 'translateX(-90px)', 'translateX(6px)');
+      if (top) { m.take(top); later(() => m.glide(ids, GLIDE), t + 60); m.spread(top, t + GLIDE); later(() => { look(top); play($(`.hc[data-id="${top}"]`), [{ transform: 'none' }, { transform: 'scale(1.012,.985)', offset: .35 }, { transform: 'scale(.996,1.006)', offset: .7 }, { transform: 'none' }], { duration: 360, easing: CSS.out }); }, t + GLIDE - 80); }
+    } else if (from) { if (top) { m.take(top); m.fit(ids, false); look(top); } }
+    else ids.forEach((id, i) => m.drop(id, 350 + i * 80));
+    play($('.veil'), [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: t, easing: 'ease-out', fill: 'backwards' });
+    drop('.finder>.slim', t + 120); drop('.bar', t + 90);
+    play($('.fcard'), [{ transform: from ? 'translateX(-60px) scale(.98,1.01)' : 'translateY(30px) scale(.97,1.02)', opacity: 0 }, { transform: from ? 'translateX(4px)' : 'translateY(-3px)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 480, delay: t + 140, easing: CSS.out, fill: 'backwards' });
+    [$('.lhd'), ...$$('.hc:not([hidden]),.none:not([hidden])')].forEach((c, i) => play(c, [{ transform: 'translateY(34px) scale(.95,1.05)', opacity: 0 }, { transform: 'translateY(-4px) scale(1.01,.99)', opacity: 1, offset: .62 }, { transform: 'none' }], { duration: 520, delay: t + 110 + i * 55, easing: CSS.out, fill: 'backwards' }));
+    $$('.tools>*').forEach((b, i) => popIn(b, t + 420 + i * 70));
+    if (how === 'over') play(root.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    if (start.openId) later(() => open(start.openId), 480);
+  }, [waiting]);
 
+  useLayoutEffect(() => {
+    if (!leaving || reduce) return;
+    timers.current.forEach(clearTimeout); map.current.leave();
+    const off = (e, i, x, y) => play(e, [{ transform: 'none', opacity: 1 }, { transform: `translate(${-x * .16}px,${-y * .16}px) scale(1.01,.98)`, opacity: 1, offset: .34 }, { transform: `translate(${x}px,${y}px) scale(.96,.94)`, opacity: 0 }], { duration: 250, delay: i * 22, easing: CSS.heavy, fill: 'forwards' });
+    [$('.sheet'), $('.lhd'), ...$$('.hc:not([hidden]),.none:not([hidden])')].forEach((e, i) => e && off(e, i, 0, 46));
+    off($('.fcard'), 1, -56, 0); off($('.finder>.slim'), 0, 0, -60); off($('.bar'), 1, 0, -60); off($('.tools'), 2, 50, 0);
+    play(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 240, easing: 'ease-in-out', fill: 'forwards' });
+  }, [leaving]);
+
+  /* ---- what people do ---- */
+  const upd = p => setF(o => ({ ...o, ...p, am: { ...o.am, ...p.am } }));
+  const write = v => {   // the front page's reading of plain words. Only what the words newly say changes a filter
+    const n = parse(v), o = read.current, p = { am: {} };
+    if (n.room !== o.room) p.room = n.room;
+    if (n.lo !== o.lo || n.hi !== o.hi) { p.lo = n.lo ?? DEFAULT_FILTERS.lo; p.hi = n.hi ?? DEFAULT_FILTERS.hi; }
+    for (const k of KEYS) if (!!n.am[k] !== !!o.am[k]) p.am[k] = !!n.am[k];
+    const understood = n.area || n.room || n.hi != null || Object.keys(n.am).length;
+    p.q = n.area || (understood || v.trim().length < 2 ? '' : v.trim()); read.current = n; setText(v); upd(p);
+  };
+  const reset = useCallback(() => { read.current = parse(''); setText(''); setF(none()); }, []);
+  const fold = useCallback(() => { setFolded(o => !o); list.current.scrollTo(0, 0); later(() => { const n = now.current; if (n.sel) map.current.center(n.sel); else map.current.fit(n.ids); }, 420); }, []);
+  const open = useCallback(id => { now.current.sel = id; setSel(id); look(id); map.current.hop(id); }, []);
+  const toggle = useCallback(id => { if (now.current.sel === id) close(); else open(id); }, []);
+  const close = useCallback(() => {
+    const id = now.current.sel; if (!id) return; now.current.sel = null; setSel(null); rest(); map.current.fit(now.current.ids);
+    root.current.querySelector(`.hc[data-id="${id}"] .hit`)?.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(() => { if (sel) map.current.center(sel); }, [sel]);
+  useLayoutEffect(() => { if (focus.photo && focus.id && !focus.back) { map.current.hop(focus.id); $(`.hc[data-id="${focus.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); } }, [focus]);
+  useEffect(() => { const k = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  const save = useCallback(id => setSaved(s => ({ ...s, [id]: !s[id] })), []);
+  const ask = id => {
+    if (call.busy || call.sent[id]) return; setCall(c => ({ ...c, busy: id }));
+    timers.current.push(setTimeout(() => setCall(c => ({ busy: null, sent: { ...c.sent, [id]: true } })), 1100));
+  };
+  const hover = useCallback(id => { if (!now.current.sel) { stay(); look(id); } }, []);
+
+  const seen = !waiting && !leaving && !sel && focus.id && ids.includes(focus.id) ? host(focus.id) : null;
+  const cls = ['page home finder', folded && 'nofilter', sel && 'open', waiting && 'waiting', (how === 'over' || leaving) && 'over'].filter(Boolean).join(' ');
   return (
-    <div className={'row' + (chromeOn ? '' : ' chrome-hidden')} ref={R.row}>
-      <div className="map" ref={R.map} aria-label="Bản đồ OpenStreetMap" />
-      <div className="mapchrome" ref={R.mapchrome}>
-        <div className="countchip"><span className="live" aria-hidden="true" /><span className="slot" ref={countRefs.map}>{DATA.length}</span>&nbsp;nhà trong khu vực đang tìm</div>
-      </div>
-      <div className="zoomer">
-        <button className="fab" aria-label="Xem tất cả nhà" onClick={e => { squish(e.currentTarget); eng.current.fitAll(ids, true); }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg></button>
-        <div className="zstack">
-          <button aria-label="Phóng to" onClick={e => { squish(e.currentTarget); eng.current.map.zoomIn(); }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>
-          <button aria-label="Thu nhỏ" onClick={e => { squish(e.currentTarget); eng.current.map.zoomOut(); }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14" /></svg></button>
-        </div>
-      </div>
-      <div className="rail" ref={R.rail} aria-hidden="true" />
-      <aside className="panel filters" ref={R.filters} aria-label="Bộ lọc"><Filters f={filters} set={setFilters} /></aside>
-      <main className="panel list" ref={R.list} aria-label="Kết quả">
-        <Results items={items} focus={focus} saved={saved} onHover={id => setFocus(id, 'list')} onOpen={id => openDetail(id, true)} onSave={onSave}
-          onReset={() => setFilters({ ...defaults(), q: '' })} countRefs={countRefs} />
-      </main>
-      <section className="panel detail" ref={R.detail} aria-label="Chi tiết nhà">
-        <Detail d={selD} staggerDelay={stagger} call={call} onCall={onCall} />
-        <button className="close" aria-label="Thu gọn chi tiết" onClick={() => { const P = eng.current.PANELS.detail; if (!P.want) eng.current.toggleTo(P, true); }}>
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>Đóng
-        </button>
-      </section>
-      <svg className="pills" ref={R.svg} aria-hidden="true"><defs ref={R.defs} /><g ref={R.fx} fill="none" strokeLinecap="round" /></svg>
-      {host && <Bubble key={focusD.id} d={focusD} host={host} onOpen={id => openDetail(id, false)} engine={eng.current} mode={{ list: 'nudge', auto: 'still' }[focusSrc.current] || 'fit'} />}
-      <div role="status" className="sr">{said}</div>
+    <div className={cls} ref={root} inert={waiting || leaving ? '' : undefined} aria-hidden={waiting || undefined}>
+      <Sidebar page="map" savedCount={Object.values(saved).filter(Boolean).length} still={how !== 'fresh'} leaving={leaving} onHome={onHome} />
+      <div className="mapbox"><div className="map" ref={mapEl} aria-label="Bản đồ" /></div>
+      <i className="veil" />
+      <SearchBox text={text} onText={write} onFind={() => { if (sel) close(); else if (ids.length) map.current.fit(ids); }} />
+      <Menu onHome={onHome} />
+      <Filters f={f} area={read.current.area} upd={upd} onReset={reset} onFold={fold} />
+      <Results ids={ids} focus={focus.id} saved={saved} area={read.current.area} onHover={hover} onLeave={leave} onOpen={toggle} onSave={save} onReset={reset} onFold={fold} list={list} />
+      <Tools onAll={() => map.current.fit(ids)} onZoom={n => (n > 0 ? map.current.map.zoomIn() : map.current.map.zoomOut())} />
+      <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+      <Detail d={sel ? byId(sel) : null} many={ids.length > 1} call={call} onCall={ask} onClose={close} sheet={sheet}
+        onStep={n => open(ids[(ids.indexOf(sel) + n + ids.length) % ids.length])} />
+      {seen && <Tag key={focus.id + focus.photo} d={byId(focus.id)} host={seen} photo={focus.photo} onOpen={open}
+        room={() => [phone() ? 10 : list.current.getBoundingClientRect().right + 10, innerWidth - 12]} />}
+      <div role="status" className="sr">{waiting ? '' : call.sent[sel] ? 'Đã gửi yêu cầu liên hệ' : ids.length + ' kết quả'}</div>
     </div>
   );
 }
-const defaults = () => ({ type: 'house', room: null, am: {}, lo: 10, hi: 25, q: '' });
