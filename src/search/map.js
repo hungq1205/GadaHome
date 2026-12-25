@@ -15,7 +15,7 @@ const home = id => ITEMS.find(d => d.id === id);
  * `room`  () => [left, top, right, bottom], how much of the map is covered on each side
  * `at`    { x, y } where the front page's marker lands; the first home is put exactly there. Without it the map frames all homes.
  */
-export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, onLeave, onEmpty, onSpot, onSpotOpen }) {
+export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, onLeave, onEmpty, onSpot, onSpotOpen, onMove }) {
   let alive = true, shown = new Set(ids);
   const map = L.map(el, { zoomControl: false, attributionControl: false, zoomSnap: .5, minZoom: 10, maxZoom: 18 });
   const pins = {}, pin = id => pins[id].getElement()?.querySelector('.mk'), pp = id => pin(id)?.querySelector('.pp');
@@ -57,6 +57,7 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
   const over = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk,.pl'); if (!m || m.contains(e.relatedTarget)) return; if (m.matches('.pl')) { onSpot(+m.dataset.i); return; } if (e.target.closest('.pp')) onHover(m.dataset.id); else if (e.target.closest('.tagp')) onStay(); };
   const out = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk,.pl'); if (m && !m.contains(e.relatedTarget)) onLeave(); };
   el.addEventListener('click', click); el.addEventListener('pointerover', over); el.addEventListener('pointerout', out);
+  map.on('movestart zoomstart', () => onMove?.());
   map.on('click', e => onEmpty(!e.originalEvent.target.closest('.leaflet-marker-icon')));   // true: the bare map, no marker
 
   const drop = (id, delay = 0) => play(pp(id), [
@@ -68,6 +69,8 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
   return {
     map, pin, fit, drop,
     spot: i => spot(places[i]),
+    /** Puts one home above the rest while its card shows beside an open one. */
+    over: id => ITEMS.forEach(d => pins[d.id].setZIndexOffset(d.id === id ? 3000 : pin(d.id).classList.contains('on') ? 1000 : 0)),
     /** Puts one place above everything while its card is open. */
     raise: i => places.forEach((m, k) => m.setZIndexOffset(k === i ? 2000 : -1000)),
     hop: id => play(pp(id), [{ transform: 'none' }, { transform: 'translateY(2px) scale(1.14,.88)', offset: .22 }, { transform: 'translateY(-12px) scale(.92,1.1)', offset: .55, easing: CSS.heavy }, { transform: 'translateY(1px) scale(1.06,.95)', offset: .82 }, { transform: 'none' }], { duration: 440, easing: CSS.out }),

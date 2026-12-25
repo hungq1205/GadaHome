@@ -85,7 +85,6 @@
 :where(.finder).nofilter .fcard{translate:-40px 0;opacity:0;visibility:hidden;transition:translate 260ms var(--heavy),opacity 180ms,visibility 0s 240ms}
 :where(.finder) .gal{height:44%;min-height:220px}:where(.finder) .minis{width:24%;flex-direction:column}:where(.finder) .dnav{right:calc(24% + 26px)}
 .finder .sheet{left:calc(var(--l) + var(--lw) + var(--gap,6px));top:84px;bottom:20px;width:min(500px,100% - var(--l) - var(--lw) - 26px)}
-.finder.open .tagp{display:none}
 .finder .gal{flex-direction:column;height:46%;min-height:250px}.finder .minis{width:auto;height:74px;flex:none;flex-direction:row}.finder .dnav{right:20px}
 /* 2. floating on the map */
 .finder{--t:86px;--f:96px;--fw:252px;--l:350px;--lw:366px}.finder.nofilter{--l:86px}
@@ -173,8 +172,8 @@
 .finder .pl-pin:hover{scale:1.12}
 .finder .far .pl{display:none}
 /* the card on a place */
+.finder .peek{position:absolute;z-index:20;width:0;height:0}
 .finder .tagp.spot{background:#fff;bottom:50px;pointer-events:auto;text-align:left;cursor:pointer;padding-right:14px}.finder .tagp.spot.below{bottom:auto;top:12px;transform-origin:50% 0}
-.finder.open .tagp.spot{display:flex}
 .finder .kind{flex:none;width:58px;height:58px;border-radius:17px;background:var(--soft);display:grid;place-items:center;color:var(--or)}.finder .kind svg{width:27px;height:27px}
 .finder .tagp.spot .go{display:grid;place-items:center;width:32px;height:32px;margin-left:4px;border-radius:50%;background:var(--act);color:var(--act-t)}
 /* a place's own window, over the page */

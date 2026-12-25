@@ -36,13 +36,14 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   const [f, setF] = useState(() => ({ ...none(route()?.type), ...start.filters, q: start.q || '' })), [text, setText] = useState(start.text || start.q || '');
   const [focus, setFocus] = useState({ id: null, photo: false }), [sel, setSel] = useState(null);
   const [spot, setSpot] = useState(null), [win, setWin] = useState(null);   // the place with a card, and the place whose window is open
+  const [peek, setPeek] = useState(null), [peekHost, setPeekHost] = useState(null);   // with a home open: { id, x, y } of the marker under the pointer. The open home stays the lit one
   const [folded, setFolded] = useState(innerWidth <= 1180);
   const [page, setPage] = useState(() => route()?.id || null), pushed = useRef(false);   // the listing whose own page is open
   const root = useRef(null), mapEl = useRef(null), list = useRef(null), sheet = useRef(null), map = useRef(null), timers = useRef([]);
   const [host, setHost] = useState(() => () => null);
   const ids = useMemo(() => ITEMS.filter(d => matches(f, d)).map(d => d.id), [f]), key = ids.join();
   const waiting = handoff?.phase === 'pending', read = useRef(null); read.current ??= parse(text);
-  const now = useRef({}); Object.assign(now.current, { ids, sel, focus, waiting, win, spot, page });
+  const now = useRef({}); Object.assign(now.current, { ids, sel, focus, waiting, win, spot, peek, page });
   const later = (fn, ms) => timers.current.push(setTimeout(fn, reduce ? 0 : ms));
 
   /* ---- the card on a marker ---- */
@@ -50,7 +51,7 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   const kept = useRef(null), going = useRef(0);
   const stay = useCallback(() => clearTimeout(going.current), []);
   const rest = () => setFocus({ id: kept.current, photo: !!kept.current, back: true });
-  const leave = useCallback(() => { stay(); going.current = setTimeout(() => { setSpot(null); if (!now.current.sel) rest(); }, 180); }, []);   // time to cross from the marker to its card
+  const leave = useCallback(() => { stay(); going.current = setTimeout(() => { setSpot(null); if (now.current.sel) setPeek(null); else rest(); }, 180); }, []);   // time to cross from the marker to its card
   // markers can lie between a marker and its card, so an open card only gives way to one the pointer rests on
   const turn = (busy, show) => { stay(); if (busy) going.current = setTimeout(show, 110); else show(); };
 
@@ -62,11 +63,13 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
     return [list.current.offsetLeft + list.current.offsetWidth + 46, 150, 90, 60];
   };
   const look = useCallback((id, photo = false) => setFocus(o => (o.id === id && (o.photo || !photo) ? o : { id, photo })), []);
+  // the card for it stands over the whole page, not in the map, so the open sheet cannot hide it
+  const peekAt = id => { const p = map.current.pin(id).getBoundingClientRect(), o = root.current.getBoundingClientRect(); setPeek({ id, x: p.left - o.left, y: p.top - o.top }); };
   useLayoutEffect(() => {
     const m = map.current = createMap(mapEl.current, {
       ids, room, at: handoff, onReady: () => onMapReady?.(), onEmpty: bare => { if (now.current.sel) { if (bare) { kept.current = null; close('map'); } return; } stay(); kept.current = null; look(null); },
-      onHover: id => { if (!now.current.sel) turn(now.current.spot !== null, () => { setSpot(null); look(id, true); }); }, onStay: stay, onLeave: leave,
-      onSpot: i => { const n = now.current; turn(n.spot !== null || (n.focus.photo && !n.sel), () => { setSpot(i); if (!n.sel) rest(); }); }, onSpotOpen: openPlace,
+      onHover: id => { const n = now.current; turn(n.spot !== null || (!!n.sel && !!n.peek && n.peek.id !== id), () => { setSpot(null); if (now.current.sel) peekAt(id); else look(id, true); }); }, onStay: stay, onLeave: leave, onMove: () => setPeek(null),
+      onSpot: i => { const n = now.current; turn(n.spot !== null || (n.sel ? n.peek !== null : n.focus.photo), () => { setSpot(i); setPeek(null); if (!n.sel) rest(); }); }, onSpotOpen: openPlace,
       onPin: id => { if (now.current.sel || phone()) { open(id); return; } stay(); kept.current = id; look(id, true); m.hop(id); }
     });
     setHost(() => id => m.pin(id));
@@ -81,11 +84,12 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
     if (first.current) { first.current = false; return; }
     if (kept.current && !ids.includes(kept.current)) kept.current = null;
     if (focus.id && !ids.includes(focus.id)) setFocus({ id: null });
-    if (sel && !ids.includes(sel)) setSel(null);
+    if (sel && !ids.includes(sel)) { setSel(null); setPeek(null); }
     map.current.show(ids); if (ids.length && !(sel && ids.includes(sel))) map.current.fit(ids);
   }, [key]);
   useLayoutEffect(() => { if (!waiting) map.current.look(focus.id); }, [focus.id, waiting]);
   useLayoutEffect(() => map.current.raise(spot), [spot]);
+  useLayoutEffect(() => map.current.over(peek?.id), [peek]);
 
   /* ---- coming in, and leaving ---- */
   const $ = s => root.current.querySelector(s), $$ = s => [...root.current.querySelectorAll(s)];
@@ -131,12 +135,12 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   };
   const reset = useCallback(() => { read.current = parse(''); setText(''); setF(o => none(o.type)); }, []);
   const fold = useCallback(() => { setFolded(o => !o); list.current.scrollTo(0, 0); later(() => { const n = now.current; if (n.sel) map.current.center(n.sel); else map.current.fit(n.ids); }, 420); }, []);
-  const open = useCallback(id => { now.current.sel = id; setSel(id); look(id); map.current.hop(id); }, []);
+  const open = useCallback(id => { stay(); setPeek(null); now.current.sel = id; setSel(id); look(id); map.current.hop(id); }, []);
   const openPlace = useCallback(i => { stay(); setSpot(null); setWin(i); }, []);
   const toggle = useCallback(id => { if (now.current.sel === id) close(); else open(id); }, []);
   // a click on the bare map closes the sheet and leaves the map where it is; every other way shows all the homes again
   const close = useCallback(from => {
-    const id = now.current.sel; if (!id) return; now.current.sel = null; setSel(null); rest(); if (from === 'map') return;
+    const id = now.current.sel; if (!id) return; now.current.sel = null; setSel(null); setPeek(null); rest(); if (from === 'map') return;
     map.current.fit(now.current.ids); root.current.querySelector(`.hc[data-id="${id}"] .hit`)?.focus({ preventScroll: true });
   }, []);
   useLayoutEffect(() => { if (sel) map.current.center(sel); }, [sel]);
@@ -148,10 +152,26 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
     addEventListener('hashchange', on); return () => removeEventListener('hashchange', on);
   }, []);
   useEffect(() => { const k = e => { if (e.key === 'Escape' && now.current.win === null && !now.current.page) close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => {   // with a home open, the arrow keys walk the list: down or right for the next one, up or left for the one before
+    const STEP = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    const k = e => {
+      const by = STEP[e.key], n = now.current;
+      if (!by || !n.sel || n.page || n.win !== null || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;   // the search box and the price sliders keep their arrows
+      e.preventDefault(); e.stopPropagation();   // neither the page nor the map moves by itself
+      const next = n.ids[n.ids.indexOf(n.sel) + by]; if (!next) return;   // the list stops at its ends
+      open(next);
+      const card = root.current.querySelector(`.hc[data-id="${next}"]`);
+      if (list.current.contains(document.activeElement)) card.querySelector('.hit').focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    };
+    addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true);
+  }, []);
   const save = useCallback(id => setSaved(s => ({ ...s, [id]: !s[id] })), []);
   const hover = useCallback(id => { if (!now.current.sel) { stay(); setSpot(null); look(id); } }, []);
 
   const seen = !waiting && !leaving && !sel && spot === null && focus.id && ids.includes(focus.id) ? host(focus.id) : null;
+  const peeked = !waiting && !leaving && sel && spot === null && peek && ids.includes(peek.id) ? peek : null;
   const cls = ['page home finder', folded && 'nofilter', sel && 'open', waiting && 'waiting', (how === 'over' || leaving) && 'over'].filter(Boolean).join(' ');
   return (
     <div className={cls} ref={root} inert={waiting || leaving ? '' : undefined} aria-hidden={waiting || undefined}>
@@ -167,6 +187,9 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
       <Detail d={sel ? byId(sel) : null} onClose={close} onPage={openPage} sheet={sheet} />
       {seen && <Tag key={focus.id + focus.photo} d={byId(focus.id)} host={seen} photo={focus.photo} onOpen={open}
         room={() => [phone() ? 10 : list.current.getBoundingClientRect().right + 10, innerWidth - 12]} />}
+      {peeked && <div className="peek" key={peeked.id} ref={setPeekHost} style={{ left: peeked.x, top: peeked.y }} onPointerEnter={stay} onPointerLeave={leave} />}
+      {peeked && peekHost?.isConnected && <Tag key={'peek' + peeked.id} d={byId(peeked.id)} host={peekHost} photo onOpen={open}
+        room={() => [Math.min(sheet.current.getBoundingClientRect().right + 10, innerWidth - 12 - peekHost.firstElementChild.offsetWidth), innerWidth - 12]} />}
       {spot !== null && !waiting && !leaving && <PlaceCard key={'p' + spot} place={PLACES[spot]} host={map.current.spot(spot)} onOpen={() => openPlace(spot)}
         room={() => [(sel && sheet.current ? sheet.current : list.current).getBoundingClientRect().right + 10, innerWidth - 12]} />}
       {win !== null && !leaving && <PlaceWindow key={win} place={PLACES[win]} from={map.current.spot(win)} homes={ids.map(byId)} onHome={open} onClose={() => setWin(null)} />}

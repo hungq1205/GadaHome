@@ -2,6 +2,7 @@
 
 /* ---- card ---- */
 .finder .cards{grid-template-columns:minmax(0,1fr)}
+.finder .hc.listing{scroll-margin:8px 0 48px}
 .finder .hc.listing .t{display:flex;flex-direction:column;gap:1px}
 .finder .r-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
 .finder .hc.listing .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
