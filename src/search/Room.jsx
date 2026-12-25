@@ -1,5 +1,5 @@
 // A room for rent: its card in the list, its details on the side sheet, and its own page.
-// Numbers and text are written out. Yes/no facts are icons only, always all of them: dark for yes, struck through for no, faint with a "?" when the post did not say.
+// Numbers and text are written out. Yes/no facts are icons only, always all of them: dark for yes, the same struck through for no, faint with a "?" when the post did not say.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { CSS, play, popIn, rollNumber, squish } from '../lib/motion.js';
