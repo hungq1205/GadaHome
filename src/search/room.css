@@ -24,7 +24,7 @@
 .finder .r-flags{display:flex;flex-wrap:wrap;gap:2px}
 .finder .r-ic{position:relative;flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--k);transition:background-color 140ms}
 .finder .r-ic:hover,.finder .r-ic:focus-visible{background:var(--soft)}
-.finder .r-ic.is-no{color:var(--k)}
+.finder .r-ic.is-no{color:var(--k)}.finder .r-ic.is-no svg{color:#B0B0A9}   /* the drawing greys, the line through it stays dark */
 .finder .r-ic.is-no::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:1.6px;margin:-.8px 0 0 -13px;border-radius:1px;background:currentColor;box-shadow:0 0 0 1px #fff;rotate:45deg;pointer-events:none}
 .finder .r-ic.is-unknown svg{color:#C9C9C2}
 .finder .r-ic.is-unknown::before{content:"?";position:absolute;right:3px;top:3px;font-size:10px;font-weight:700;line-height:10px;color:#8A8A85;pointer-events:none}

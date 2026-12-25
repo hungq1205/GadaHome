@@ -1,5 +1,5 @@
 // A listing for rent, a room or a whole house: its card in the list, its details on the side sheet, and its own page.
-// Numbers and text are written out. Yes/no facts are icons, always all of them: dark for yes, the same struck through for no, faint with a "?" when the post did not say.
+// Numbers and text are written out. Yes/no facts are icons, always all of them: dark for yes, greyed under a dark line for no, faint with a "?" when the post did not say.
 // The card shows the bare icons; the details put the words under each one.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
