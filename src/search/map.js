@@ -1,12 +1,13 @@
 // The map behind the search page: OpenStreetMap, the homes on it, and how the view moves. React owns everything that floats on top.
 import L from 'leaflet';
 import { CSS, play, reduce } from '../lib/motion.js';
+import { homeIcon } from '../lib/homeIcons.js';
 import { DATA, ITEMS } from './data.js';
 import { KINDS, PLACES } from './places.js';
 
 const CLOSE = 14.5;                 // the closest the map goes by itself
 const GLIDE = { duration: .7, easeLinearity: .15 };
-const PIN = '<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon"><svg width="21" height="21" viewBox="0 0 21 21"><path transform="translate(10.5 12.9) scale(.16)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="M-40 31V-29L-47 -29L0 -69L47 -29L40 -29V31Z"/></svg></span></span>';
+const PIN = type => `<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon">${homeIcon(type)}</span></span>`;
 const home = id => ITEMS.find(d => d.id === id);
 
 /**
@@ -47,7 +48,7 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
   const spot = m => m.getElement()?.querySelector('.pl');
 
   ITEMS.forEach(d => {
-    const html = `<div class="mk" data-id="${d.id}"><div class="pw"><button class="pp" aria-label="Xem ${d.name} trên bản đồ">${PIN}</button></div></div>`;
+    const html = `<div class="mk" data-id="${d.id}"><div class="pw"><button class="pp" aria-label="Xem ${d.name} trên bản đồ">${PIN(d.type)}</button></div></div>`;
     pins[d.id] = L.marker(d.ll, { keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html }) }).addTo(map);
     if (!shown.has(d.id)) pin(d.id).style.display = 'none';
   });

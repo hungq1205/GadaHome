@@ -3,6 +3,7 @@
 // well above its spot, hangs there for a moment and then drops. It is made of paused animations that are set to
 // the time asked for, so it can be slowed and scrubbed like everything else. (x, y) is where the marker's tip ends up.
 import { OR, svgEl } from './graphics.js';
+import { homeIcon } from '../lib/homeIcons.js';
 
 const HIGH = 50, HANG = 140, FALL = 115, REST = 510;          // how high it turns into the marker, how long it hangs, the drop, then the old bounce
 export const STEM = 880, SLAM = HANG + FALL, TOUCH = SLAM + REST;   // picture → marker; when it hits the ground; touchdown
@@ -10,7 +11,7 @@ export const PULL = .18 * STEM, PAD = .35 * STEM;            // the picture is p
 const INK = '#1B1B1A', out = 'cubic-bezier(.16,1,.3,1)';
 const box = (width, height, marginLeft, marginTop, borderRadius, border, transform, more) => ({ width: width + 'px', height: height + 'px', marginLeft: marginLeft + 'px', marginTop: marginTop + 'px', borderRadius, border, transform, ...more });
 const icon = d => `<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
-const HOUSE = '<span><svg width="21" height="21" viewBox="0 0 21 21"><path transform="translate(10.5 13.7) scale(.2)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="M-40 31V-29L-47 -29L0 -69L47 -29L40 -29V31Z"/></svg></span>';
+const HOUSE = `<span>${homeIcon('house')}</span>`;   // a search from the front page only finds houses
 const REEL = HOUSE + icon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h6"/>') + icon('<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/>') + icon('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>') + icon('<path fill="currentColor" stroke="none" d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2z"/>') + icon('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>');
 
 export function createMarker(root, x, y) {

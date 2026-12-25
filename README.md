@@ -33,4 +33,5 @@ npm run build    # writes dist/ (GitHub Actions deploys it to GitHub Pages on ev
 - `src/home/`: `Home.jsx` (page), `Sidebar.jsx`, `Composer.jsx` (text box), `Previews.jsx`, `parse.js`, `Ambient.jsx`, `garden.js`, `plants.js`, `kit.js`, `tuck.js` (homes going behind the text box), `finding.js`, `graphics.js`, `home.css`
 - `src/lab/`: page for tuning the background
 - `src/lib/motion.js`: shared springs, easing and squash helpers
+- `src/lib/homeIcons.js`: the icon on a marker for each kind of home (`house`, `apt`, `room`, `share`)
 - `src/lib/jiggle.js`: the jiggle of icons under the pointer, on both pages. `HOLD` sets its pace
