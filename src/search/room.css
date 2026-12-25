@@ -1,19 +1,19 @@
-/* Rooms: the card, the side sheet and the room's own page. Kept inside .finder like the rest of the search page. */
+/* Rooms and houses: the card, the side sheet and the listing's own page. Kept inside .finder like the rest of the search page. */
 
 /* ---- card ---- */
 .finder .cards{grid-template-columns:minmax(0,1fr)}
-.finder .hc.room .t{display:flex;flex-direction:column;gap:1px}
+.finder .hc.listing .t{display:flex;flex-direction:column;gap:1px}
 .finder .r-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
-.finder .hc.room .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.finder .hc.listing .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .finder .r-cardpr{display:flex;align-items:center;gap:3px;flex:none}
 /* the card's facts share one line; the icons give up a little width before anything is cut */
 .finder .r-line{display:flex;align-items:center;gap:6px;min-width:0;margin:7px 0 -3px;padding-top:6px;border-top:1px solid #EFEFEC}
 .finder .r-nums{display:flex;flex:none;align-items:center;gap:2px;font-size:12.5px;font-weight:600;line-height:17px}
 .finder .r-nums .r-num{display:inline-flex;align-items:center;gap:4px;width:auto;height:24px;padding:0 4px;border-radius:8px;white-space:nowrap}.finder .r-nums .r-num:first-child{margin-left:-4px}
-.finder .hc.room .r-flags{flex:1;flex-wrap:nowrap;justify-content:flex-end;min-width:0;margin-right:-4px;gap:0}
-.finder .hc.room .r-flags .r-ic{flex:0 1 23px;min-width:16px;width:auto;height:24px}
-.finder .hc.room .r-flags .r-ic.is-no::before{width:19px;margin-left:-9.5px}.finder .hc.room .r-flags .r-ic.is-unknown::before{right:0;top:1px;font-size:9px}
-.finder .hc.room .r-flags .r-ic::after{left:auto;right:0;transform-origin:calc(100% - 11px) 100%}
+.finder .hc.listing .r-flags{flex:1;flex-wrap:nowrap;justify-content:flex-end;min-width:0;margin-right:-4px;gap:0}
+.finder .hc.listing .r-flags .r-ic{flex:0 1 23px;min-width:16px;width:auto;height:24px}
+.finder .hc.listing .r-flags .r-ic.is-no::before{width:19px;margin-left:-9.5px}.finder .hc.listing .r-flags .r-ic.is-unknown::before{right:0;top:1px;font-size:9px}
+.finder .hc.listing .r-flags .r-ic::after{left:auto;right:0;transform-origin:calc(100% - 11px) 100%}
 .finder .hc .r-ic{z-index:2}
 .finder .hc .r-none{position:absolute;inset:0}
 .finder .r-none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11.5px;color:#8A8A85;background:repeating-linear-gradient(135deg,#ECECE9 0 12px,#F2F2F0 12px 24px)}

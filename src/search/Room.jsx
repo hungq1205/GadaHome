@@ -1,4 +1,4 @@
-// A room for rent: its card in the list, its details on the side sheet, and its own page.
+// A listing for rent, a room or a whole house: its card in the list, its details on the side sheet, and its own page.
 // Numbers and text are written out. Yes/no facts are icons only, always all of them: dark for yes, the same struck through for no, faint with a "?" when the post did not say.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
@@ -6,6 +6,7 @@ import { CSS, play, popIn, rollNumber, squish } from '../lib/motion.js';
 import { S } from '../home/icons.jsx';
 import { img } from './data.js';
 import { MATCH, bedsOf, cardFlags, feeRows, flags, infoRows, num } from './rooms.js';
+import { areaLabel, houseCardFlags, houseFlags, houseRows } from './houses.js';
 import * as I from './icons.jsx';
 
 const PATHS = {
@@ -16,7 +17,17 @@ const PATHS = {
   paw: <><circle cx="6" cy="11" r="1.8" /><circle cx="10" cy="6.500" r="1.8" /><circle cx="14" cy="6.500" r="1.8" /><circle cx="18" cy="11" r="1.8" /><path d="M8 17.500c0-2.500 2-4.500 4-4.500s4 2 4 4.500c0 3-2.500 1.500-4 1.500s-4 1.500-4-1.500z" /></>,
   sofa: <path d="M5 12V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 12a2 2 0 0 1 2 2v1h14v-1a2 2 0 1 1 2 2v2H3v-4M6 18v2M18 18v2" />,
   area: <path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6" />,
-  expand: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+  expand: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
+  // car, moto, lift and floors are from Tabler Icons (MIT)
+  car: <path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" />,
+  moto: <path d="M2 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M16 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M7.5 14h5l4 -4h-10.5m1.5 4l4 -4M13 6h2l1.5 3l2 4" />,
+  lift: <path d="M5 5a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -14M10 10l2 -2l2 2M10 14l2 2l2 -2" />,
+  floors: <path d="M12 4l-8 4l8 4l8 -4l-8 -4M4 12l8 4l8 -4M4 16l8 4l8 -4" />
+};
+// all that differs between the two kinds
+const KIND = {
+  room: { noun: 'phòng', Noun: 'Phòng', rows: infoRows, flags, card: cardFlags },
+  house: { noun: 'nhà', Noun: 'Nhà', rows: houseRows, flags: houseFlags, card: houseCardFlags }
 };
 const Ic = ({ of, ...p }) => <S {...p}>{PATHS[of]}</S>;
 // filled handshake from Phosphor Icons (MIT)
@@ -43,13 +54,13 @@ function Roll({ n }) {
 }
 
 export const RoomCard = memo(function RoomCard({ r, on, lit, saved, onHover, onLeave, onOpen, onShow, onSave }) {
-  const heart = useRef(null), was = useRef(saved), beds = bedsOf(r), facts = cardFlags(r), show = () => onShow(r.id);
+  const heart = useRef(null), was = useRef(saved), beds = bedsOf(r), facts = KIND[r.type].card(r), floors = r.type === 'house' ? r.floors : null, show = () => onShow(r.id);
   useLayoutEffect(() => {
     if (was.current === saved) return; was.current = saved; const s = heart.current.firstElementChild;
     if (saved) play(s, [{ transform: 'scale(.6)' }, { transform: 'scale(1.3,.78)', offset: .4 }, { transform: 'scale(.9,1.14)', offset: .72 }, { transform: 'none' }], { duration: 420, easing: CSS.out }); else squish(s);
   }, [saved]);
   return (
-    <article className={'hc tall room' + (lit ? ' lit' : '')} data-id={r.id} hidden={!on} onPointerEnter={e => { if (e.pointerType !== 'touch') onHover(r.id); }} onPointerLeave={e => { if (e.pointerType !== 'touch') onLeave(); }}>
+    <article className={'hc tall listing' + (lit ? ' lit' : '')} data-id={r.id} hidden={!on} onPointerEnter={e => { if (e.pointerType !== 'touch') onHover(r.id); }} onPointerLeave={e => { if (e.pointerType !== 'touch') onLeave(); }}>
       <button className="hit" aria-label={`${r.name}, ${r.addr}, ${r.ask ? r.price : r.price + ' một tháng'}`} onClick={() => onOpen(r.id)} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) onHover(r.id); }} />
       <span className="im">{r.img ? <i style={{ backgroundImage: img(r.img) }} /> : <span className="r-none"><I.House s={26} w={1.5} />Chưa có ảnh</span>}
         {r.images.length > 1 && <span className="r-dots" aria-hidden="true">{r.images.map((p, k) => <b key={k} className={k ? '' : 'on'} />)}</span>}</span>
@@ -60,7 +71,8 @@ export const RoomCard = memo(function RoomCard({ r, on, lit, saved, onHover, onL
           {(beds || r.max_people != null || r.area_m2 != null) && <span className="r-nums">
             {beds && <Fact label={beds.long} className="r-num" onOpen={show}><I.Bed s={14} />{beds.short}</Fact>}
             {r.max_people != null && <Fact label={`Tối đa ${r.max_people} người`} className="r-num" onOpen={show}><I.People s={14} />{r.max_people}</Fact>}
-            {r.area_m2 != null && <Fact label="Diện tích" className="r-num" onOpen={show}><Ic of="area" s={13} />{num(r.area_m2)} m²</Fact>}
+            {r.area_m2 != null && <Fact label={r.type === 'house' ? areaLabel(r) : 'Diện tích'} className="r-num" onOpen={show}><Ic of="area" s={13} />{num(r.area_m2)} m²</Fact>}
+            {floors != null && <Fact label={floors + ' tầng'} className="r-num" onOpen={show}><Ic of="floors" s={13} />{floors}</Fact>}
           </span>}
           <Flags list={facts} s={15} onOpen={show} />
         </span>
@@ -76,8 +88,8 @@ const Where = ({ r, as: H = 'h2' }) => <div className="r-addr"><H>{r.name}</H><s
 const Rows = ({ rows }) => rows.length > 0 && <dl className="r-dl">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 const Sec = ({ title, children }) => <section className="r-sec"><h3>{title}</h3>{children}</section>;
 function Info({ r }) {
-  const rows = infoRows(r), yn = flags(r);
-  return <Sec title="Thông tin phòng"><Rows rows={rows} /><Flags list={yn} s={20} /></Sec>;
+  const k = KIND[r.type];
+  return <Sec title={'Thông tin ' + k.noun}><Rows rows={k.rows(r)} /><Flags list={k.flags(r)} s={20} /></Sec>;
 }
 const RISE = [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }];
 const Post = ({ r }) => (
@@ -106,8 +118,9 @@ function Gallery({ r }) {
   );
 }
 
-/** What goes inside the side sheet for a room. */
+/** What goes inside the side sheet. */
 export function RoomSheet({ r, onClose, onPage }) {
+  const { noun } = KIND[r.type];
   return <>
     <div className="dt">
       <Gallery key={r.id} r={r} />
@@ -115,12 +128,12 @@ export function RoomSheet({ r, onClose, onPage }) {
         <Where r={r} /><Price r={r} /><Info r={r} />
         {feeRows(r).length > 0 && <Sec title="Chi phí"><Rows rows={feeRows(r)} /></Sec>}
         <Post r={r} />
-        <button className="r-full" onClick={e => { squish(e.currentTarget); onPage(r.id); }}>Xem trang phòng đầy đủ <I.Chev s={12} w={2.4} /></button>
+        <button className="r-full" onClick={e => { squish(e.currentTarget); onPage(r.id); }}>Xem trang {noun} đầy đủ <I.Chev s={12} w={2.4} /></button>
       </div>
     </div>
     <div className="r-bar"><Contact r={r} /></div>
     <div className="dnav">
-      <button className="rnd" aria-label="Mở trang phòng" title="Mở trang phòng" onClick={() => onPage(r.id)}><Ic of="expand" s={15} w={2.2} /></button>
+      <button className="rnd" aria-label={'Mở trang ' + noun} title={'Mở trang ' + noun} onClick={() => onPage(r.id)}><Ic of="expand" s={15} w={2.2} /></button>
       <button className="rnd dark" aria-label="Đóng" onClick={onClose}><I.X s={14} w={2.3} /></button>
     </div>
   </>;
@@ -143,7 +156,7 @@ function cut(sheet, page, grow = 0) {
 }
 const WHOLE = 'inset(0px 0px 0px 0px round 0px)';
 
-/** The room's own page, over the search page. `room` is null when it is closed; the page keeps its last room until it has gone. */
+/** The listing's own page, over the search page. `room` is null when it is closed; the page keeps its last room until it has gone. */
 export function RoomPage({ room, from, onBack, onHome }) {
   const el = useRef(null), back = useRef(null), up = useRef(false), [kept, setKept] = useState(room);
   const r = room || kept; if (room && room !== kept) setKept(room);
@@ -168,7 +181,7 @@ export function RoomPage({ room, from, onBack, onHome }) {
   if (!r) return null;
   const n = Math.min(r.images.length, 3), fees = feeRows(r);
   return (
-    <dialog className="r-page" ref={el} tabIndex={-1} aria-label={'Phòng ' + r.name} onCancel={e => { e.preventDefault(); onBack(); }} onClose={() => { if (room) onBack(); }}>
+    <dialog className="r-page" ref={el} tabIndex={-1} aria-label={KIND[r.type].Noun + ' ' + r.name} onCancel={e => { e.preventDefault(); onBack(); }} onClose={() => { if (room) onBack(); }}>
       <div className="r-site">
         <button className="r-logo" onClick={e => { squish(e.currentTarget); onHome(); }}><span />gada</button>
         <button className="r-back" ref={back} onClick={e => { squish(e.currentTarget); onBack(); }}><Back s={13} w={2.3} />Về trang tìm kiếm</button>

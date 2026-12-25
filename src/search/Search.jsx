@@ -17,8 +17,8 @@ import './search.css';
 import './room.css';
 
 const none = (type = 'house') => ({ ...DEFAULT_FILTERS, type, lo: rangeOf(type).lo, hi: rangeOf(type).hi, am: {} }), byId = id => ITEMS.find(d => d.id === id);
-// #/search/room opens on the rooms, #/search/room/<id> on one room's own page
-const roomRoute = () => { const m = location.hash.match(/^#\/?search\/room(?:\/([\w-]+))?/); return m && { id: byId(m[1])?.type === 'room' ? m[1] : null }; };
+// #/search/room or /house opens on that kind, #/search/room/<id> on one listing's own page
+const route = () => { const m = location.hash.match(/^#\/?search\/(room|house)(?:\/([\w-]+))?/); return m && { type: m[1], id: byId(m[2])?.type === m[1] ? m[2] : null }; };
 const phone = () => innerWidth <= 760;
 const KEYS = ['pet', 'furn', 'yard', 'park'];
 const GLIDE = 760;   // the map moving over while the cards come in
@@ -33,11 +33,11 @@ const GLIDE = 760;   // the map moving over while the cards come in
  *   onMapReady fires once the map has drawn
  */
 export default function Search({ start = {}, how = 'fresh', handoff, leaving = false, saved, setSaved, onMapReady, onHome }) {
-  const [f, setF] = useState(() => ({ ...none(roomRoute() ? 'room' : 'house'), ...start.filters, q: start.q || '' })), [text, setText] = useState(start.text || start.q || '');
+  const [f, setF] = useState(() => ({ ...none(route()?.type), ...start.filters, q: start.q || '' })), [text, setText] = useState(start.text || start.q || '');
   const [focus, setFocus] = useState({ id: null, photo: false }), [sel, setSel] = useState(null);
   const [spot, setSpot] = useState(null), [win, setWin] = useState(null);   // the place with a card, and the place whose window is open
-  const [folded, setFolded] = useState(innerWidth <= 1180), [call, setCall] = useState({ busy: null, sent: {} });
-  const [page, setPage] = useState(() => roomRoute()?.id || null), pushed = useRef(false);   // the room whose own page is open
+  const [folded, setFolded] = useState(innerWidth <= 1180);
+  const [page, setPage] = useState(() => route()?.id || null), pushed = useRef(false);   // the listing whose own page is open
   const root = useRef(null), mapEl = useRef(null), list = useRef(null), sheet = useRef(null), map = useRef(null), timers = useRef([]);
   const [host, setHost] = useState(() => () => null);
   const ids = useMemo(() => ITEMS.filter(d => matches(f, d)).map(d => d.id), [f]), key = ids.join();
@@ -140,18 +140,14 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   }, []);
   useLayoutEffect(() => { if (sel) map.current.center(sel); }, [sel]);
   useLayoutEffect(() => { if (focus.photo && focus.id && !focus.back) { $(`.hc[data-id="${focus.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); } }, [focus]);
-  const openPage = useCallback(id => { pushed.current = true; location.hash = '#/search/room/' + id; }, []);
-  const closePage = useCallback(() => { if (pushed.current) { pushed.current = false; history.back(); } else location.hash = '#/search/room'; }, []);
+  const openPage = useCallback(id => { pushed.current = true; location.hash = `#/search/${byId(id).type}/${id}`; }, []);
+  const closePage = useCallback(() => { if (pushed.current) { pushed.current = false; history.back(); } else location.hash = '#/search/' + (byId(now.current.page)?.type || 'house'); }, []);
   useEffect(() => {
-    const on = () => { const id = roomRoute()?.id || null; if (!id) pushed.current = false; setPage(id); };
+    const on = () => { const id = route()?.id || null; if (!id) pushed.current = false; setPage(id); };
     addEventListener('hashchange', on); return () => removeEventListener('hashchange', on);
   }, []);
   useEffect(() => { const k = e => { if (e.key === 'Escape' && now.current.win === null && !now.current.page) close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const save = useCallback(id => setSaved(s => ({ ...s, [id]: !s[id] })), []);
-  const ask = id => {
-    if (call.busy || call.sent[id]) return; setCall(c => ({ ...c, busy: id }));
-    timers.current.push(setTimeout(() => setCall(c => ({ busy: null, sent: { ...c.sent, [id]: true } })), 1100));
-  };
   const hover = useCallback(id => { if (!now.current.sel) { stay(); setSpot(null); look(id); } }, []);
 
   const seen = !waiting && !leaving && !sel && spot === null && focus.id && ids.includes(focus.id) ? host(focus.id) : null;
@@ -167,15 +163,14 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
       <Results ids={ids} noun={f.type === 'room' ? 'phòng' : 'nhà'} onShow={open} focus={focus.id} saved={saved} area={read.current.area} onHover={hover} onLeave={leave} onOpen={toggle} onSave={save} onReset={reset} onFold={fold} list={list} />
       <Tools onAll={() => map.current.fit(ids)} onZoom={n => (n > 0 ? map.current.map.zoomIn() : map.current.map.zoomOut())} />
       <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
-      <Detail d={sel ? byId(sel) : null} many={ids.length > 1} call={call} onCall={ask} onClose={close} onPage={openPage} sheet={sheet}
-        onStep={n => open(ids[(ids.indexOf(sel) + n + ids.length) % ids.length])} />
+      <Detail d={sel ? byId(sel) : null} onClose={close} onPage={openPage} sheet={sheet} />
       {seen && <Tag key={focus.id + focus.photo} d={byId(focus.id)} host={seen} photo={focus.photo} onOpen={open}
         room={() => [phone() ? 10 : list.current.getBoundingClientRect().right + 10, innerWidth - 12]} />}
       {spot !== null && !waiting && !leaving && <PlaceCard key={'p' + spot} place={PLACES[spot]} host={map.current.spot(spot)} onOpen={() => openPlace(spot)}
         room={() => [(sel && sheet.current ? sheet.current : list.current).getBoundingClientRect().right + 10, innerWidth - 12]} />}
       {win !== null && !leaving && <PlaceWindow key={win} place={PLACES[win]} from={map.current.spot(win)} homes={ids.map(byId)} onHome={open} onClose={() => setWin(null)} />}
       <RoomPage room={page && !waiting && !leaving ? byId(page) : null} from={sheet} onBack={closePage} onHome={onHome} />
-      <div role="status" className="sr">{waiting ? '' : call.sent[sel] ? 'Đã gửi yêu cầu liên hệ' : ids.length + ' kết quả'}</div>
+      <div role="status" className="sr">{waiting ? '' : ids.length + ' kết quả'}</div>
     </div>
   );
 }

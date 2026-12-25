@@ -30,7 +30,7 @@ const LISTINGS = [
 ];
 
 export const num = n => String(n).replace('.', ',');
-const mil = v => num(Math.round(v / 1e4) / 100);
+export const mil = v => num(Math.round(v / 1e4) / 100);
 const dong = v => v.toLocaleString('vi-VN') + 'đ';
 
 /* Layout and bedroom count are one fact, so they can never disagree. null = the post said neither. */
@@ -53,11 +53,11 @@ export const ROOMS = LISTINGS.map(r => ({
 }));
 
 const BUILDING = { ccmn: 'Chung cư mini', chung_cu: 'Chung cư', tap_the: 'Tập thể', nha_tro: 'Nhà trọ' };
-const FURN = { full: 'Đầy đủ', basic: 'Cơ bản', empty: 'Không có' };
+export const FURN = { full: 'Đầy đủ', basic: 'Cơ bản', empty: 'Không có' };
 const PER = { person: '/người', m3: '/m³', room: '/phòng' };
 export const MATCH = { alley: 'Vị trí gần đúng theo ngõ', street: 'Vị trí gần đúng theo đường', district: 'Chỉ biết quận', none: 'Chưa rõ vị trí' };
 
-const said = rows => rows.filter(([, v]) => v != null);
+export const said = rows => rows.filter(([, v]) => v != null);
 /** Numbers and text, as rows. */
 export const infoRows = r => said([
   ['Phòng ngủ', bedsOf(r)?.short], ['Số người tối đa', r.max_people != null ? `${r.max_people} người` : null], ['Diện tích', r.area_m2 != null ? `${num(r.area_m2)} m²` : null],
@@ -70,7 +70,7 @@ export const feeRows = r => said([
 ]);
 /** Yes/no facts, shown as icons only. Every one is always there, in this order, so rooms can be compared by place.
  *  `state` is 'yes', 'no', or 'unknown' when the post did not say. */
-const fact = (icon, v, yes, no, unknown) => ({ icon, state: v == null ? 'unknown' : v ? 'yes' : 'no', label: v == null ? unknown : v ? yes : no });
+export const fact = (icon, v, yes, no, unknown) => ({ icon, state: v == null ? 'unknown' : v ? 'yes' : 'no', label: v == null ? unknown : v ? yes : no });
 export const flags = r => [
   fact('bath', r.private_bathroom, 'WC riêng', 'WC chung', 'Chưa rõ WC'),
   fact('loft', r.loft, 'Gác xép', 'Không gác xép', 'Chưa rõ gác xép'),
@@ -79,4 +79,6 @@ export const flags = r => [
   fact('paw', r.pets, 'Thú cưng', 'Không thú cưng', 'Chưa rõ thú cưng')
 ];
 /** On the card furniture is an icon too, last: there or not, and its words say how much. */
-export const cardFlags = r => [...flags(r), fact('sofa', r.furnishing ? r.furnishing !== 'empty' : null, r.furnishing === 'full' ? 'Đủ nội thất' : 'Nội thất cơ bản', 'Không nội thất', 'Chưa rõ nội thất')];
+/** Furniture is an icon on the card only; the details have it as a row. */
+export const sofa = r => fact('sofa', r.furnishing ? r.furnishing !== 'empty' : null, r.furnishing === 'full' ? 'Đủ nội thất' : 'Nội thất cơ bản', 'Không nội thất', 'Chưa rõ nội thất');
+export const cardFlags = r => [...flags(r), sofa(r)];
