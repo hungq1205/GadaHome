@@ -3,7 +3,8 @@
 import { HANG, RISE, SIDE, LEAF, SHAPES, plant, blade } from './plants.js';
 import { sin, cos, PI, TAU, max, min, abs, exp, floor, ceil, hypot, sqrt, atan2, clamp, lerp, smooth, hash, n1, turn, mix, middle, sheet, sign } from './kit.js';
 
-const sized = make => { let W0 = 0, H0 = 0; return (w, h, S) => { if (abs(w - W0) < 40 && abs(h - H0) < 120) return; W0 = w; H0 = h; make(w, h, S); }; };
+// Plants are placed again for every new size, however small the step. Only on a phone a change in height alone can be the address bar coming and going.
+const sized = make => { let W0 = 0, H0 = 0; return (w, h, S) => { if (w === W0 && (h === H0 || w < 760 && abs(h - H0) < 120)) return; make(w, h, S, W0, H0); W0 = w; H0 = h; }; };
 
 
 /* ---- plants ---- */
@@ -14,22 +15,53 @@ const TONE = [['#E4E1D9', '#F9DDD0', '#DAD6CB', '#ECEAE5', '#D3CEC2'], ['#CFCABD
 const REACH = [1.75, 1.55, 1.34, 1.1, .92, .76];   // the ellipse round the content where stems stop, from the least reach to the most
 const WARM = [[1], [1], [1], [1, 6]];
 const COSTLY = ['palm', 'banana', 'monstera', 'willow', 'fern', 'pampas'];
+const PALMS = ['palm', 'willow', 'fern'], LIGHT = ['bells', 'coin'];
 const QUICK = { t: ['vine', 'leafy', 'sprig', 'wisteria', 'berry'], b: ['sprig', 'leafy'], l: ['leafy', 'sprig', 'berry'], r: ['leafy', 'sprig', 'berry'] };
 // about how far a plant's leaves stand out from its stem, as a part of its length
 const WIDE = { broad: .24, monstera: .34, banana: .2, palm: .3, fern: .2, leafy: .17, sprig: .15, grass: .3, pampas: .16, poppy: .16 };
-function grow(w, h, keep) {
-  const P = [], u = clamp(min(w / 1440, h / 860), .56, 1.25), phone = w < 760;
+// The garden is laid out once, for a browser window on a full HD screen, and every other screen shows that same garden, bigger or smaller.
+// DESK is that page and RAIL its sidebar [x, y, half width, half height]. Before a search the plants keep a little more distance (IDLE, less so in
+// the corners). During a search they reach as far in as they do on a laptop (LAP), as a part of the page. Phones have a layout of their own.
+const DESK = [1920, 969], RAIL = [[40, 42, 18, 24], [40, 463, 25, 117], [40, 906, 25, 47]], LAP = [1527, 731], IDLE = { t: .9, b: .8, l: .98, r: .98 };
+// the part of the plants at the back that come to the front, along each edge
+const FORWARD = { t: .3, b: .2, l: .2, r: .2 };
+const BIG = ['broad', 'banana', 'monstera'];
+// big leaves among those that hang from the top: where along the edge, the kind, its size against the plant it replaces, and its depth
+const CROWD = 32;   // how strongly plants that stand too close are left out on a smaller screen
+const LEAVES = [[.18, 'broad', .9, 2], [.335, 'banana', .85, 2], [.6, 'monstera', .72, 1], [.735, 'broad', 1.02, 2], [.9, 'banana', 1.08, 1]];
+/** What is free on a page of w by h that is drawn at the scale K (all lengths are in the garden's own units, a page pixel is K of them). */
+const ground = (w, h, keep, u, K = 1) => {
   // how far a stem may go from (x, y) towards a before it comes too near the content, for each step of the reach
-  const space = (x, y, a, n) => REACH.map((e, i) => { let d = i < 3 ? 44 + 46 * hash(n, 9) * u : 0; while (d < 700 && middle(x + cos(a) * d, y + sin(a) * d, w, h) > e) d += 8; return d; });
+  const mid = (x, y) => middle(x * K, y * K, w * K, h * K), space = (x, y, a, n) => REACH.map((e, i) => { let d = i < 3 ? 44 + 46 * hash(n, 9) * u : 0; while (d < 700 && mid(x + cos(a) * d, y + sin(a) * d) > e) d += 8; return d; });
   // those along the top come in further, each by its own amount, but never into the title
-  const room = (side, x, y, a, n) => { const D = space(x, y, a, n); if (side !== 't') return D; let end = 0; while (end < 700 && middle(x + cos(a) * end, y + sin(a) * end, w, h) > .84) end += 8; const more = 1 + .5 * hash(n, 71); return D.map(d => max(d, min(end, d * more + 22 * hash(n, 72) * u))); };
+  const room = (side, x, y, a, n) => { const D = space(x, y, a, n); if (side !== 't') return D; let end = 0; while (end < 700 && mid(x + cos(a) * end, y + sin(a) * end) > .84) end += 8; const more = 1 + .5 * hash(n, 71); return D.map(d => max(d, min(end, d * more + 22 * hash(n, 72) * u))); };
   // the sidebar's own places stay free: how far a plant can grow before one of its leaves would go behind them. The first place is the logo.
-  const clear = (keep, x, y, a, r) => { for (let d = 0; d < 700; d += 8) { const px = x + cos(a) * d, py = y + sin(a) * d; if (keep.some(([kx, ky, rx, ry]) => hypot(max(0, abs(px - kx) - rx), max(0, abs(py - ky) - ry)) < r)) return max(0, d - 8); } return 700; };
+  const clear = (x, y, a, r) => { for (let d = 0; d < 700; d += 8) { const px = x + cos(a) * d, py = y + sin(a) * d; if (keep.slice(1).some(([kx, ky, rx, ry]) => hypot(max(0, abs(px - kx) - rx), max(0, abs(py - ky) - ry)) < r)) return max(0, d - 8); } return 700; };
+  return { room, clear };
+};
+// how long the plants in the middle of each edge can get, for each step of the reach: with even corners, the ones there are about as long
+const level = (P, free, even, want) => { for (const d of 'tblr') { const M = P.filter(p => p.corner < .3 && (p.side === d || d === 'l' && p.side === 'r')), E = REACH.map((_, i) => M.length ? M.reduce((v, p) => v + min(p[free][i], p[want]), 0) / M.length : 200); for (const p of P) if (p.side === d) p[even] = E.map(v => max(90, v * (1 + .7 * p.k))); } };
+// The logo's corner: the same plants, pushed away from it along the edges. Those on the top edge slide to the right and those on the left
+// edge slide down. Down there the icons are in the way: a plant draws in just before them and comes out again below.
+// fill 1 is not pushed at all (they grow behind the logo), 0 is pushed the furthest. measure(p) sets how long p can get where it stands now.
+const slider = (P, w, h, keep, measure) => {
+  const far = w * .5, nav = keep[1], foot = keep[2], above = nav ? nav[1] - nav[3] - 26 : h * .5, from = nav ? nav[1] + nav[3] + 26 : above, below = max(20, (foot ? foot[1] - foot[3] - 26 : h * .85) - from), whole = above + below;
+  const moved = P.filter(p => p.side === 't' && p.x < far || p.side === 'l'); for (const p of moved) { p.logo = p.side === 't' || p.y < above ? 1 : 0; p.u = p.side === 't' ? p.x : clamp(p.y < above ? p.y : above + max(0, p.y - from), 0, whole); }   // this corner has more plants than the others, so it is full when nothing is pushed away
+  return fill => { if (abs(fill - (P.at ?? -1)) < .001) return; P.at = fill; for (const p of moved) {
+    const top = p.side === 't', all = top ? far : whole, gap = (1 - fill) * (top ? w * .2 : min(w * .2, above + below * .2)), u = gap + p.u * (all - gap) / all;
+    if (top) p.x = u; else { p.y = u < above ? u : from + u - above; p.thin = smooth(abs(u - above) / 22); }
+    measure(p);
+  } };
+};
+
+/** The plants for a page of w by h: which ones, where, how big and in which colours. */
+function design(w, h, keep) {
+  const P = [], u = clamp(min(w / 1440, h / 860), .56, 1.25), phone = w < 760, { room, clear } = ground(w, h, keep, u);
   // place(k) gives the k-th try for a spot; the first one with enough free room is taken
   const add = (side, place, want, z, kind, n, tries = 1) => {
     want *= u; const r = (WIDE[kind] ? WIDE[kind] * want * .8 : 22) + 12;
     for (let k = 0; k < tries; k++) {
-      const [x, y, a] = place(k), least = min(110, want * .8), far = clear(keep.slice(1), x, y, a, r); if (far < least) continue;
+      const [x, y, a] = place(k), least = min(110, want * .8), far = clear(x, y, a, r); if (far < least) continue;
       // how much it belongs to a corner, where the plants of two edges meet
       const mx = clamp(x + cos(a) * want * .5, 0, w), my = clamp(y + sin(a) * want * .5, 0, h), corner = smooth((1.3 - hypot(min(mx, w - mx) / (w * .22), min(my, h - my) / (h * .42))) / .6);
       P.push({ side, x, y, a, want, free: room(side, x, y, a, n).map(d => min(d, far)), r, len: 0, z, kind, n, k: hash(n, 52), corner, dx: 0, v: 0 }); return;
@@ -53,19 +85,8 @@ function grow(w, h, keep) {
     const near = low.filter(p => !up(p) && abs(p.x - x) < 90).sort((a, b) => abs(a.x - x) - abs(b.x - x))[0]; if (near) { near.at = 0; near.raised = true; }
   }
   // Those that were short or missing before stand about a fifth lower than the rest.
-  for (const p of low) { const k = p.raised || p.free[3] * 1.25 < 130 * u ? 1.0125 : 1.25; p.want *= k; p.free = p.free.map(d => max(d * k, 104 * k * u)); }   // never a stump, also below the content
-  // how long the plants in the middle of each edge can get: with even corners, the ones there are about as long
-  for (const d of 'tblr') { const M = P.filter(p => p.corner < .3 && (p.side === d || d === 'l' && p.side === 'r')), even = REACH.map((_, i) => M.length ? M.reduce((v, p) => v + min(p.free[i], p.want), 0) / M.length : 200); for (const p of P) if (p.side === d) p.even = even.map(v => max(90, v * (1 + .7 * p.k))); }
-  // The logo's corner: the same plants, pushed away from it along the edges. Those on the top edge slide to the right and those on the left
-  // edge slide down. Down there the icons are in the way: a plant draws in just before them and comes out again below.
-  // fill 1 is not pushed at all (they grow behind the logo), 0 is pushed the furthest.
-  const far = w * .5, nav = keep[1], foot = keep[2], above = nav ? nav[1] - nav[3] - 26 : h * .5, from = nav ? nav[1] + nav[3] + 26 : above, below = max(20, (foot ? foot[1] - foot[3] - 26 : h * .85) - from), whole = above + below;
-  const moved = P.filter(p => p.side === 't' && p.x < far || p.side === 'l'); for (const p of moved) { p.logo = p.side === 't' || p.y < above ? 1 : 0; p.u = p.side === 't' ? p.x : clamp(p.y < above ? p.y : above + max(0, p.y - from), 0, whole); }   // this corner has more plants than the others, so it is full when nothing is pushed away
-  P.slide = fill => { if (abs(fill - (P.at ?? -1)) < .001) return; P.at = fill; for (const p of moved) {
-    const top = p.side === 't', all = top ? far : whole, gap = (1 - fill) * (top ? w * .2 : min(w * .2, above + below * .2)), u = gap + p.u * (all - gap) / all;
-    if (top) p.x = u; else { p.y = u < above ? u : from + u - above; p.thin = smooth(abs(u - above) / 22); }
-    const d = clear(keep.slice(1), p.x, p.y, p.a, top ? p.r : 14); p.free = room(p.side, p.x, p.y, p.a, p.n).map(v => min(v, d));
-  } };
+  for (const p of low) { const k = p.raised || p.free[3] * 1.25 < 130 * u ? 1.0125 : 1.25; p.want *= k; p.lift = k; p.stump = 104 * k * u; p.free = p.free.map(d => max(d * k, p.stump)); }   // never a stump, also below the content
+  P.slide = slider(P, w, h, keep, p => { const d = clear(p.x, p.y, p.a, p.side === 't' ? p.r : 14); p.free = room(p.side, p.x, p.y, p.a, p.n).map(v => min(v, d)); });
   // Of each kind that is slow to draw only the three biggest stay, counting those on the page first (at the usual amount and corners), and
   // none that is smaller than the usual plant. The others give their place to quick kinds that can grow from the same edge.
   const seen = p => (share(p, .8) * .64 - p.at) * 14 + .5 > 0, big = p => (seen(p) ? 1e4 : 0) + min(p.want, p.free[3]);
@@ -77,7 +98,48 @@ function grow(w, h, keep) {
     const score = k => { const same = done.filter(q => q.kind === k); return min(1e4, ...same.map(q => abs(q.x - p.x))) - same.length; };
     p.kind = QUICK.t.reduce((best, k) => (score(k) > score(best) ? k : best)); done.push(p);
   }
-  return P.sort((a, b) => a.z - b.z || a.k - b.k);
+  // The palms, and the willows and ferns that look like them, are the slowest where they hang close together: at the top left (both edges), lighter kinds take their places.
+  let m = 0; for (const p of P.filter(p => PALMS.includes(p.kind) && (p.side === 't' && p.x < w * .42 || p.side === 'l' && p.y < h * .45)).sort((a, b) => a.x - b.x)) p.kind = LIGHT[m++ % LIGHT.length];
+  // A few more stand in front: along every edge, those of the back that are furthest from the plants in front come forward and take their strong colours.
+  for (const d of 'tblr') { const E = P.filter(p => p.side === d && seen(p)), v = p => 'lr'.includes(d) ? p.y : p.x, front = E.filter(p => p.z === 3), back = E.filter(p => p.z < 2);
+    for (let i = Math.round(back.length * FORWARD[d]); i > 0; i--) {
+      const gap = p => min(1e4, ...front.map(q => abs(v(q) - v(p)))), p = back.reduce((a, b) => (gap(b) > gap(a) ? b : a)), near = front.slice().sort((a, b) => abs(v(a) - v(p)) - abs(v(b) - v(p))).slice(0, 3).map(q => q.T);
+      const L = [0, 2, 3, 1, 5, 4].filter(i => !near.includes(TONE[3][i])), at = L[floor(hash(p.n, 83) * min(3, L.length))]; p.z = 3; p.T = TONE[3][at]; p.warm = WARM[3].includes(at); front.push(p); back.splice(back.indexOf(p), 1);
+    } }
+  return P;
+}
+
+// the big leaves along the top take the places of visible plants that are not in front
+const hang = (P, w, L) => { const free = P.filter(p => p.side === 't' && p.z < 3 && (share(p, .8) * .64 - p.at) * 14 + .5 > .6); for (const [at, kind, size, z] of L) { if (!free.length) return; const p = free.reduce((a, b) => (abs(b.x / w - at) < abs(a.x / w - at) ? b : a)); free.splice(free.indexOf(p), 1); p.kind = kind; p.leaf = size; p.z = z; } };
+
+let desk = null;
+/** The garden on a page of w by h. K is its scale: P is in the garden's own units, on a page of P.w by P.h of them. */
+function grow(w, h, keep) {
+  const order = P => P.sort((a, b) => a.z - b.z || a.k - b.k);
+  if (w < 760) { const P = design(w, h, keep); hang(P, w, [[.4, 'monstera', 1, 2], [.8, 'broad', 1, 2]]); level(P, 'free', 'even', 'want'); P.K = 1; P.w = w; P.h = h; return order(P); }
+  const [W, H] = DESK, K = min(h / H, w / W * clamp(1.6 * h / w, 1, 1.3)), vw = w / K, vh = h / K, rail = keep.map(q => q.map(v => v / K));
+  if (!desk) {
+    desk = design(W, H, RAIL);
+    hang(desk, W, LEAVES);
+  }
+  // the same plants at the same places, and their own order for when there is no room for all: first those in front and the big leaves
+  let P = desk.map(p => ({ ...p, x: p.side === 'r' ? vw + 8 : p.x * (p.side === 'l' ? 1 : vw / W), y: p.side === 'b' ? vh + 8 : p.y * (p.side === 't' ? 1 : vh / H), dx: 0, v: 0 }));
+  const tall = p => p.side === 'b' && BIG.includes(p.kind) && p.x < vw * .36;   // the two big leaves at the bottom left
+  const need = max(0, 1 / K - 1) * CROWD, kept = [], shown = p => (share(p, .8) * .64 - p.at) * 14 + .5 > 0, first = p => (p.leaf || tall(p) ? -1 : BIG.includes(p.kind) || p.z === 3 ? 0 : 1) + p.at;
+  for (const p of P.filter(shown).sort((a, b) => first(a) - first(b))) { const x = p.x + cos(p.a) * 120, y = p.y + sin(p.a) * 120; if (tall(p) || kept.every(q => q.side !== p.side || hypot(q.x + cos(q.a) * 120 - x, q.y + sin(q.a) * 120 - y) >= need)) kept.push(p); }
+  P = P.filter(p => !shown(p) || kept.includes(p));
+  const here = ground(vw, vh, rail, 1.127, K), then = ground(W, H, RAIL, 1.127), lap = LAP[1] / H, reach = ground(LAP[0] / lap, H, [], 1.127, lap);
+  const measure = p => {
+    const X = p.x / vw, Y = p.y / vh, on = (g, w, h) => { const D = g.room(p.side, p.side === 'l' ? -8 : p.side === 'r' ? w + 8 : X * w, p.side === 't' ? -8 : p.side === 'b' ? h + 8 : Y * h, p.a, p.n); return p.side === 'b' ? D.map(d => max(d * p.lift, p.stump)) : D; };
+    const far = here.clear(p.x, p.y, p.a, p.side === 't' ? p.r : 14), high = tall(p), size = (p.leaf || 1) * (high ? 1 : lerp(IDLE[p.side], 1, p.corner));
+    // below the homes, and below the text box for the big leaves beside them, there is always the room down to the edge of the page
+    const under = high ? vh / 2 - 45 / K : p.side === 'b' && abs(p.x - vw / 2) * K < 330 ? vh / 2 - 200 / K : 0, now = on(here, vw, vh);
+    p.most = p.want * (p.leaf || 1); p.cap = high ? (LAP[1] / 2 - 45) / lap : 0;   // those are far in already
+    p.idle = p.want * size; p.free = on(then, W, H).map((d, i) => min(d * size, max(now[i], under), far)); p.wide = on(reach, LAP[0] / lap, H).map(d => min(d * (p.leaf || 1), far));
+  };
+  for (const p of P) measure(p);
+  P.slide = slider(P, vw, vh, rail, measure); P.K = K; P.w = vw; P.h = vh; level(P, 'free', 'even', 'idle'); level(P, 'wide', 'evenWide', 'most');
+  return order(P);
 }
 
 // How much of the amount a plant's place gets. s.corner balances the corners against the middle of the edges: at .5 both look
@@ -93,11 +155,19 @@ function leave(c, p, s, blow) {
   p.x -= cos(p.a) * d; p.y -= sin(p.a) * d; plant(c, p, s, blow); p.x = x; p.y = y;
 }
 
+// how long a plant is right now: its own length, or as far as it can go. Those in a corner are held back to about the length of the others.
+const step = (L, reach) => { const q = clamp(reach, 0, 1) * (REACH.length - 1), i = min(REACH.length - 2, floor(q)); return lerp(L[i], L[i + 1], q - i); };
+const length = (p, s) => {
+  const at = (want, free, even, reach) => { const d = min(want * (.5 + reach), step(free, reach)); return lerp(d, min(d, step(even, reach)), p.corner * min(1, 2 - 2 * s.corner)); };
+  if (!p.wide) return at(p.want, p.free, p.even, s.reach);
+  const rest = at(p.idle, p.free, p.even, s.rest); if (p.cap) return lerp(rest, min(rest, p.cap), s.go); return s.go ? rest + (max(rest, at(p.most, p.wide, p.evenWide, s.pull)) - rest) * s.go : rest;
+};
+
 // Each depth is kept on its own sheet. The near ones are redrawn every other frame and the far ones every fourth, which leaves the time to the flying leaves.
 function layer(c, P, s, z, blow) {
   const K = P.sheets ??= [], r = c.getTransform().a, W = c.canvas.width, H = c.canvas.height; const every = s.mode === 'out' ? (z > 1 ? 1 : 2) : z > 1 || s.rush ? 2 : 4; let k = K[z]; const fresh = !k || k.v.width !== W || k.v.height !== H;
   if (fresh) { const [v, q] = sheet(W, H); k = K[z] = { v, q, n: 0 }; }
-  if (fresh || s.still || ++k.n % every === (every > 2 ? z * 2 : z % every)) { s.every = every; k.q.setTransform(1, 0, 0, 1, 0, 0); k.q.clearRect(0, 0, W, H); k.q.setTransform(r, 0, 0, r, 0, 0); for (const p of P) if (p.z === z) { const on = smooth((min(1, s.amt * share(p, s.corner)) - p.at) * 14 + .5); const q = clamp(s.reach, 0, 1) * (REACH.length - 1), i = min(REACH.length - 2, floor(q)); p.len = min(p.want * (.5 + s.reach), lerp(p.free[i], p.free[i + 1], q - i)); p.len = lerp(p.len, min(p.len, lerp(p.even[i], p.even[i + 1], q - i)), p.corner * min(1, 2 - 2 * s.corner)) * on * (p.thin ?? 1); if (p.len > 32) leave(k.q, p, s, blow); else p.S = null; } }
+  if (fresh || s.still || ++k.n % every === (every > 2 ? z * 2 : z % every)) { s.every = every; k.q.setTransform(1, 0, 0, 1, 0, 0); k.q.clearRect(0, 0, W, H); k.q.setTransform(r * P.K, 0, 0, r * P.K, 0, 0); for (const p of P) if (p.z === z) { const on = smooth((min(1, s.amt * share(p, s.corner)) - p.at) * 14 + .5); p.len = length(p, s) * on * (p.thin ?? 1); if (p.len > 32) leave(k.q, p, s, blow); else p.S = null; } }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(k.v, 0, 0); c.restore();
 }
 
@@ -174,8 +244,11 @@ export function garden() {
   };
   // a new leaf waits its turn, then drifts in from any edge
   const enter = (l, s, w, h) => { const k = s.t + l.i, e = hash(k, 1) * (w + h) * 2, a = e < w ? [e, -34] : e < w + h ? [w + 34, e - w] : e < w * 2 + h ? [e - w - h, h + 34] : [-34, e - w * 2 - h]; l.x = a[0]; l.y = a[1]; const q = atan2(h / 2 - l.y, w / 2 - l.x) + (hash(k, 2) - .5) * 1.5, v = 55 + 60 * hash(k, 3); l.vx = cos(q) * v; l.vy = sin(q) * v; l.push = 1; l.in = [l.vx, l.vy]; l.back = 0; };
-  return { size: sized((w, h, S) => { P = grow(w, h, S?.keep || []); L = Array.from({ length: Math.round(clamp(w * h / 4100, 80, 440)) }, (_, i) => { let x, y, k = 0; do { x = hash(i, 1 + k) * w; y = hash(i, 2 + k) * h; k += 7; } while (middle(x, y, w, h) < 1.1 && k < 90); return { i, x, y, vx: 0, vy: 0, d: hash(i, 3), k: hash(i, 4), a: hash(i, 5) * TAU, sp: 0, ph: hash(i, 6) * 9, shape: i % SHAPES, z: (z => z > 19 ? 19 + (z - 19) * .35 : z)(8 + 9 * hash(i, 8) + 14 * hash(i, 8) ** 4), col: LEAF[(i * 3 + (i / 10 | 0)) % LEAF.length], back: 0, push: 0 }; }); }), draw(c, w, h, s) {
-    P.slide(s.fill); air.step(s, w, h); const most = 170 + 240 * s.strong, blow = (x, y) => { const [a, b] = air.at(x, y), v = hypot(a, b), k = v > most ? most / v / 175 : 1 / 175; return [a * k, b * k]; }, had = Math.round(L.length * clamp(s.leaves, 0, 1)), n = s.mode ? min(L.length, Math.round(had * 1.5)) : had, dt = s.dt, storm = air.storm > 0, inn = s.mode === 'in', off = s.mode === 'out';
+  return { size: sized((w, h, S, w0, h0) => {
+    // the plants that were there already keep swaying, and the leaves in the air stay where they were on the page
+    const old = new Map(P.map(p => [p.side + p.n, p])); P = grow(w, h, S?.keep || []); for (const p of P) { const o = old.get(p.side + p.n); if (o) { p.dx = o.dx; p.v = o.v; } } const had = L;
+    L = Array.from({ length: Math.round(clamp(w * h / 4100, 80, 440)) }, (_, i) => { let x, y, k = 0; do { x = hash(i, 1 + k) * w; y = hash(i, 2 + k) * h; k += 7; } while (middle(x, y, w, h) < 1.1 && k < 90); return { i, x, y, vx: 0, vy: 0, d: hash(i, 3), k: hash(i, 4), a: hash(i, 5) * TAU, sp: 0, ph: hash(i, 6) * 9, shape: i % SHAPES, z: (z => z > 19 ? 19 + (z - 19) * .35 : z)(8 + 9 * hash(i, 8) + 14 * hash(i, 8) ** 4), col: LEAF[(i * 3 + (i / 10 | 0)) % LEAF.length], back: 0, push: 0 }; }); L = L.map((l, i) => had[i] ? { ...had[i], x: had[i].x * w / w0, y: had[i].y * h / h0 } : l); }), draw(c, w, h, s) {
+    const K = P.K; P.slide(s.fill); air.step(s, w, h); const most = 170 + 240 * s.strong, blow = (x, y) => { const [a, b] = air.at(x, y), v = hypot(a, b), k = v > most ? most / v / 175 : 1 / 175; return [a * k, b * k]; }, had = Math.round(L.length * clamp(s.leaves, 0, 1)), n = s.mode ? min(L.length, Math.round(had * 1.5)) : had, dt = s.dt, storm = air.storm > 0, inn = s.mode === 'in', off = s.mode === 'out';
     if (inn && !shared) scatter(n, had, w, h); shared = inn;
     for (let i = 0; i < n; i++) {
       const l = L[i]; if (l.back && off) { l.back = Infinity; continue; } if (l.back && inn) { if (hash(i, 14) < s.modeT / .9) { enter(l, s, w, h); const [x, y] = l.to || [.5, 0], m = min(x * w, w - x * w, y * h, h - y * h); if (m === x * w) { l.x = -34; l.y = y * h; } else if (m === w - x * w) { l.x = w + 34; l.y = y * h; } else { l.x = x * w; l.y = m === y * h ? -34 : h + 34; } l.push = 0; } continue; } if (l.back && air.storm) l.back = Infinity; if (l.back === Infinity && !air.storm) l.back = air.ends + EMPTY + REFILL * hash(s.t, i) ** .85; if (l.back) { if (s.t > l.back && !air.storm) enter(l, s, w, h); continue; }
@@ -210,6 +283,8 @@ export function garden() {
     // while someone writes, the garden seems further away: air lies between it and the eye, a little more in front of each depth behind.
     // It takes away contrast and colour (darks get lighter, whites get duller) but nothing changes size.
     const air_ = k => { if (s.haze < .01) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = k * s.haze; c.fillStyle = HAZE; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); };
-    layer(c, P, s, 0, blow); fly(-9, .25); air_(.14); layer(c, P, s, 1, blow); fly(.25, .5); air_(.14); layer(c, P, s, 2, blow); fly(.5, .76); air_(.14); layer(c, P, s, 3, blow); fly(.76, 2); air_(.44);
+    // the plants live in the garden's own units
+    const own = { ...s, px: s.px / K, py: s.py / K, from: { x: s.from.x / K, y: s.from.y / K }, wave: (x, y) => s.wave(x * K, y * K) }, wind = (x, y) => blow(x * K, y * K);
+    layer(c, P, own, 0, wind); fly(-9, .25); air_(.14); layer(c, P, own, 1, wind); fly(.25, .5); air_(.14); layer(c, P, own, 2, wind); fly(.5, .76); air_(.14); layer(c, P, own, 3, wind); fly(.76, 2); air_(.44);
   } };
 }
