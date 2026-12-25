@@ -21,8 +21,8 @@ const QUICK = { t: ['vine', 'leafy', 'sprig', 'wisteria', 'berry'], b: ['sprig',
 const WIDE = { broad: .24, monstera: .34, banana: .2, palm: .3, fern: .2, leafy: .17, sprig: .15, grass: .3, pampas: .16, poppy: .16 };
 // The garden is laid out once, for a browser window on a full HD screen, and every other screen shows that same garden, bigger or smaller.
 // DESK is that page and RAIL its sidebar [x, y, half width, half height]. Before a search the plants keep a little more distance (IDLE, less so in
-// the corners). During a search they reach as far in as they do on a laptop (LAP), as a part of the page. Phones have a layout of their own.
-const DESK = [1920, 969], RAIL = [[40, 42, 18, 24], [40, 463, 25, 117], [40, 906, 25, 47]], LAP = [1527, 731], IDLE = { t: .9, b: .8, l: .98, r: .98 };
+// the corners, and SHORT everywhere). During a search they reach as far in as they do on a laptop (LAP), as a part of the page. Phones have a layout of their own.
+const DESK = [1920, 969], RAIL = [[40, 42, 18, 24], [40, 463, 25, 117], [40, 906, 25, 47]], LAP = [1527, 731], IDLE = { t: .9, b: .8, l: .98, r: .98 }, SHORT = { t: .93, b: .93, l: 1, r: 1 }, PAIR = .9;   // PAIR: the two big leaves at the bottom left
 // the part of the plants at the back that come to the front, along each edge
 const FORWARD = { t: .3, b: .2, l: .2, r: .2 };
 const BIG = ['broad', 'banana', 'monstera'];
@@ -131,11 +131,13 @@ function grow(w, h, keep) {
   const here = ground(vw, vh, rail, 1.127, K), then = ground(W, H, RAIL, 1.127), lap = LAP[1] / H, reach = ground(LAP[0] / lap, H, [], 1.127, lap);
   const measure = p => {
     const X = p.x / vw, Y = p.y / vh, on = (g, w, h) => { const D = g.room(p.side, p.side === 'l' ? -8 : p.side === 'r' ? w + 8 : X * w, p.side === 't' ? -8 : p.side === 'b' ? h + 8 : Y * h, p.a, p.n); return p.side === 'b' ? D.map(d => max(d * p.lift, p.stump)) : D; };
-    const far = here.clear(p.x, p.y, p.a, p.side === 't' ? p.r : 14), high = tall(p), size = (p.leaf || 1) * (high ? 1 : lerp(IDLE[p.side], 1, p.corner));
-    // below the homes, and below the text box for the big leaves beside them, there is always the room down to the edge of the page
-    const under = high ? vh / 2 - 45 / K : p.side === 'b' && abs(p.x - vw / 2) * K < 330 ? vh / 2 - 200 / K : 0, now = on(here, vw, vh);
-    p.most = p.want * (p.leaf || 1); p.cap = high ? (LAP[1] / 2 - 45) / lap : 0;   // those are far in already
-    p.idle = p.want * size; p.free = on(then, W, H).map((d, i) => min(d * size, max(now[i], under), far)); p.wide = on(reach, LAP[0] / lap, H).map(d => min(d * (p.leaf || 1), far));
+    const far = here.clear(p.x, p.y, p.a, p.side === 't' ? p.r : 14), high = tall(p), size = (p.leaf || 1) * SHORT[p.side] * (high ? 1 : lerp(IDLE[p.side], 1, p.corner));
+    // on a small screen the content takes more of the page: only what would run into it is shorter there. It has the title 185 px above the
+    // middle of the page, the text box down to 45 px below it and the homes down to 200 px
+    const off = abs(p.x + cos(p.a) * p.want * .5 - vw / 2) * K, px = p.side === 't' ? off < 250 ? h / 2 - 196 : off < 400 ? h / 2 - 125 : h : p.side === 'b' ? high || off > 330 && off < 400 ? h / 2 - 45 : off < 400 ? h / 2 - 200 : h : w / 2 - 400;
+    const now = here.room(p.side, p.x, p.y, p.a, p.n), limit = max(px / K, p.side === 'b' ? p.stump : 0);
+    p.most = p.want * (p.leaf || 1); p.cap = high ? (LAP[1] / 2 - 45) / lap * PAIR : 0;   // those are far in already
+    p.idle = p.want * size * (high ? PAIR : 1); p.free = on(then, W, H).map((d, i) => min(d * size, max(now[i], limit), far) * (high ? PAIR : 1)); p.wide = on(reach, LAP[0] / lap, H).map(d => min(d * (p.leaf || 1), far));
   };
   for (const p of P) measure(p);
   P.slide = slider(P, vw, vh, rail, measure); P.K = K; P.w = vw; P.h = vh; level(P, 'free', 'even', 'idle'); level(P, 'wide', 'evenWide', 'most');
