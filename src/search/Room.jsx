@@ -1,5 +1,6 @@
 // A listing for rent, a room or a whole house: its card in the list, its details on the side sheet, and its own page.
-// Numbers and text are written out. Yes/no facts are icons only, always all of them: dark for yes, the same struck through for no, faint with a "?" when the post did not say.
+// Numbers and text are written out. Yes/no facts are icons, always all of them: dark for yes, the same struck through for no, faint with a "?" when the post did not say.
+// The card shows the bare icons; the details put the words under each one.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { CSS, play, popIn, rollNumber, squish } from '../lib/motion.js';
@@ -21,6 +22,9 @@ const PATHS = {
   // car, moto, lift and floors are from Tabler Icons (MIT)
   car: <path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" />,
   moto: <path d="M2 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M16 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M7.5 14h5l4 -4h-10.5m1.5 4l4 -4M13 6h2l1.5 3l2 4" />,
+  // under a roof: the car goes into the house. A "P": it parks nearby
+  garage: <path d="M5 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0M15 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0M5 20h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5M3 6l9 -4l9 4" />,
+  parking: <path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14M10 16v-8h2.667c.736 0 1.333 .895 1.333 2s-.597 2 -1.333 2h-2.667" />,
   lift: <path d="M5 5a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -14M10 10l2 -2l2 2M10 14l2 2l2 -2" />,
   floors: <path d="M12 4l-8 4l8 4l8 -4l-8 -4M4 12l8 4l8 -4M4 16l8 4l8 -4" />
 };
@@ -43,9 +47,33 @@ function Fact({ label, className = '', onOpen, children }) {
   );
 }
 const Flags = ({ list, s, onOpen }) => (
-  <span className="r-flags">{list.map(f => <Fact key={f.icon} label={f.label} className={'is-' + f.state} onOpen={onOpen}><Ic of={f.icon} s={s} w={1.9} /></Fact>)}</span>
+  <span className="r-flags">{list.map(f => <Fact key={f.icon} label={f.label} className={'is-' + f.state} onOpen={onOpen}><Ic of={f.draw || f.icon} s={s} w={1.9} /></Fact>)}</span>
 );
 const Hand = ({ r, s, onOpen }) => r.negotiable ? <Fact label="Thương lượng" className="r-hand" onOpen={onOpen}><Shake s={s} /></Fact> : null;
+// the icons start bunched as on the card, then each goes to its own column and its words drop out under it
+function unfold(row) {
+  const left = row.getBoundingClientRect().left;
+  [...row.children].forEach((item, i) => {
+    const [icon, words] = item.children, x = left + i * 30 - icon.getBoundingClientRect().left, go = 450 + i * 60;
+    play(icon, [{ transform: `translate(${x}px,0)` }, { transform: `translate(${x * 1.06}px,-3px) scale(1.12,.88)`, offset: .2, easing: CSS.whip },
+      { transform: `translate(${-x * .05}px,0) scale(.92,1.1)`, offset: .7 }, { transform: 'scale(1.08,.93)', offset: .86 }, { transform: 'none' }], { duration: 620, delay: go, fill: 'backwards' });
+    play(words, [{ transform: 'translateY(-10px) scale(1.2,.3)', opacity: 0 }, { transform: 'translateY(2px) scale(.96,1.06)', opacity: 1, offset: .65 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: go + 470, easing: CSS.out, fill: 'backwards' });
+  });
+}
+/** The yes/no facts in the details, each with its words. They open out the first time they are in view. */
+function Told({ list }) {
+  const el = useRef(null);
+  useLayoutEffect(() => {
+    const row = el.current; row.style.opacity = 0;
+    const io = new IntersectionObserver(es => { if (!es.some(e => e.intersectionRatio >= .5)) return; io.disconnect(); row.style.opacity = ''; unfold(row); }, { threshold: .5 });
+    io.observe(row); return () => io.disconnect();
+  }, []);
+  return (
+    <ul className="r-told" ref={el}>{list.map(f => (
+      <li key={f.icon} className={'is-' + f.state}><span className={'r-ic is-' + f.state}><Ic of={f.draw || f.icon} s={20} w={1.9} /></span><span className="r-say">{f.label}</span></li>
+    ))}</ul>
+  );
+}
 /** A number that rolls over when it changes. */
 function Roll({ n }) {
   const el = useRef(null), first = useRef(n);
@@ -83,13 +111,18 @@ export const RoomCard = memo(function RoomCard({ r, on, lit, saved, onHover, onL
 });
 
 /* ---- pieces the sheet and the page share ---- */
-const Price = ({ r }) => <div className="r-price"><b>{r.price}</b>{!r.ask && <small>/ tháng</small>}<Hand r={r} s={22} /></div>;
+const Price = ({ r }) => (
+  <div className={'r-price' + (r.negotiable ? ' neg' : '')}>
+    {r.negotiable && <span className="r-neg"><span className="r-bub">Thương lượng</span><Shake s={22} /></span>}
+    <b>{r.price}</b>{!r.ask && <small>/ tháng</small>}
+  </div>
+);
 const Where = ({ r, as: H = 'h2' }) => <div className="r-addr"><H>{r.name}</H><span><I.Pin s={14} w={2} />{r.district}, Hà Nội</span></div>;
 const Rows = ({ rows }) => rows.length > 0 && <dl className="r-dl">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 const Sec = ({ title, children }) => <section className="r-sec"><h3>{title}</h3>{children}</section>;
 function Info({ r }) {
   const k = KIND[r.type];
-  return <Sec title={'Thông tin ' + k.noun}><Rows rows={k.rows(r)} /><Flags list={k.flags(r)} s={20} /></Sec>;
+  return <Sec title={'Thông tin ' + k.noun}><Rows rows={k.rows(r)} /><Told key={r.id} list={k.flags(r)} /></Sec>;
 }
 const RISE = [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }];
 const Post = ({ r }) => (
@@ -169,7 +202,7 @@ export function RoomPage({ room, from, onBack, onHome }) {
       if (sheet) play(d, [{ clipPath: cut(sheet, d) }, { clipPath: cut(sheet, d, 8), offset: .2, easing: CSS.whip }, { clipPath: WHOLE }], { duration: 560, easing: CSS.out });
       else play(d, [{ transform: 'translateY(30px) scale(.97,1.02)', opacity: 0 }, { transform: 'translateY(-3px)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 480, easing: CSS.out });
       d.querySelectorAll('.r-mos,.r-left>:not(.r-narrow),.r-box').forEach((e, i) => play(e, RISE, { duration: 420, delay: (sheet ? 250 : 110) + i * 45, easing: CSS.out, fill: 'backwards' }));
-      d.querySelectorAll('.r-flags>*,.r-price .r-hand').forEach((e, i) => popIn(e, (sheet ? 420 : 280) + i * 45));
+      d.querySelectorAll('.r-neg>*').forEach((e, i) => popIn(e, (sheet ? 420 : 280) + i * 45));
       return;
     }
     if (!up.current) return; up.current = false;

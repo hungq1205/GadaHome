@@ -44,9 +44,10 @@ export const houseRows = r => said([
   ['Số phòng tắm', r.bathrooms], ['Nội thất', r.furnishing && FURN[r.furnishing]]
 ]);
 const CAR = { inside: 'Ô tô vào nhà', door: 'Ô tô đỗ cửa', near: 'Ô tô đỗ gần' };
+const DRAWN = { inside: 'garage', near: 'parking' };   // at the door, or not at all, is the plain car
 /** The yes/no icons, in one fixed order like the rooms'. A car "yes" also says where it goes. */
 export const houseFlags = r => [
-  fact('car', r.car_access && r.car_access !== 'none', CAR[r.car_access], 'Không ô tô', 'Chưa rõ ô tô'),
+  { ...fact('car', r.car_access && r.car_access !== 'none', CAR[r.car_access], 'Không ô tô', 'Chưa rõ ô tô'), draw: DRAWN[r.car_access] },
   fact('moto', r.motorbike_parking, 'Chỗ để xe máy', 'Không chỗ xe máy', 'Chưa rõ xe máy'),
   fact('lift', r.elevator, 'Thang máy', 'Không thang máy', 'Chưa rõ thang máy')
 ];

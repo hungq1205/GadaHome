@@ -12,7 +12,7 @@ export default function Detail({ d, onClose, onPage, sheet }) {
       const again = up.current; up.current = true; el.querySelector('.dt').scrollTop = 0;
       if (!again) play(el, [{ transform: 'translateX(-46px) scale(.97,1.01)', opacity: 0 }, { transform: 'translate(0,-4px) scale(1.004,.998)', opacity: 1, offset: .62 }, { transform: 'none' }], { duration: 460, easing: CSS.out });
       el.querySelectorAll('.r-gal,.r-pad>*').forEach((e, i) => play(e, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 380, delay: (again ? 0 : 110) + i * 40, easing: CSS.out, fill: 'backwards' }));
-      el.querySelectorAll('.r-flags>*,.r-price .r-hand').forEach((e, i) => popIn(e, (again ? 140 : 300) + i * 45));   // the icons pop in one by one
+      el.querySelectorAll('.r-neg>*').forEach((e, i) => popIn(e, (again ? 140 : 300) + i * 90));   // the handshake, then its word
       return;
     }
     if (!up.current) return; up.current = false;
