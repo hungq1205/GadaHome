@@ -76,6 +76,6 @@ export function Tag({ d, host, photo, room, onOpen }) {
     play(t, [{ transform: 'translateX(-50%) translateY(8px) scale(.6,.4)', opacity: 0 }, { transform: 'translateX(-50%) translateY(-3px) scale(1.03,.97)', opacity: 1, offset: .6 }, { transform: 'translateX(-50%)' }], { duration: 340, easing: CSS.out });
   }, [d.id, photo]);
   return createPortal(photo
-    ? <div className="tagp photo" ref={el}><i style={{ backgroundImage: img(d.img) }} /><span><b>{d.name}</b><small>{d.addr}</small><b>{d.price} <small>/ tháng</small></b></span><button className="arrow" aria-label="Xem chi tiết" onClick={() => onOpen(d.id)}><I.Chev s={12} w={2.4} /></button></div>
+    ? <div className="tagp photo" ref={el}><i style={{ backgroundImage: img(d.img) }} /><span><b>{d.name}</b><small>{d.addr}</small><b>{d.price} {!d.ask && <small>/ tháng</small>}</b></span><button className="arrow" aria-label="Xem chi tiết" onClick={() => onOpen(d.id)}><I.Chev s={12} w={2.4} /></button></div>
     : <div className="tagp" ref={el}><b>{d.price}</b>{d.name}</div>, host);
 }

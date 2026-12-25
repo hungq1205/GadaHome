@@ -1,13 +1,13 @@
 // The map behind the search page: OpenStreetMap, the homes on it, and how the view moves. React owns everything that floats on top.
 import L from 'leaflet';
 import { CSS, play, reduce } from '../lib/motion.js';
-import { DATA } from './data.js';
+import { DATA, ITEMS } from './data.js';
 import { KINDS, PLACES } from './places.js';
 
 const CLOSE = 14.5;                 // the closest the map goes by itself
 const GLIDE = { duration: .7, easeLinearity: .15 };
 const PIN = '<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon"><svg width="21" height="21" viewBox="0 0 21 21"><path transform="translate(10.5 12.9) scale(.16)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="M-40 31V-29L-47 -29L0 -69L47 -29L40 -29V31Z"/></svg></span></span>';
-const home = id => DATA.find(d => d.id === id);
+const home = id => ITEMS.find(d => d.id === id);
 
 /**
  * `ids`   the homes that match when the page starts
@@ -46,7 +46,7 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
   map.whenReady(crowd);
   const spot = m => m.getElement()?.querySelector('.pl');
 
-  DATA.forEach(d => {
+  ITEMS.forEach(d => {
     const html = `<div class="mk" data-id="${d.id}"><div class="pw"><button class="pp" aria-label="Xem ${d.name} trên bản đồ">${PIN}</button></div></div>`;
     pins[d.id] = L.marker(d.ll, { keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html }) }).addTo(map);
     if (!shown.has(d.id)) pin(d.id).style.display = 'none';
@@ -70,10 +70,10 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
     /** Puts one place above everything while its card is open. */
     raise: i => places.forEach((m, k) => m.setZIndexOffset(k === i ? 2000 : -1000)),
     hop: id => play(pp(id), [{ transform: 'none' }, { transform: 'translateY(2px) scale(1.14,.88)', offset: .22 }, { transform: 'translateY(-12px) scale(.92,1.1)', offset: .55, easing: CSS.heavy }, { transform: 'translateY(1px) scale(1.06,.95)', offset: .82 }, { transform: 'none' }], { duration: 440, easing: CSS.out }),
-    look: id => DATA.forEach(d => { pin(d.id).classList.toggle('on', d.id === id); pins[d.id].setZIndexOffset(d.id === id ? 1000 : 0); }),
+    look: id => ITEMS.forEach(d => { pin(d.id).classList.toggle('on', d.id === id); pins[d.id].setZIndexOffset(d.id === id ? 1000 : 0); }),
     show(list) {
       const now = new Set(list);
-      DATA.forEach(({ id }) => {
+      ITEMS.forEach(({ id }) => {
         if (now.has(id) === shown.has(id)) return;
         const p = pin(id);
         if (now.has(id)) { p.style.display = ''; drop(id, 60); return; }

@@ -29,6 +29,7 @@ npm run build    # writes dist/ (GitHub Actions deploys it to GitHub Pages on ev
 - `src/App.jsx`: the two pages, and how one makes way for the other
 - `src/base.css`: easings, shadows and the reset
 - `src/search/`: `Search.jsx` (page, and how it comes in and leaves), `map.js` (the map and its markers), `Filters.jsx`, `Results.jsx`, `Detail.jsx`, `parts.jsx` (text box, menu, map buttons, the card on a marker), `data.js`, `search.css`
+- Rooms (the "Phòng trọ" type): `src/search/Room.jsx` (card, side sheet, the room's own page), `rooms.js` (sample rooms and what is shown of them), `room.css`. `#/search/room` opens on the rooms and `#/search/room/<id>` on one room's page
 - `src/home/`: `Home.jsx` (page), `Sidebar.jsx`, `Composer.jsx` (text box), `Previews.jsx`, `parse.js`, `Ambient.jsx`, `garden.js`, `plants.js`, `kit.js`, `tuck.js` (homes going behind the text box), `finding.js`, `graphics.js`, `home.css`
 - `src/lab/`: page for tuning the background
 - `src/lib/motion.js`: shared springs, easing and squash helpers

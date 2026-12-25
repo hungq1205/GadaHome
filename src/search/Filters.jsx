@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import { CSS, play, squish } from '../lib/motion.js';
 import * as I from './icons.jsx';
+import { rangeOf } from './data.js';
 
 const TYPES = [['house', 'Nhà riêng', I.House], ['apt', 'Căn hộ', I.Apt], ['room', 'Phòng trọ', I.Room], ['share', 'Ở ghép', I.People]];
 const ROOMS = ['1', '2', '3', '4+'], EXTRAS = [['pet', 'Thú cưng'], ['furn', 'Nội thất'], ['yard', 'Sân vườn'], ['park', 'Chỗ để xe']];
-const MIN = 10, MAX = 40, part = n => (n - MIN) / (MAX - MIN), comma = n => String(n).replace('.', ',');
+const comma = n => String(n).replace('.', ','), HOUSE_ONLY = ['yard', 'park'];
 
 // A row of choices with one shape that slides to the chosen one.
 function Seg({ className, value, children }) {
@@ -24,11 +25,13 @@ function Seg({ className, value, children }) {
 }
 
 export default function Filters({ f, area, upd, onReset, onFold }) {
+  const { min: MIN, max: MAX } = rangeOf(f.type), part = n => (n - MIN) / (MAX - MIN);
+  const kind = type => { if (type === f.type) return; const { lo, hi } = rangeOf(type); upd({ type, lo, hi, am: type === 'room' ? { yard: false, park: false } : {} }); };
   return (
     <section className="fcard" aria-label="Bộ lọc"><div className="fin">
       <div className="ft-hd"><b>Bộ lọc</b><button className="link" onClick={onReset}>Đặt lại</button><button className="arrow" aria-label="Thu gọn bộ lọc" onClick={onFold}><I.Chev s={12} w={2.4} /></button></div>
       <div className="ft"><span className="lb">Loại nhà</span>
-        <Seg className="types" value={f.type}>{TYPES.map(([v, l, Icon]) => <button key={v} data-v={v} className={f.type === v ? 'lit' : ''} aria-pressed={f.type === v} onClick={() => upd({ type: v })}><Icon s={16} /><span>{l}</span></button>)}</Seg></div>
+        <Seg className="types" value={f.type}>{TYPES.map(([v, l, Icon]) => <button key={v} data-v={v} className={f.type === v ? 'lit' : ''} aria-pressed={f.type === v} onClick={() => kind(v)}><Icon s={16} /><span>{l}</span></button>)}</Seg></div>
       <div className="ft"><span className="lb">Khu vực</span><button className="area" onClick={e => squish(e.currentTarget)}><I.Pin s={14} w={2} /><span>{area ? area + ', Hà Nội' : 'Hà Nội, Việt Nam'}</span><I.Down s={13} w={2.2} /></button></div>
       <div className="ft"><span className="lb">Khoảng giá <small className="pv">{comma(f.lo)}–{comma(f.hi)} triệu</small></span>
         <div className="rng" style={{ '--a': part(f.lo), '--b': part(f.hi) }}><i className="tr" /><i className="tr fill" />
@@ -37,7 +40,7 @@ export default function Filters({ f, area, upd, onReset, onFold }) {
       <div className="ft"><span className="lb">Phòng ngủ</span>
         <Seg className="rooms" value={f.room}>{ROOMS.map(v => <button key={v} data-v={v} className={f.room === v ? 'lit' : ''} aria-pressed={f.room === v} onClick={() => upd({ room: f.room === v ? null : v })}><span>{v}</span></button>)}</Seg></div>
       <div className="ft"><span className="lb">Tiện ích</span>
-        <div className="ams">{EXTRAS.map(([v, l]) => <button key={v} data-v={v} className={'chip solo' + (f.am[v] ? ' on' : '')} aria-pressed={!!f.am[v]} onClick={e => { squish(e.currentTarget); upd({ am: { [v]: !f.am[v] } }); }}>{l}</button>)}</div></div>
+        <div className="ams">{EXTRAS.filter(([v]) => f.type !== 'room' || !HOUSE_ONLY.includes(v)).map(([v, l]) => <button key={v} data-v={v} className={'chip solo' + (f.am[v] ? ' on' : '')} aria-pressed={!!f.am[v]} onClick={e => { squish(e.currentTarget); upd({ am: { [v]: !f.am[v] } }); }}>{l}</button>)}</div></div>
     </div></section>
   );
 }

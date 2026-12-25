@@ -1,0 +1,87 @@
+/* Rooms: the card, the side sheet and the room's own page. Kept inside .finder like the rest of the search page. */
+
+/* ---- card ---- */
+.finder .hc.room .t{display:flex;flex-direction:column;gap:1px}
+.finder .r-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.finder .hc.room .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.finder .r-cardpr{display:flex;align-items:center;gap:3px;flex:none}
+.finder .r-nums{display:flex;align-items:center;gap:5px;margin-top:7px;padding-top:8px;border-top:1px solid #EFEFEC;font-size:12.5px;font-weight:600;line-height:17px}
+.finder .r-nums .r-num{display:inline-flex;align-items:center;gap:5px;width:auto;height:21px;margin:-2px 0 -2px -5px;padding:0 5px;border-radius:8px;white-space:nowrap}.finder .r-nums .r-num+.r-num{margin-left:0}
+.finder .hc.room .r-flags{margin:4px 0 -4px -5px}
+.finder .hc.room .r-flags .r-ic{width:26px;height:26px}
+.finder .hc .r-ic{z-index:2}
+.finder .hc .r-none{position:absolute;inset:0}
+.finder .r-none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11.5px;color:#8A8A85;background:repeating-linear-gradient(135deg,#ECECE9 0 12px,#F2F2F0 12px 24px)}
+.finder .r-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:4px;pointer-events:none}
+.finder .r-dots b{width:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.7);box-shadow:0 0 3px rgba(0,0,0,.3)}.finder .r-dots b.on{width:14px;background:#fff}
+
+/* ---- icons that stand for a yes or a no ---- */
+.finder .r-flags{display:flex;flex-wrap:wrap;gap:2px}
+.finder .r-ic{position:relative;flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--k);transition:background-color 140ms}
+.finder .r-ic:hover,.finder .r-ic:focus-visible{background:var(--soft)}
+.finder .r-ic.off{color:#BDBDB6}
+/* the words for an icon spring out of it, like the sidebar's */
+.finder .r-ic::after{content:attr(data-tip);position:absolute;z-index:3;bottom:calc(100% + 5px);left:0;padding:4px 9px;border-radius:9px;background:var(--k);color:#fff;font-size:11.5px;font-weight:500;line-height:17px;white-space:nowrap;pointer-events:none;transform-origin:16px 100%;transform:translateY(7px) scale(.35,.55);opacity:0;visibility:hidden;transition:transform 140ms var(--heavy),opacity 90ms 40ms,visibility 0s 140ms}
+.finder .r-ic:hover::after,.finder .r-ic:focus::after{transform:none;opacity:1;visibility:visible;transition:transform 300ms var(--spring),opacity 60ms,visibility 0s}
+/* negotiable: a small handshake by the price */
+.finder .r-hand{width:28px;height:28px;align-self:center;color:#C2410C}
+.finder .hc .r-hand{width:22px;height:22px}
+.finder .r-hand:hover,.finder .r-hand:focus-visible{background:#FFF1EB}
+.finder .r-hand::after{left:50%;translate:-50%;transform-origin:50% 100%}
+
+/* ---- shared by the sheet and the page ---- */
+.finder .r-addr h1,.finder .r-addr h2{margin:0;text-align:left;font-size:23px;font-weight:600;letter-spacing:-.025em;line-height:30px}.finder .r-addr h1{font-size:29px;line-height:36px}
+.finder .r-addr>span{display:flex;align-items:center;gap:5px;font-size:13px;color:#6F6F6B}
+.finder .r-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px}.finder .r-price b{font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:34px}.finder .r-price small{font-size:12.5px;color:#6F6F6B}
+.finder .r-sec h3{margin:0 0 6px;font-size:13.5px;font-weight:600}
+.finder .r-dl{margin:0}.finder .r-dl>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-size:13px;border-bottom:1px solid #ECECE9}.finder .r-dl>div:last-child{border-bottom:0}.finder .r-dl dt{color:#6F6F6B}.finder .r-dl dd{margin:0;font-weight:600;text-align:right}
+.finder .r-sec .r-dl+.r-flags{padding-top:8px;border-top:1px solid #ECECE9}
+.finder .r-sec .r-flags{margin-left:-7px}.finder .r-sec .r-dl+.r-flags{margin-left:0}
+.finder .r-more{font-size:13px;border-top:1px solid #ECECE9;padding-top:12px}.finder .r-more summary{cursor:pointer;font-weight:500}.finder .r-more p{margin:8px 0 0;white-space:pre-line;font-size:13px;line-height:1.7;color:#4B4A46}
+.finder .r-contact{display:flex;gap:8px}
+.finder .r-contact>*{height:46px;padding:0 18px;border-radius:23px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:scale 240ms var(--spring)}
+.finder .r-contact>:hover{scale:1.03 1.01}.finder .r-contact>:active{scale:1.05 .9;transition-duration:80ms}.finder .r-contact .r-msg{background:var(--soft)}.finder .r-contact .r-call{flex:1;background:var(--k);color:#fff}
+
+/* ---- side sheet ---- */
+.finder .sheet.rs .dt{display:block;padding:0}
+.finder .r-gal{display:flex;flex-direction:column;gap:8px;padding:10px 10px 0}
+.finder .r-main{position:relative;height:270px;overflow:hidden;border-radius:27px;background:#ddd}.finder .r-main>i{position:absolute;inset:0;background:center/cover;opacity:0;scale:1.04;transition:opacity 280ms,scale 420ms var(--out)}.finder .r-main>i.on{opacity:1;scale:1}.finder .r-roll{display:inline-block}.finder .r-main>.r-none{position:absolute;inset:0}
+.finder .r-main>em{position:absolute;right:12px;bottom:12px;padding:2px 10px;border-radius:12px;background:rgba(27,27,26,.7);color:#fff;font-style:normal;font-size:12px}
+.finder .r-arr{position:absolute;top:50%;translate:0 -50%;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:var(--lift);display:grid;place-items:center;transition:scale 240ms var(--spring)}.finder .r-arr:hover{scale:1.07 1.03}.finder .r-arr:active{scale:1.1 .86;transition-duration:80ms}.finder .r-arr.prev{left:12px}.finder .r-arr.next{right:12px}
+.finder .r-thumbs{display:flex;gap:8px;padding:3px}.finder .r-thumbs button{width:82px;height:60px;border-radius:16px;background:center/cover;transition:box-shadow 180ms}.finder .r-thumbs button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--look)}
+.finder .r-gal.empty .r-main{height:160px}
+.finder .r-pad{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:18px 26px 24px}
+.finder .r-back:hover{scale:1.03 1.01}.finder .r-back:active{scale:1.05 .9}
+.finder .r-full{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.finder .r-bar{flex:none;padding:12px 16px 14px;border-top:1px solid #ECECE9}
+
+/* ---- the room's own page ---- */
+.finder .r-page{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#fff;color:var(--k);container-type:inline-size}
+.finder .r-page[open]{display:flex;flex-direction:column}.finder .r-page::backdrop{background:none}.finder .r-page:focus{outline:none}
+.finder .r-site{flex:none;display:flex;align-items:center;gap:18px;padding:12px 22px;border-bottom:1px solid #ECECE9}
+.finder .r-logo{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:600}.finder .r-logo span{width:16px;height:16px;border-radius:50%;border:4.5px solid var(--or)}
+.finder .r-back{transition:scale 240ms var(--spring);display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px 0 12px;border-radius:19px;background:var(--soft);font-size:13px;font-weight:500}
+.finder .r-scroll{flex:1;min-height:0;overflow:auto}
+.finder .r-wrap{max-width:1100px;margin:0 auto;padding:18px 24px 48px}
+.finder .r-mos{position:relative;display:grid;gap:8px;height:360px;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;border-radius:30px;overflow:hidden}
+.finder .r-mos i{background:center/cover}.finder .r-mos i:first-child{grid-row:1/3}.finder .r-mos.n1 i{grid-column:1/3}.finder .r-mos.n2 i:last-child{grid-row:1/3}
+.finder .r-mos.n0{height:180px;display:block}.finder .r-mos .r-none{position:absolute;inset:0}
+.finder .r-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;padding-top:24px}
+.finder .r-left{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-content:start}.finder .r-left .r-sec{padding-top:24px;border-top:1px solid #ECECE9}.finder .r-left .r-more{border:0;padding:4px 0 0}
+.finder .r-box{position:sticky;top:18px;display:grid;gap:16px;padding:24px;border-radius:30px;box-shadow:var(--lift)}
+.finder .r-box .r-contact{flex-direction:column-reverse}.finder .r-box .r-contact .r-call{flex:none}
+.finder .r-fine{text-align:center;font-size:11.5px;color:#8A8A85}
+.finder .r-dock{flex:none;border-top:1px solid #ECECE9;padding:10px 12px}
+.finder .r-map{margin:0;position:relative;isolation:isolate;height:220px;border-radius:20px;overflow:hidden}.finder .r-map>div{position:absolute;inset:0}
+.finder .r-map>span{position:absolute;z-index:500;left:50%;top:50%;translate:-50% -50%;width:44px;height:44px;border-radius:50%;background:var(--or);color:#fff;border:3px solid #fff;display:grid;place-items:center;box-shadow:var(--lift)}
+.finder .r-map figcaption{position:absolute;z-index:500;left:10px;bottom:10px;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.92);font-size:11.5px}
+.finder .r-page .r-narrow{display:none}
+@container (max-width:900px){
+  .finder .r-cols{grid-template-columns:minmax(0,1fr);gap:24px}.finder .r-box{position:static}.finder .r-box .r-price,.finder .r-box .r-contact,.finder .r-box.bare{display:none}.finder .r-page .r-narrow{display:block}.finder .r-mos{height:240px}.finder .r-mos.n0{height:180px}
+}
+@container (max-width:600px){
+  .finder .r-back{margin-left:auto}.finder .r-wrap{padding:12px 14px 32px}.finder .r-addr h1{font-size:22px;line-height:29px}
+}
+@media (max-width:760px){
+  .finder .r-pad{padding-left:18px;padding-right:18px}.finder .r-main{height:220px}
+}

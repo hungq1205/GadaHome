@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CSS, play, squish } from '../lib/motion.js';
+import { CSS, play, popIn, squish } from '../lib/motion.js';
 import { INSIDE, img } from './data.js';
 import * as I from './icons.jsx';
+import { RoomSheet } from './Room.jsx';
 
 const LABEL = ['Phòng ngủ', 'Phòng tắm', 'Bếp'];
 
-/** A home's details, on a sheet next to the list. `d` is null when it is closed; the sheet keeps its last home until it has gone. */
-export default function Detail({ d, many, call, onCall, onStep, onClose, sheet }) {
+/** A home's or a room's details, on a sheet next to the list. `d` is null when it is closed; the sheet keeps its last home until it has gone. */
+export default function Detail({ d, many, call, onCall, onStep, onClose, onPage, sheet }) {
   const [kept, setKept] = useState(d), [shot, setShot] = useState(null), up = useRef(false);
   const h = d || kept; if (d && d !== kept) setKept(d);
   useLayoutEffect(() => {
@@ -14,7 +15,8 @@ export default function Detail({ d, many, call, onCall, onStep, onClose, sheet }
     if (d) {
       const again = up.current; up.current = true; el.querySelector('.dt').scrollTop = 0;
       if (!again) play(el, [{ transform: 'translateX(-46px) scale(.97,1.01)', opacity: 0 }, { transform: 'translate(0,-4px) scale(1.004,.998)', opacity: 1, offset: .62 }, { transform: 'none' }], { duration: 460, easing: CSS.out });
-      el.querySelectorAll('.gal,.dt>*').forEach((e, i) => play(e, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 380, delay: (again ? 0 : 110) + i * 40, easing: CSS.out, fill: 'backwards' }));
+      el.querySelectorAll('.gal,.r-gal,.dt>:not(.r-gal,.r-pad),.r-pad>*').forEach((e, i) => play(e, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 380, delay: (again ? 0 : 110) + i * 40, easing: CSS.out, fill: 'backwards' }));
+      el.querySelectorAll('.r-flags>*,.r-price .r-hand').forEach((e, i) => popIn(e, (again ? 140 : 300) + i * 45));   // a room's icons pop in one by one
       return;
     }
     if (!up.current) return; up.current = false;
@@ -24,6 +26,7 @@ export default function Detail({ d, many, call, onCall, onStep, onClose, sheet }
   const state = h && (call.busy === h.id ? 1 : call.sent[h.id] ? 2 : 0), btn = useRef(null), was = useRef(state);
   useLayoutEffect(() => { if (state === 2 && was.current === 1) squish(btn.current); was.current = state; }, [state]);
   if (!h) return null;
+  if (h.type === 'room') return <section className="sheet rs" aria-label="Chi tiết phòng" ref={sheet} inert={d ? undefined : ''}><RoomSheet r={h} onClose={onClose} onPage={onPage} /></section>;
   return (
     <section className="sheet" aria-label="Chi tiết nhà" ref={sheet} inert={d ? undefined : ''}>
       <div className="gal">

@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef } from 'react';
 import { CSS, play, popIn, rollNumber, squish } from '../lib/motion.js';
-import { DATA, img } from './data.js';
+import { ITEMS, img } from './data.js';
+import { RoomCard } from './Room.jsx';
 import * as I from './icons.jsx';
 
 const Card = memo(function Card({ d, on, lit, saved, onHover, onLeave, onOpen, onSave }) {
@@ -21,7 +22,7 @@ const Card = memo(function Card({ d, on, lit, saved, onHover, onLeave, onOpen, o
 });
 
 /** The list. When the filters change, homes that stay slide to their new place and new ones rise in. */
-export default function Results({ ids, focus, saved, area, onHover, onLeave, onOpen, onSave, onReset, onFold, list }) {
+export default function Results({ ids, noun, focus, saved, area, onHover, onLeave, onOpen, onShow, onSave, onReset, onFold, list }) {
   const box = useRef(null), count = useRef(null), none = useRef(null), seen = useRef(null);
   const key = ids.join();
   useLayoutEffect(() => {
@@ -37,9 +38,12 @@ export default function Results({ ids, focus, saved, area, onHover, onLeave, onO
   return (
     <section className="list" aria-label="Kết quả" ref={list}>
       <div className="lhd"><button className="chip solo fopen" onClick={onFold}><I.Sliders s={14} />Bộ lọc</button>
-        <h1><span className="dim">Tìm thấy</span> <Count n={ids.length} el={count} /> nhà <span className="dim city">ở {area || 'Hà Nội'}</span></h1></div>
-      <div className="cards" ref={box}>{DATA.map(d => <Card key={d.id} d={d} on={ids.includes(d.id)} lit={focus === d.id} saved={saved[d.id]} onHover={onHover} onLeave={onLeave} onOpen={onOpen} onSave={onSave} />)}</div>
-      <div className="none" ref={none} hidden={ids.length > 0}><b>Chưa có nhà nào khớp</b><p>Thử nới khoảng giá, đổi số phòng ngủ hoặc bỏ bớt tiện ích.</p><button className="chip solo on" onClick={onReset}>Xoá bộ lọc</button></div>
+        <h1><span className="dim">Tìm thấy</span> <Count n={ids.length} el={count} /> {noun} <span className="dim city">ở {area || 'Hà Nội'}</span></h1></div>
+      <div className="cards" ref={box}>{ITEMS.map(d => {
+        const p = { key: d.id, on: ids.includes(d.id), lit: focus === d.id, saved: saved[d.id], onHover, onLeave, onOpen, onSave };
+        return d.type === 'room' ? <RoomCard {...p} key={d.id} r={d} onShow={onShow} /> : <Card {...p} key={d.id} d={d} />;
+      })}</div>
+      <div className="none" ref={none} hidden={ids.length > 0}><b>Chưa có {noun} nào khớp</b><p>Thử nới khoảng giá, đổi số phòng ngủ hoặc bỏ bớt tiện ích.</p><button className="chip solo on" onClick={onReset}>Xoá bộ lọc</button></div>
     </section>
   );
 }
