@@ -25,6 +25,7 @@ const PATHS = {
   // under a roof: the car goes into the house. A "P": it parks nearby
   garage: <path d="M5 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0M15 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0M5 20h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5M3 6l9 -4l9 4" />,
   parking: <path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14M10 16v-8h2.667c.736 0 1.333 .895 1.333 2s-.597 2 -1.333 2h-2.667" />,
+  yard: <path d="M12 3a5 5 0 0 1 4 8a4 4 0 0 1 -3 6.5h-2a4 4 0 0 1 -3 -6.5a5 5 0 0 1 4 -8M12 10v11" />,
   lift: <path d="M5 5a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -14M10 10l2 -2l2 2M10 14l2 2l2 -2" />,
   floors: <path d="M12 4l-8 4l8 4l8 -4l-8 -4M4 12l8 4l8 -4M4 16l8 4l8 -4" />
 };
@@ -33,7 +34,7 @@ const KIND = {
   room: { noun: 'phòng', Noun: 'Phòng', rows: infoRows, flags, card: cardFlags },
   house: { noun: 'nhà', Noun: 'Nhà', rows: houseRows, flags: houseFlags, card: houseCardFlags }
 };
-const Ic = ({ of, ...p }) => <S {...p}>{PATHS[of]}</S>;
+export const Ic = ({ of, ...p }) => <S {...p}>{PATHS[of]}</S>;
 // filled handshake from Phosphor Icons (MIT)
 const Shake = ({ s = 18 }) => <svg aria-hidden="true" width={s} height={s} viewBox="0 0 256 256" fill="currentColor"><path d="M254.3,107.91,228.78,56.85a16,16,0,0,0-21.47-7.15L182.44,62.13,130.05,48.27a8.14,8.14,0,0,0-4.1,0L73.56,62.13,48.69,49.7a16,16,0,0,0-21.47,7.15L1.7,107.9a16,16,0,0,0,7.15,21.47l27,13.51,55.49,39.63a8.06,8.06,0,0,0,2.71,1.25l64,16a8,8,0,0,0,7.6-2.1l40-40,15.08-15.08,26.42-13.21a16,16,0,0,0,7.15-21.46Zm-54.89,33.37L165,113.72a8,8,0,0,0-10.68.61C136.51,132.27,116.66,130,104,122L147.24,80h31.81l27.21,54.41Zm-41.87,41.86L99.42,168.61l-49.2-35.14,28-56L128,64.28l9.8,2.59-45,43.68-.08.09a16,16,0,0,0,2.72,24.81c20.56,13.13,45.37,11,64.91-5L188,152.66Zm-25.72,34.8a8,8,0,0,1-7.75,6.06,8.13,8.13,0,0,1-1.95-.24L80.41,213.33a7.89,7.89,0,0,1-2.71-1.25L51.35,193.26a8,8,0,0,1,9.3-13l25.11,17.94L126,208.24A8,8,0,0,1,131.82,217.94Z" /></svg>;
 const Back = p => <I.Chev {...p} style={{ transform: 'rotate(180deg)' }} />;

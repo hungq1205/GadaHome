@@ -36,12 +36,16 @@
 :where(.finder) .ft-hd{display:flex;align-items:center;gap:10px;font-size:15px}:where(.finder) .ft-hd b{font-weight:600;flex:1}.finder .ft-hd .arrow{background:var(--soft);box-shadow:none;margin:0}.finder .ft-hd .arrow svg{transform:rotate(180deg)}
 :where(.finder) .ft{display:grid;gap:9px;margin-top:20px}:where(.finder) .lb{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:500;color:#565652}:where(.finder) .lb small{font-size:12px;color:var(--k);font-variant-numeric:tabular-nums}
 :where(.finder) .seg{position:relative;isolation:isolate}:where(.finder) .th{position:absolute;left:0;top:0;border-radius:18px;background:var(--k);z-index:-1;opacity:0}
-:where(.finder) .types{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:24px;background:var(--soft);font-size:12px;font-weight:500}:where(.finder) .types .th{border-radius:20px}
+:where(.finder) .types{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:24px;background:var(--soft);font-size:12px;font-weight:500}
 .finder .types button{height:58px;display:grid;place-content:center;justify-items:center;gap:5px;border-radius:20px;transition:color 140ms,background-color 140ms}
+/* amenities: each kind's own, drawn like the icons on its cards */
+.finder .ams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.finder .ams button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;padding:9px 2px 7px;border-radius:18px;background:var(--in);font-size:11px;font-weight:500;line-height:13px;text-align:center;text-wrap:balance;transition:color 140ms,background-color 140ms}
+.finder .ams button:not(.on):hover{background:color-mix(in srgb,var(--panel-t) 9%,var(--in))}
 :where(.finder) .rooms{display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border-radius:20px;background:var(--soft);font-size:13px;font-weight:500}.finder .rooms button{height:34px;border-radius:17px;transition:color 140ms,background-color 140ms}
-.finder .types button:not(.lit):hover,.finder .rooms button:not(.lit):hover{background:rgba(30,30,25,.05)}.finder .seg .lit{color:#fff}
+.finder .types button:not(.on):hover,.finder .rooms button:not(.lit):hover{background:rgba(30,30,25,.05)}.finder .seg .lit{color:#fff}
 .finder .area{display:flex;align-items:center;gap:9px;height:40px;padding:0 14px;border-radius:20px;background:var(--soft);font-size:12.5px;font-weight:500;text-align:left}:where(.finder) .area span{flex:1}
-:where(.finder) .ft .rng{margin:-4px 0 -6px}:where(.finder) .ams{display:flex;flex-wrap:wrap;gap:5px}.finder .ams .chip.solo{height:34px;padding:0 13px;font-size:12.5px;font-weight:500}
+:where(.finder) .ft .rng{margin:-4px 0 -6px}
 /* a home */
 :where(.finder) .list h1{white-space:nowrap;margin:0;font-size:19px;font-weight:500;letter-spacing:-.025em;line-height:26px;text-align:left}:where(.finder) .list h1 .dim{margin:0;display:inline;color:#7C7C78}:where(.finder) .list h1 .cnt{margin:0;display:inline-block}
 :where(.finder) .hc{position:relative;background:#fff;box-shadow:var(--hair),0 1px 3px rgba(30,30,25,.04);transition:translate 280ms var(--spring),box-shadow 260ms}
@@ -81,7 +85,7 @@
 :where(.finder) .fin{height:100%;padding:20px 18px;overflow:hidden auto;scrollbar-width:none}
 :where(.finder) .list{position:absolute;z-index:7;left:var(--l);top:var(--t);bottom:0;width:var(--lw);padding:4px 10px 24px;overflow:hidden auto;scrollbar-width:none;transition:left 380ms var(--settle),top 380ms var(--settle);-webkit-mask:linear-gradient(#000 calc(100% - 40px),transparent);mask:linear-gradient(#000 calc(100% - 40px),transparent)}
 :where(.finder) .lhd{display:flex;align-items:center;gap:12px;min-height:38px;padding:0 8px;margin-bottom:8px}:where(.finder) .cards{display:grid;gap:10px;position:relative}
-:where(.finder) .fopen{display:none!important;font-size:12.5px;font-weight:500}.finder .fopen{background:#fff;box-shadow:var(--hair),0 1px 3px rgba(30,30,25,.05)}:where(.finder).nofilter .fopen{display:inline-flex!important}
+:where(.finder) .fopen{display:none!important;font-size:12.5px;font-weight:500}.finder .chip.solo.fopen{background:var(--k);color:#fff;box-shadow:0 4px 12px -4px rgba(30,30,25,.45)}.finder .chip.solo.fopen:hover{background:#000}:where(.finder).nofilter .fopen{display:inline-flex!important}
 :where(.finder).nofilter .fcard{translate:-40px 0;opacity:0;visibility:hidden;transition:translate 260ms var(--heavy),opacity 180ms,visibility 0s 240ms}
 :where(.finder) .gal{height:44%;min-height:220px}:where(.finder) .minis{width:24%;flex-direction:column}:where(.finder) .dnav{right:calc(24% + 26px)}
 .finder .sheet{left:calc(var(--l) + var(--lw) + var(--gap,6px));top:84px;bottom:20px;width:min(500px,100% - var(--l) - var(--lw) - 26px)}
@@ -124,19 +128,19 @@
   --panel:#fff;--panel-t:var(--k);--panel-m:#6F6F6B;--in:#F4F4F2;--line:#E8E8E5;--pap:242,242,240;--ini:#EDEDEA;--ini-t:var(--k)}
 /* orange means "selected"; the buttons you press are black */
 .finder{--sel:var(--or);--mark:var(--or);--ring:var(--or);--glow:none}
-.finder :is(.lthumb,.blob i,.th,.ams .chip.solo.on,.foldbtn){box-shadow:var(--glow)}
+.finder :is(.lthumb,.blob i,.th,.types button.on,.ams button.on,.foldbtn){box-shadow:var(--glow)}
 
 /* panels */
 .finder{background:rgb(var(--pap))}.finder .mapbox,.finder .leaflet-container{background:rgb(var(--pap))}
 .finder>.slim,.finder .bar,.finder .fcard,.finder .side nav,.finder .side .foot{background:var(--panel);color:var(--panel-t)}
 .finder .slim .q{color:var(--panel-t);caret-color:var(--mark)}.finder .slim .q::placeholder{color:var(--panel-m)}.finder .slim:focus-within .spark{color:var(--mark)}
 .finder .links button,.finder .lb,.finder .fcard .link{color:var(--panel-m)}.finder .links button:hover,.finder .lb small,.finder .fcard .link:hover{color:var(--panel-t)}
-.finder .login,.finder .types,.finder .rooms,.finder .area,.finder .ams .chip.solo,.finder .ft-hd .arrow,.finder .side .ava .ic{background:var(--in);color:inherit}
-.finder .login:hover,.finder .area:hover,.finder .ams .chip.solo:not(.on):hover,.finder .types button:not(.lit):hover,.finder .rooms button:not(.lit):hover{background:color-mix(in srgb,var(--panel-t) 9%,var(--in))}
+.finder .login,.finder .types,.finder .rooms,.finder .area,.finder .ft-hd .arrow,.finder .side .ava .ic{background:var(--in);color:inherit}
+.finder .login:hover,.finder .area:hover,.finder .types button:not(.on):hover,.finder .rooms button:not(.lit):hover{background:color-mix(in srgb,var(--panel-t) 9%,var(--in))}
 .finder .rng .tr:not(.fill){background:var(--line)}
 /* chosen */
-.finder .lthumb,.finder .blob i,.finder .th,.finder .foldbtn,.finder .ams .chip.solo.on,.finder .none .chip.on{background:var(--sel)}
-.finder .links button.on,.finder .foldbtn,.finder .side nav .on .ic,.finder .seg .lit,.finder .ams .chip.solo.on,.finder .none .chip.on{color:var(--sel-t)}
+.finder .lthumb,.finder .blob i,.finder .th,.finder .foldbtn,.finder .types button.on,.finder .ams button.on,.finder .none .chip.on{background:var(--sel)}
+.finder .links button.on,.finder .foldbtn,.finder .side nav .on .ic,.finder .seg .lit,.finder .types button.on,.finder .ams button.on,.finder .none .chip.on{color:var(--sel-t)}
 .finder .none .chip.on{background:var(--act);color:var(--act-t)}
 .finder .foldlist{color:var(--k)}.finder .foldlist .on{color:var(--k);font-weight:600}
 /* buttons */

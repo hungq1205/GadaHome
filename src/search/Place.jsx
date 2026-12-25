@@ -49,7 +49,7 @@ export function PlaceWindow({ place, from, homes, onHome, onClose }) {
         <ul className="fx">{k.facts.map((f, i) => <li key={f}><b>{place.facts[i]}</b>{f}</li>)}</ul>
         <p>{k.about}</p>
         <div className="tags">{k.tags.map(t => <span key={t}>{t}</span>)}</div>
-        {near.length > 0 && <><h3>{near[0].home.type === 'room' ? 'Phòng' : 'Nhà'} gần đây</h3>
+        {near.length > 0 && <><h3>{near.every(n => n.home.type === 'room') ? 'Phòng' : near.every(n => n.home.type === 'house') ? 'Nhà' : 'Chỗ ở'} gần đây</h3>
           <div className="near">{near.map(({ home, far }) => <button key={home.id} onClick={() => shut(() => onHome(home.id))}><i style={{ backgroundImage: img(home.img) }} /><span>{home.name}<small>{home.price}{!home.ask && ' / tháng'}</small></span><em>{far}</em></button>)}</div></>}
         <button className="rnd shut" aria-label="Đóng" onClick={() => shut()}><I.X s={14} w={2.3} /></button>
       </div>

@@ -3,7 +3,7 @@ import { CSS, play, popIn, reduce } from '../lib/motion.js';
 import { jiggle } from '../lib/jiggle.js';
 import { parse } from '../home/parse.js';
 import Sidebar from '../home/Sidebar.jsx';
-import { DEFAULT_FILTERS, ITEMS, matches, rangeOf } from './data.js';
+import { DEFAULT_FILTERS, ITEMS, matches, rangeOf, spread } from './data.js';
 import { RoomPage } from './Room.jsx';
 import { createMap } from './map.js';
 import Filters from './Filters.jsx';
@@ -16,7 +16,7 @@ import '../home/home.css';
 import './search.css';
 import './room.css';
 
-const none = (type = 'house') => ({ ...DEFAULT_FILTERS, type, lo: rangeOf(type).lo, hi: rangeOf(type).hi, am: {} }), byId = id => ITEMS.find(d => d.id === id);
+const none = (types = DEFAULT_FILTERS.types) => ({ ...DEFAULT_FILTERS, types, lo: rangeOf(types).lo, hi: rangeOf(types).hi, am: {} }), byId = id => ITEMS.find(d => d.id === id);
 // #/search/room or /house opens on that kind, #/search/room/<id> on one listing's own page
 const route = () => { const m = location.hash.match(/^#\/?search\/(room|house)(?:\/([\w-]+))?/); return m && { type: m[1], id: byId(m[2])?.type === m[1] ? m[2] : null }; };
 const phone = () => innerWidth <= 760;
@@ -33,7 +33,7 @@ const GLIDE = 760;   // the map moving over while the cards come in
  *   onMapReady fires once the map has drawn
  */
 export default function Search({ start = {}, how = 'fresh', handoff, leaving = false, saved, setSaved, onMapReady, onHome }) {
-  const [f, setF] = useState(() => ({ ...none(route()?.type), ...start.filters, q: start.q || '' })), [text, setText] = useState(start.text || start.q || '');
+  const [f, setF] = useState(() => ({ ...none(route() ? [route().type] : undefined), ...start.filters, am: spread(start.filters?.am || {}), q: start.q || '' })), [text, setText] = useState(start.text || start.q || '');
   const [focus, setFocus] = useState({ id: null, photo: false }), [sel, setSel] = useState(null);
   const [spot, setSpot] = useState(null), [win, setWin] = useState(null);   // the place with a card, and the place whose window is open
   const [peek, setPeek] = useState(null), [peekHost, setPeekHost] = useState(null);   // with a home open: { id, x, y } of the marker under the pointer. The open home stays the lit one
@@ -128,12 +128,12 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   const write = v => {   // the front page's reading of plain words. Only what the words newly say changes a filter
     const n = parse(v), o = read.current, p = { am: {} };
     if (n.room !== o.room) p.room = n.room;
-    if (f.type === 'house' && (n.lo !== o.lo || n.hi !== o.hi)) { p.lo = n.lo ?? DEFAULT_FILTERS.lo; p.hi = n.hi ?? DEFAULT_FILTERS.hi; }   // the words are read as house prices
-    for (const k of KEYS) if (!!n.am[k] !== !!o.am[k]) p.am[k] = !!n.am[k];
+    if (f.types.join() === 'house' && (n.lo !== o.lo || n.hi !== o.hi)) { p.lo = n.lo ?? DEFAULT_FILTERS.lo; p.hi = n.hi ?? DEFAULT_FILTERS.hi; }   // the words are read as house prices
+    for (const k of KEYS) if (!!n.am[k] !== !!o.am[k]) Object.assign(p.am, spread({ [k]: !!n.am[k] }));
     const understood = n.area || n.room || n.hi != null || Object.keys(n.am).length;
     p.q = n.area || (understood || v.trim().length < 2 ? '' : v.trim()); read.current = n; setText(v); upd(p);
   };
-  const reset = useCallback(() => { read.current = parse(''); setText(''); setF(o => none(o.type)); }, []);
+  const reset = useCallback(() => { read.current = parse(''); setText(''); setF(o => none(o.types)); }, []);
   const fold = useCallback(() => { setFolded(o => !o); list.current.scrollTo(0, 0); later(() => { const n = now.current; if (n.sel) map.current.center(n.sel); else map.current.fit(n.ids); }, 420); }, []);
   const open = useCallback(id => { stay(); setPeek(null); now.current.sel = id; setSel(id); look(id); map.current.hop(id); }, []);
   const openPlace = useCallback(i => { stay(); setSpot(null); setWin(i); }, []);
@@ -181,7 +181,7 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
       <SearchBox text={text} onText={write} onFind={() => { if (sel) close(); else if (ids.length) map.current.fit(ids); }} />
       <Menu onHome={onHome} />
       <Filters f={f} area={read.current.area} upd={upd} onReset={reset} onFold={fold} />
-      <Results ids={ids} noun={f.type === 'room' ? 'phòng' : 'nhà'} onShow={open} focus={focus.id} saved={saved} area={read.current.area} onHover={hover} onLeave={leave} onOpen={toggle} onSave={save} onReset={reset} onFold={fold} list={list} />
+      <Results ids={ids} noun={!f.types.length || (f.types.includes('room') && f.types.length > 1) ? 'kết quả' : f.types[0] === 'room' ? 'phòng' : 'nhà'} onShow={open} focus={focus.id} saved={saved} area={read.current.area} onHover={hover} onLeave={leave} onOpen={toggle} onSave={save} onReset={reset} onFold={fold} list={list} />
       <Tools onAll={() => map.current.fit(ids)} onZoom={n => (n > 0 ? map.current.map.zoomIn() : map.current.map.zoomOut())} />
       <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
       <Detail d={sel ? byId(sel) : null} onClose={close} onPage={openPage} sheet={sheet} />

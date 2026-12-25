@@ -14,18 +14,32 @@ const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, 
 
 // the price slider of each kind of home, in triệu: how far it goes, and where it starts
 export const RANGE = { house: { min: 10, max: 40, lo: 10, hi: 25 }, room: { min: 1, max: 15, lo: 1, hi: 15 } };
-export const rangeOf = type => RANGE[type] || RANGE.house;
-export const DEFAULT_FILTERS = { type: 'house', room: null, am: {}, lo: RANGE.house.lo, hi: RANGE.house.hi, q: '' };
+/** The range for the kinds ticked (none ticked means all). Two kinds share one wide open range, so neither hides the other. */
+export function rangeOf(types = []) {
+  const of = (types.length ? types : Object.keys(RANGE)).map(t => RANGE[t]).filter(Boolean);
+  if (of.length < 2) return of[0] || RANGE.house;
+  const min = Math.min(...of.map(r => r.min)), max = Math.max(...of.map(r => r.max));
+  return { min, max, lo: min, hi: max };
+}
+export const DEFAULT_FILTERS = { types: ['house'], room: null, am: {}, lo: RANGE.house.lo, hi: RANGE.house.hi, q: '' };
+
+// Amenities are ticked per kind of home ("room:washer"), so a tick only narrows its own kind.
+// The plain words of the text boxes ("thú cưng", "sân vườn") stand for every kind that has them.
+const WORDS = { pet: ['house', 'room'], furn: ['house', 'room'], yard: ['house'], park: ['house'] };
+export const spread = am => Object.fromEntries(Object.entries(am).flatMap(([k, v]) => (WORDS[k] ? WORDS[k].map(t => [t + ':' + k, v]) : [[k, v]])));
+const HAS = {
+  house: { car: d => !!d.car_access && d.car_access !== 'none', moto: d => d.motorbike_parking === true, lift: d => d.elevator === true, furn: furnished,
+    park: parks, pet: d => !!FEATS[d.id]?.pet, yard: d => !!FEATS[d.id]?.yard },
+  room: { bath: r => r.private_bathroom === true, loft: r => r.loft === true, washer: r => r.washer === true, key: r => r.landlord_free === true,
+    pet: r => r.pets === true, furn: furnished }
+};
+const fits = (am, d) => Object.entries(HAS[d.type]).every(([k, has]) => !am[d.type + ':' + k] || has(d));
+
 const found = (q, d) => plain(q).split(/\s+/).every(w => plain(d.name + ' ' + d.addr).includes(w));
 const beds = (f, d) => f.room === null || (f.room === '4+' ? d.n >= 4 : d.n === Number(f.room));
-function roomMatches(f, r) {
-  const { min, max } = RANGE.room, any = f.lo <= min && f.hi >= max;   // a room with no price only shows while no price is asked for
-  return beds(f, r) && (!f.am.pet || r.pets === true) && (!f.am.furn || furnished(r))
-    && (r.price_from == null ? any : (r.price_to || r.price_from) / 1e6 >= f.lo && r.price_from / 1e6 <= f.hi) && found(f.q, r);
+function priced(f, d) {
+  if (d.type === 'house') return cost(d) >= f.lo && cost(d) <= f.hi;
+  const { min, max } = rangeOf(f.types), any = f.lo <= min && f.hi >= max;   // a room with no price only shows while no price is asked for
+  return d.price_from == null ? any : (d.price_to || d.price_from) / 1e6 >= f.lo && d.price_from / 1e6 <= f.hi;
 }
-export const matches = (f, d) => d.type === 'room' ? f.type === 'room' && roomMatches(f, d) : f.type === 'house'
-  && beds(f, d)
-  && (!f.am.park || parks(d)) && (!f.am.furn || furnished(d))
-  && ['pet', 'yard'].every(k => !f.am[k] || !!(FEATS[d.id] || {})[k])
-  && cost(d) >= f.lo && cost(d) <= f.hi
-  && found(f.q, d);
+export const matches = (f, d) => (!f.types.length || f.types.includes(d.type)) && beds(f, d) && fits(spread(f.am), d) && priced(f, d) && found(f.q, d);
