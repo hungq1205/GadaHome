@@ -12,6 +12,7 @@
 .finder .r-nums .r-num{display:inline-flex;align-items:center;gap:4px;width:auto;height:24px;padding:0 4px;border-radius:8px;white-space:nowrap}.finder .r-nums .r-num:first-child{margin-left:-4px}
 .finder .hc.room .r-flags{flex:1;flex-wrap:nowrap;justify-content:flex-end;min-width:0;margin-right:-4px;gap:0}
 .finder .hc.room .r-flags .r-ic{flex:0 1 23px;min-width:16px;width:auto;height:24px}
+.finder .hc.room .r-flags .r-ic.is-no::before{width:19px;margin-left:-9.5px}.finder .hc.room .r-flags .r-ic.is-unknown::before{right:0;top:1px;font-size:9px}
 .finder .hc.room .r-flags .r-ic::after{left:auto;right:0;transform-origin:calc(100% - 11px) 100%}
 .finder .hc .r-ic{z-index:2}
 .finder .hc .r-none{position:absolute;inset:0}
@@ -23,7 +24,10 @@
 .finder .r-flags{display:flex;flex-wrap:wrap;gap:2px}
 .finder .r-ic{position:relative;flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--k);transition:background-color 140ms}
 .finder .r-ic:hover,.finder .r-ic:focus-visible{background:var(--soft)}
-.finder .r-ic.off{color:#BDBDB6}
+.finder .r-ic.is-no{color:#A3A39C}
+.finder .r-ic.is-no::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:1.6px;margin:-.8px 0 0 -13px;border-radius:1px;background:currentColor;box-shadow:0 0 0 1px #fff;rotate:45deg;pointer-events:none}
+.finder .r-ic.is-unknown svg{color:#C9C9C2}
+.finder .r-ic.is-unknown::before{content:"?";position:absolute;right:3px;top:3px;font-size:10px;font-weight:700;line-height:10px;color:#8A8A85;pointer-events:none}
 /* the words for an icon spring out of it, like the sidebar's */
 .finder .r-ic::after{content:attr(data-tip);position:absolute;z-index:3;bottom:calc(100% + 5px);left:0;padding:4px 9px;border-radius:9px;background:var(--k);color:#fff;font-size:11.5px;font-weight:500;line-height:17px;white-space:nowrap;pointer-events:none;transform-origin:16px 100%;transform:translateY(7px) scale(.35,.55);opacity:0;visibility:hidden;transition:transform 140ms var(--heavy),opacity 90ms 40ms,visibility 0s 140ms}
 .finder .r-ic:hover::after,.finder .r-ic:focus::after{transform:none;opacity:1;visibility:visible;transition:transform 300ms var(--spring),opacity 60ms,visibility 0s}

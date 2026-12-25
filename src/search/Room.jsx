@@ -1,5 +1,5 @@
 // A room for rent: its card in the list, its details on the side sheet, and its own page.
-// Numbers and text are written out. Yes/no facts are icons only, grey when the answer is no, and left out when the post did not say.
+// Numbers and text are written out. Yes/no facts are icons only, always all of them: dark for yes, struck through for no, faint with a "?" when the post did not say.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { CSS, play, popIn, rollNumber, squish } from '../lib/motion.js';
@@ -31,8 +31,8 @@ function Fact({ label, className = '', onOpen, children }) {
       onPointerLeave={e => { if (e.pointerType === 'mouse') e.currentTarget.blur(); }}>{children}</button>
   );
 }
-const Flags = ({ list, s, onOpen }) => list.length > 0 && (
-  <span className="r-flags">{list.map(f => <Fact key={f.icon} label={f.label} className={f.yes ? '' : 'off'} onOpen={onOpen}><Ic of={f.icon} s={s} w={1.9} /></Fact>)}</span>
+const Flags = ({ list, s, onOpen }) => (
+  <span className="r-flags">{list.map(f => <Fact key={f.icon} label={f.label} className={'is-' + f.state} onOpen={onOpen}><Ic of={f.icon} s={s} w={1.9} /></Fact>)}</span>
 );
 const Hand = ({ r, s, onOpen }) => r.negotiable ? <Fact label="Thương lượng" className="r-hand" onOpen={onOpen}><Shake s={s} /></Fact> : null;
 /** A number that rolls over when it changes. */
@@ -56,14 +56,14 @@ export const RoomCard = memo(function RoomCard({ r, on, lit, saved, onHover, onL
       <span className="t">
         <span className="r-row"><b className="nm">{r.name}</b><span className="r-cardpr"><Hand r={r} s={17} onOpen={show} /><span className="pr"><b>{r.price}</b>{!r.ask && <small>/ tháng</small>}</span></span></span>
         <small className="ad">{r.addr}</small>
-        {(beds || r.max_people != null || r.area_m2 != null || facts.length > 0) && <span className="r-line">
+        <span className="r-line">
           {(beds || r.max_people != null || r.area_m2 != null) && <span className="r-nums">
             {beds && <Fact label={beds.long} className="r-num" onOpen={show}><I.Bed s={14} />{beds.short}</Fact>}
             {r.max_people != null && <Fact label={`Tối đa ${r.max_people} người`} className="r-num" onOpen={show}><I.People s={14} />{r.max_people}</Fact>}
             {r.area_m2 != null && <Fact label="Diện tích" className="r-num" onOpen={show}><Ic of="area" s={13} />{num(r.area_m2)} m²</Fact>}
           </span>}
           <Flags list={facts} s={15} onOpen={show} />
-        </span>}
+        </span>
       </span>
       <button className={'hrt' + (saved ? ' on' : '')} ref={heart} aria-pressed={!!saved} aria-label={(saved ? 'Bỏ lưu ' : 'Lưu ') + r.name} onClick={() => onSave(r.id)}><I.Heart s={16} w={2} /></button>
     </article>
@@ -77,7 +77,7 @@ const Rows = ({ rows }) => rows.length > 0 && <dl className="r-dl">{rows.map(([k
 const Sec = ({ title, children }) => <section className="r-sec"><h3>{title}</h3>{children}</section>;
 function Info({ r }) {
   const rows = infoRows(r), yn = flags(r);
-  return (rows.length > 0 || yn.length > 0) && <Sec title="Thông tin phòng"><Rows rows={rows} /><Flags list={yn} s={20} /></Sec>;
+  return <Sec title="Thông tin phòng"><Rows rows={rows} /><Flags list={yn} s={20} /></Sec>;
 }
 const RISE = [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }];
 const Post = ({ r }) => (

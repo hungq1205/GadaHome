@@ -68,14 +68,15 @@ export const feeRows = r => said([
   ['Nước', r.water != null ? dong(r.water) + (PER[r.water_per] || '') : null],
   ['Internet', r.internet != null ? dong(r.internet) + '/tháng' : null]
 ]);
-/** Yes/no facts, shown as icons only: [icon, yes?, the words for it]. */
+/** Yes/no facts, shown as icons only. Every one is always there, in this order, so rooms can be compared by place.
+ *  `state` is 'yes', 'no', or 'unknown' when the post did not say. */
+const fact = (icon, v, yes, no, unknown) => ({ icon, state: v == null ? 'unknown' : v ? 'yes' : 'no', label: v == null ? unknown : v ? yes : no });
 export const flags = r => [
-  ['bath', r.private_bathroom, 'WC riêng', 'WC chung'],
-  ['loft', r.loft, 'Gác xép', 'Không gác xép'],
-  ['washer', r.washer, 'Máy giặt', 'Không máy giặt'],
-  ['key', r.landlord_free, 'Không chung chủ', 'Chung chủ'],
-  ['paw', r.pets, 'Thú cưng', 'Không thú cưng']
-].filter(([, v]) => v != null).map(([icon, v, yes, no]) => ({ icon, yes: !!v, label: v ? yes : no }));
-/** On the card furniture is an icon too: there or not, and its words say how much. */
-export const cardFlags = r => [...flags(r), ...(r.furnishing ? [{ icon: 'sofa', yes: r.furnishing !== 'empty', label: { full: 'Đủ nội thất', basic: 'Nội thất cơ bản', empty: 'Không nội thất' }[r.furnishing] }] : [])]
-  .sort((a, b) => b.yes - a.yes);   // the noes go to the far right
+  fact('bath', r.private_bathroom, 'WC riêng', 'WC chung', 'Chưa rõ WC'),
+  fact('loft', r.loft, 'Gác xép', 'Không gác xép', 'Chưa rõ gác xép'),
+  fact('washer', r.washer, 'Máy giặt', 'Không máy giặt', 'Chưa rõ máy giặt'),
+  fact('key', r.landlord_free, 'Không chung chủ', 'Chung chủ', 'Chưa rõ chung chủ'),
+  fact('paw', r.pets, 'Thú cưng', 'Không thú cưng', 'Chưa rõ thú cưng')
+];
+/** On the card furniture is an icon too, last: there or not, and its words say how much. */
+export const cardFlags = r => [...flags(r), fact('sofa', r.furnishing ? r.furnishing !== 'empty' : null, r.furnishing === 'full' ? 'Đủ nội thất' : 'Nội thất cơ bản', 'Không nội thất', 'Chưa rõ nội thất')];
