@@ -12,6 +12,7 @@ export default function Detail({ d, onClose, onPage, sheet }) {
       const again = up.current; up.current = true; el.querySelector('.dt').scrollTop = 0;
       if (!again) play(el, [{ transform: 'translateX(-46px) scale(.97,1.01)', opacity: 0 }, { transform: 'translate(0,-4px) scale(1.004,.998)', opacity: 1, offset: .62 }, { transform: 'none' }], { duration: 460, easing: CSS.out });
       el.querySelectorAll('.r-gal,.r-pad>*').forEach((e, i) => play(e, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 380, delay: (again ? 0 : 110) + i * 40, easing: CSS.out, fill: 'backwards' }));
+      play(el.querySelector('.r-go svg'), [{ transform: 'none' }, { transform: 'translateX(-5px) scale(.82,1.16)', offset: .25 }, { transform: 'translateX(7px) scale(1.3,.78)', offset: .52 }, { transform: 'translateX(-1px) scale(.92,1.08)', offset: .76 }, { transform: 'none' }], { duration: 620, delay: again ? 500 : 900, easing: CSS.out });
       el.querySelectorAll('.r-neg>*').forEach((e, i) => popIn(e, (again ? 140 : 300) + i * 90));   // the handshake, then its word
       return;
     }

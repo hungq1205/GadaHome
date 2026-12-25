@@ -131,10 +131,13 @@ const Post = ({ r }) => (
     <p>{r.text}</p>
   </details>
 );
-const Contact = ({ r, call = 'Gọi ' + r.phone }) => (
+const Call = ({ r, say = 'Gọi ' + r.phone }) => (
+  <a className="r-call" href={/^[\d ]+$/.test(r.phone) ? 'tel:' + r.phone.replace(/\s/g, '') : undefined}><I.Phone s={15} />{say}</a>   /* a sample's masked number dials nothing */
+);
+const Contact = ({ r, call }) => (
   <div className="r-contact">
     <button className="r-msg" onClick={e => squish(e.currentTarget)}>Nhắn Zalo</button>
-    <a className="r-call" href={/^[\d ]+$/.test(r.phone) ? 'tel:' + r.phone.replace(/\s/g, '') : undefined}><I.Phone s={15} />{call}</a>   {/* a sample's masked number dials nothing */}
+    <Call r={r} say={call} />
   </div>
 );
 const Empty = () => <span className="r-none"><I.House s={30} w={1.5} />Chưa có ảnh</span>;
@@ -161,10 +164,12 @@ export function RoomSheet({ r, onClose, onPage }) {
         <Where r={r} /><Price r={r} /><Info r={r} />
         {feeRows(r).length > 0 && <Sec title="Chi phí"><Rows rows={feeRows(r)} /></Sec>}
         <Post r={r} />
-        <button className="r-full" onClick={e => { squish(e.currentTarget); onPage(r.id); }}>Xem trang {noun} đầy đủ <I.Chev s={12} w={2.4} /></button>
       </div>
     </div>
-    <div className="r-bar"><Contact r={r} /></div>
+    <div className="r-bar"><div className="r-contact">
+      <Call r={r} />
+      <button className="r-go" aria-label={'Xem trang ' + noun} onClick={() => onPage(r.id)}><span><span>Xem chi tiết</span></span><i><I.Arrow s={17} w={2.2} /></i></button>
+    </div></div>
     <div className="dnav">
       <button className="rnd" aria-label={'Mở trang ' + noun} title={'Mở trang ' + noun} onClick={() => onPage(r.id)}><Ic of="expand" s={15} w={2.2} /></button>
       <button className="rnd dark" aria-label="Đóng" onClick={onClose}><I.X s={14} w={2.3} /></button>

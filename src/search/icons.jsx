@@ -14,3 +14,4 @@ export const Star = p => <S {...p}><path fill="currentColor" stroke="none" d="M1
 export const House = p => <S {...p}><path d="M3 11l9-7 9 7v9H3zM10 20v-6h4v6" /></S>;
 export const Apt = p => <S {...p}><path d="M5 21V4h9v17M14 10h5v11M3 21h18M8 8h3M8 12h3M8 16h3" /></S>;
 export const Room = p => <S {...p}><path d="M6 21V4h12v17M4 21h16M14.5 12v1.5" /></S>;
+export const Arrow = p => <S {...p}><path d="M5 12h14M13 6l6 6-6 6" /></S>;
