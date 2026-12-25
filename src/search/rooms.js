@@ -77,4 +77,5 @@ export const flags = r => [
   ['paw', r.pets, 'Thú cưng', 'Không thú cưng']
 ].filter(([, v]) => v != null).map(([icon, v, yes, no]) => ({ icon, yes: !!v, label: v ? yes : no }));
 /** On the card furniture is an icon too: there or not, and its words say how much. */
-export const cardFlags = r => [...flags(r), ...(r.furnishing ? [{ icon: 'sofa', yes: r.furnishing !== 'empty', label: { full: 'Đủ nội thất', basic: 'Nội thất cơ bản', empty: 'Không nội thất' }[r.furnishing] }] : [])];
+export const cardFlags = r => [...flags(r), ...(r.furnishing ? [{ icon: 'sofa', yes: r.furnishing !== 'empty', label: { full: 'Đủ nội thất', basic: 'Nội thất cơ bản', empty: 'Không nội thất' }[r.furnishing] }] : [])]
+  .sort((a, b) => b.yes - a.yes);   // the noes go to the far right

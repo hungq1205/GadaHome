@@ -43,7 +43,7 @@ function Roll({ n }) {
 }
 
 export const RoomCard = memo(function RoomCard({ r, on, lit, saved, onHover, onLeave, onOpen, onShow, onSave }) {
-  const heart = useRef(null), was = useRef(saved), beds = bedsOf(r), show = () => onShow(r.id);
+  const heart = useRef(null), was = useRef(saved), beds = bedsOf(r), facts = cardFlags(r), show = () => onShow(r.id);
   useLayoutEffect(() => {
     if (was.current === saved) return; was.current = saved; const s = heart.current.firstElementChild;
     if (saved) play(s, [{ transform: 'scale(.6)' }, { transform: 'scale(1.3,.78)', offset: .4 }, { transform: 'scale(.9,1.14)', offset: .72 }, { transform: 'none' }], { duration: 420, easing: CSS.out }); else squish(s);
@@ -56,12 +56,14 @@ export const RoomCard = memo(function RoomCard({ r, on, lit, saved, onHover, onL
       <span className="t">
         <span className="r-row"><b className="nm">{r.name}</b><span className="r-cardpr"><Hand r={r} s={17} onOpen={show} /><span className="pr"><b>{r.price}</b>{!r.ask && <small>/ tháng</small>}</span></span></span>
         <small className="ad">{r.addr}</small>
-        {(beds || r.max_people != null || r.area_m2 != null) && <span className="r-nums">
-          {beds && <Fact label={beds.long} className="r-num" onOpen={show}><I.Bed s={14} />{beds.short}</Fact>}
-          {r.max_people != null && <Fact label={`Tối đa ${r.max_people} người`} className="r-num" onOpen={show}><I.People s={14} />{r.max_people}</Fact>}
-          {r.area_m2 != null && <Fact label="Diện tích" className="r-num" onOpen={show}><Ic of="area" s={13} />{num(r.area_m2)} m²</Fact>}
+        {(beds || r.max_people != null || r.area_m2 != null || facts.length > 0) && <span className="r-line">
+          {(beds || r.max_people != null || r.area_m2 != null) && <span className="r-nums">
+            {beds && <Fact label={beds.long} className="r-num" onOpen={show}><I.Bed s={14} />{beds.short}</Fact>}
+            {r.max_people != null && <Fact label={`Tối đa ${r.max_people} người`} className="r-num" onOpen={show}><I.People s={14} />{r.max_people}</Fact>}
+            {r.area_m2 != null && <Fact label="Diện tích" className="r-num" onOpen={show}><Ic of="area" s={13} />{num(r.area_m2)} m²</Fact>}
+          </span>}
+          <Flags list={facts} s={15} onOpen={show} />
         </span>}
-        <Flags list={cardFlags(r)} s={15} onOpen={show} />
       </span>
       <button className={'hrt' + (saved ? ' on' : '')} ref={heart} aria-pressed={!!saved} aria-label={(saved ? 'Bỏ lưu ' : 'Lưu ') + r.name} onClick={() => onSave(r.id)}><I.Heart s={16} w={2} /></button>
     </article>
