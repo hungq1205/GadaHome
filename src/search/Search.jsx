@@ -64,7 +64,7 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   const look = useCallback((id, photo = false) => setFocus(o => (o.id === id && (o.photo || !photo) ? o : { id, photo })), []);
   useLayoutEffect(() => {
     const m = map.current = createMap(mapEl.current, {
-      ids, room, at: handoff, onReady: () => onMapReady?.(), onEmpty: () => { if (now.current.sel) return; stay(); kept.current = null; look(null); },
+      ids, room, at: handoff, onReady: () => onMapReady?.(), onEmpty: bare => { if (now.current.sel) { if (bare) { kept.current = null; close('map'); } return; } stay(); kept.current = null; look(null); },
       onHover: id => { if (!now.current.sel) turn(now.current.spot !== null, () => { setSpot(null); look(id, true); }); }, onStay: stay, onLeave: leave,
       onSpot: i => { const n = now.current; turn(n.spot !== null || (n.focus.photo && !n.sel), () => { setSpot(i); if (!n.sel) rest(); }); }, onSpotOpen: openPlace,
       onPin: id => { if (now.current.sel || phone()) { open(id); return; } stay(); kept.current = id; look(id, true); m.hop(id); }
@@ -134,9 +134,10 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   const open = useCallback(id => { now.current.sel = id; setSel(id); look(id); map.current.hop(id); }, []);
   const openPlace = useCallback(i => { stay(); setSpot(null); setWin(i); }, []);
   const toggle = useCallback(id => { if (now.current.sel === id) close(); else open(id); }, []);
-  const close = useCallback(() => {
-    const id = now.current.sel; if (!id) return; now.current.sel = null; setSel(null); rest(); map.current.fit(now.current.ids);
-    root.current.querySelector(`.hc[data-id="${id}"] .hit`)?.focus({ preventScroll: true });
+  // a click on the bare map closes the sheet and leaves the map where it is; every other way shows all the homes again
+  const close = useCallback(from => {
+    const id = now.current.sel; if (!id) return; now.current.sel = null; setSel(null); rest(); if (from === 'map') return;
+    map.current.fit(now.current.ids); root.current.querySelector(`.hc[data-id="${id}"] .hit`)?.focus({ preventScroll: true });
   }, []);
   useLayoutEffect(() => { if (sel) map.current.center(sel); }, [sel]);
   useLayoutEffect(() => { if (focus.photo && focus.id && !focus.back) { $(`.hc[data-id="${focus.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); } }, [focus]);

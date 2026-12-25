@@ -50,22 +50,22 @@ const Flags = ({ list, s, onOpen }) => (
   <span className="r-flags">{list.map(f => <Fact key={f.icon} label={f.label} className={'is-' + f.state} onOpen={onOpen}><Ic of={f.draw || f.icon} s={s} w={1.9} /></Fact>)}</span>
 );
 const Hand = ({ r, s, onOpen }) => r.negotiable ? <Fact label="Thương lượng" className="r-hand" onOpen={onOpen}><Shake s={s} /></Fact> : null;
-// the icons start bunched as on the card, then each goes to its own column and its words drop out under it
+// the icons start bunched in the middle, then each goes to its own column and its words drop out under it
 function unfold(row) {
-  const left = row.getBoundingClientRect().left;
+  const box = row.getBoundingClientRect(), mid = box.left + box.width / 2, n = row.children.length;
   [...row.children].forEach((item, i) => {
-    const [icon, words] = item.children, x = left + i * 30 - icon.getBoundingClientRect().left, go = 450 + i * 60;
-    play(icon, [{ transform: `translate(${x}px,0)` }, { transform: `translate(${x * 1.06}px,-3px) scale(1.12,.88)`, offset: .2, easing: CSS.whip },
-      { transform: `translate(${-x * .05}px,0) scale(.92,1.1)`, offset: .7 }, { transform: 'scale(1.08,.93)', offset: .86 }, { transform: 'none' }], { duration: 620, delay: go, fill: 'backwards' });
-    play(words, [{ transform: 'translateY(-10px) scale(1.2,.3)', opacity: 0 }, { transform: 'translateY(2px) scale(.96,1.06)', opacity: 1, offset: .65 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: go + 470, easing: CSS.out, fill: 'backwards' });
+    const [icon, words] = item.children, at = icon.getBoundingClientRect(), x = mid + (i - (n - 1) / 2) * 30 - at.left - at.width / 2, go = i * 30;
+    play(icon, [{ transform: `translate(${x}px,0)` }, { transform: `translate(${x * 1.06}px,-3px) scale(1.12,.88)`, offset: .14, easing: CSS.whip },
+      { transform: `translate(${-x * .05}px,0) scale(.92,1.1)`, offset: .7 }, { transform: 'scale(1.08,.93)', offset: .86 }, { transform: 'none' }], { duration: 520, delay: go, fill: 'backwards' });
+    play(words, [{ transform: 'translateY(-10px) scale(1.2,.3)', opacity: 0 }, { transform: 'translateY(2px) scale(.96,1.06)', opacity: 1, offset: .65 }, { transform: 'none', opacity: 1 }], { duration: 340, delay: go + 260, easing: CSS.out, fill: 'backwards' });
   });
 }
-/** The yes/no facts in the details, each with its words. They open out the first time they are in view. */
+/** The yes/no facts in the details, each with its words. They open out as soon as they are in view. */
 function Told({ list }) {
   const el = useRef(null);
   useLayoutEffect(() => {
     const row = el.current; row.style.opacity = 0;
-    const io = new IntersectionObserver(es => { if (!es.some(e => e.intersectionRatio >= .5)) return; io.disconnect(); row.style.opacity = ''; unfold(row); }, { threshold: .5 });
+    const io = new IntersectionObserver(es => { if (!es.some(e => e.intersectionRatio >= .4)) return; io.disconnect(); row.style.opacity = ''; unfold(row); }, { threshold: .4 });
     io.observe(row); return () => io.disconnect();
   }, []);
   return (
@@ -73,6 +73,13 @@ function Told({ list }) {
       <li key={f.icon} className={'is-' + f.state}><span className={'r-ic is-' + f.state}><Ic of={f.draw || f.icon} s={20} w={1.9} /></span><span className="r-say">{f.label}</span></li>
     ))}</ul>
   );
+}
+/** By the price in the details: the handshake pops in first, then its words spring out of it. */
+export function greet(root, delay) {
+  const sign = root.querySelectorAll('.r-neg>svg'), words = root.querySelectorAll('.r-bub');
+  sign.forEach(e => popIn(e, delay));
+  words.forEach(e => play(e, [{ transform: 'translateY(12px) scale(.1,.15)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.12,.88)', opacity: 1, offset: .55 }, { transform: 'translateY(1px) scale(.95,1.06)', offset: .78 }, { transform: 'none', opacity: 1 }],
+    { duration: 440, delay: delay + 380, easing: CSS.out, fill: 'backwards' }));
 }
 /** A number that rolls over when it changes. */
 function Roll({ n }) {
@@ -207,7 +214,7 @@ export function RoomPage({ room, from, onBack, onHome }) {
       if (sheet) play(d, [{ clipPath: cut(sheet, d) }, { clipPath: cut(sheet, d, 8), offset: .2, easing: CSS.whip }, { clipPath: WHOLE }], { duration: 560, easing: CSS.out });
       else play(d, [{ transform: 'translateY(30px) scale(.97,1.02)', opacity: 0 }, { transform: 'translateY(-3px)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 480, easing: CSS.out });
       d.querySelectorAll('.r-mos,.r-left>:not(.r-narrow),.r-box').forEach((e, i) => play(e, RISE, { duration: 420, delay: (sheet ? 250 : 110) + i * 45, easing: CSS.out, fill: 'backwards' }));
-      d.querySelectorAll('.r-neg>*').forEach((e, i) => popIn(e, (sheet ? 420 : 280) + i * 45));
+      greet(d, sheet ? 420 : 280);
       return;
     }
     if (!up.current) return; up.current = false;

@@ -57,7 +57,7 @@ export function createMap(el, { ids, room, at, onReady, onPin, onHover, onStay, 
   const over = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk,.pl'); if (!m || m.contains(e.relatedTarget)) return; if (m.matches('.pl')) { onSpot(+m.dataset.i); return; } if (e.target.closest('.pp')) onHover(m.dataset.id); else if (e.target.closest('.tagp')) onStay(); };
   const out = e => { const m = e.pointerType !== 'touch' && e.target.closest('.mk,.pl'); if (m && !m.contains(e.relatedTarget)) onLeave(); };
   el.addEventListener('click', click); el.addEventListener('pointerover', over); el.addEventListener('pointerout', out);
-  map.on('click', () => onEmpty());
+  map.on('click', e => onEmpty(!e.originalEvent.target.closest('.leaflet-marker-icon')));   // true: the bare map, no marker
 
   const drop = (id, delay = 0) => play(pp(id), [
     { transform: 'translateY(-46px) scale(.92,1.12)', opacity: 0, easing: CSS.heavy }, { transform: 'translateY(-12px) scale(.92,1.12)', opacity: 1, offset: .26, easing: 'linear' },
