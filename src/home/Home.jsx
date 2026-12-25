@@ -28,7 +28,7 @@ let lastFirst = null;   // the picture the previous search began with, so two in
  * The wind plays along: it draws everything in `delay` ms after the text box starts to shrink, and blows the page empty when the marker lands.
  * While someone writes, everything behind the text box moves in slow motion and the homes wait behind it (tuck.js).
  */
-export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, mapReady, back = false, tryout = 0, pace = 1, delay = 300, amount, reach, pull, corner, fill, leaves, strong, storm }) {
+export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, mapReady, back = false, tryout = 0, pace = 1, delay = 300, amount, reach, pull, corner, fill, leaves, strong, storm, entrance = 2, replay }) {
   const el = useRef(null), head = useRef(null), fx = useRef(null), tm = useRef([]);
   const refs = { root: useRef(null), box: useRef(null), send: useRef(null), strip: useRef(null) };
   const [text, setTextRaw] = useState(''), [man, setMan] = useState(NONE), [focused, setFocused] = useState(false), [busy, setBusy] = useState(false);
@@ -117,7 +117,7 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
 
   return (
     <div className="home" ref={el}>
-      <Ambient amount={amount} reach={reach} pull={pull} corner={corner} fill={fill} leaves={leaves} strong={strong} storm={storm} slow={focused} ref={bg} />
+      <Ambient amount={amount} reach={reach} pull={pull} corner={corner} fill={fill} leaves={leaves} strong={strong} storm={storm} entrance={entrance} replay={replay} slow={focused} ref={bg} />
       <Sidebar savedCount={savedCount} onMap={onMap} still={back} />
       <main>
         <div className="mid">

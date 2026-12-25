@@ -1,5 +1,6 @@
 // Windy day. Plants grow in from every side and stop short of the content. They stand in four depths, and every depth mixes
 // pale, strong and dark ones. Loose leaves fly between the depths.
+import { drift } from './entrance.js';
 import { HANG, RISE, SIDE, LEAF, SHAPES, plant, blade } from './plants.js';
 import { sin, cos, PI, TAU, max, min, abs, exp, floor, ceil, hypot, sqrt, atan2, clamp, lerp, smooth, hash, n1, turn, mix, middle, sheet, sign } from './kit.js';
 
@@ -288,13 +289,13 @@ export function garden() {
     if (s.blind) return;
     // stepped back: each leaf is pushed outward its own way and deeper among the plants, at its own size
     const b = s.back, deep = l => s.mode && hash(l.i, 17) < .7 ? 1 : l.d - .3 * b, fly = (from, to) => { for (let i = 0; i < n; i++) { const l = L[i], d = deep(l); if (l.back || d < from || d >= to) continue;
-      const z = l.z * (.62 + l.d * .85) * (.3 + .7 * s.grow); if (abs(b) < .002) { blade(c, l, z); continue; }
+      const z = l.z * (.62 + l.d * .85) * (s.way ? 1 : .3 + .7 * s.grow), aside = s.way ? drift(s.way, l.i, s.age, w) : 0; if (aside < -2) { const x = l.x; l.x += aside; blade(c, l, z); l.x = x; continue; } if (abs(b) < .002) { blade(c, l, z); continue; }
       const dx = l.x - s.from.x, dy = l.y - s.from.y, r = hypot(dx, dy) + 1, m = b * (b < 0 ? .3 : 1) * (26 + 44 * hash(l.i, 41)) * (.55 + .8 * exp(-r / 420)), x = l.x, y = l.y, a = l.a; l.x += dx / r * m; l.y += dy / r * m; l.a += b * (hash(l.i, 42) - .5) * .9; blade(c, l, z * (1 - (s.mode ? .16 : 0) * b)); l.x = x; l.y = y; l.a = a; } };
     // while someone writes, the garden seems further away: air lies between it and the eye, a little more in front of each depth behind.
     // It takes away contrast and colour (darks get lighter, whites get duller) but nothing changes size.
     const air_ = k => { if (s.haze < .01) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = k * s.haze; c.fillStyle = HAZE; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); };
     // the plants live in the garden's own units
-    const own = { ...s, px: s.px / K, py: s.py / K, from: { x: s.from.x / K, y: s.from.y / K }, wave: (x, y) => s.wave(x * K, y * K) }, wind = (x, y) => blow(x * K, y * K);
+    const own = { ...s, w: P.w, h: P.h, px: s.px / K, py: s.py / K, from: { x: s.from.x / K, y: s.from.y / K }, wave: (x, y) => s.wave(x * K, y * K) }, wind = (x, y) => blow(x * K, y * K);
     layer(c, P, own, 0, wind); fly(-9, .25); air_(.14); layer(c, P, own, 1, wind); fly(.25, .5); air_(.14); layer(c, P, own, 2, wind); fly(.5, .76); air_(.14); layer(c, P, own, 3, wind); fly(.76, 2); air_(.44);
   } };
 }
