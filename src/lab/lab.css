@@ -10,3 +10,4 @@ body .lab-bar{position:fixed;left:50%;top:12px;translate:-50% 0;z-index:90;displ
 .lab-pick button[aria-pressed=true]{background:#1B1B1A;color:#fff}
 /* out of the way while a search plays, and off the search page's header */
 .lab-bar,.lab-show{transition:opacity 160ms}body:has(.home.leaving) :is(.lab-bar,.lab-show){opacity:0;pointer-events:none}body:not(:has(.home)) .lab-bar{top:auto;bottom:14px}
+body .lab-bar.ways{top:auto;bottom:14px;gap:2px;padding:6px;border-radius:20px}.ways button[aria-pressed=true]{background:#1B1B1A;color:#fff}
