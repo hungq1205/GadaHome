@@ -1,0 +1,27 @@
+# Dá»¯ liá»‡u báº£n Ä‘á»“ dung lÆ°á»£ng lá»›n (tá»± táº¡o báº±ng script)
+data/osm/*.osm.pbf
+data/tiles/*.mbtiles
+data/tiles/*.pmtiles
+data/sources/
+data/assets/
+data/tools/
+data/geocoder/
+data/routing/
+data/osrm/car/*
+data/osrm/foot/*
+data/photon/*
+!data/**/.gitkeep
+
+# Python local venv & bundled web vendor
+.venv/
+__pycache__/
+*.pyc
+web/vendor/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# File c?u hình máy cá nhân (dùng .env.example làm m?u)
+.env

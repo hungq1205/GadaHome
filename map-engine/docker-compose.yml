@@ -1,0 +1,132 @@
+name: local-map-stack
+
+services:
+  # ============================================================
+  # 1. TileServer GL — Phục vụ Vector Tiles (.mbtiles) & Style
+  # ============================================================
+  tileserver:
+    image: maptiler/tileserver-gl:latest
+    container_name: local-map-tileserver
+    restart: unless-stopped
+    ports:
+      - "${TILESERVER_PORT:-8081}:8080"
+    volumes:
+      - ./data/tiles:/data:ro
+    command:
+      - "--file"
+      - "/data/${MAP_NAME:-hanoi}.mbtiles"
+      - "--public_url"
+      - "http://localhost:${GATEWAY_PORT:-8080}/tiles/"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:8080/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - map-net
+
+  # ============================================================
+  # 2. Photon — Tìm kiếm địa chỉ (Autocomplete & Reverse Geocoding)
+  # ============================================================
+  photon:
+    image: rtuszik/photon-docker:latest
+    container_name: local-map-photon
+    restart: unless-stopped
+    ports:
+      - "${PHOTON_PORT:-2322}:2322"
+    environment:
+      - REGION=${PHOTON_REGION:-vietnam}
+      - UPDATE_STRATEGY=${PHOTON_UPDATE_STRATEGY:-PARALLEL}
+      - UPDATE_INTERVAL=${PHOTON_UPDATE_INTERVAL:-720h}
+      - JAVA_PARAMS=${PHOTON_JAVA_PARAMS:--Xms512m -Xmx2g}
+    volumes:
+      - ./data/photon:/photon/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- 'http://127.0.0.1:2322/api?q=Hanoi&limit=1' >/dev/null 2>&1 || curl -sf 'http://127.0.0.1:2322/api?q=Hanoi&limit=1' >/dev/null 2>&1"
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 15
+      start_period: 120s
+    networks:
+      - map-net
+
+  # ============================================================
+  # 3. OSRM Car — Tìm đường Ô tô / Xe máy (thuật toán MLD)
+  # ============================================================
+  osrm-car:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    container_name: local-map-osrm-car
+    restart: unless-stopped
+    ports:
+      - "${OSRM_CAR_PORT:-5000}:5000"
+    volumes:
+      - ./data/osrm/car:/data:ro
+    command:
+      - "osrm-routed"
+      - "--algorithm"
+      - "mld"
+      - "--max-table-size"
+      - "1000"
+      - "/data/${MAP_NAME:-hanoi}.osrm"
+    networks:
+      - map-net
+
+  # ============================================================
+  # 4. OSRM Foot — Tìm đường Đi bộ (thuật toán MLD)
+  # ============================================================
+  osrm-foot:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    container_name: local-map-osrm-foot
+    restart: unless-stopped
+    ports:
+      - "${OSRM_FOOT_PORT:-5001}:5000"
+    volumes:
+      - ./data/osrm/foot:/data:ro
+    command:
+      - "osrm-routed"
+      - "--algorithm"
+      - "mld"
+      - "--max-table-size"
+      - "1000"
+      - "/data/${MAP_NAME:-hanoi}.osrm"
+    networks:
+      - map-net
+
+  # ============================================================
+  # 5. Nginx Gateway + Web UI (MapLibre GL JS đóng gói offline)
+  # ============================================================
+  gateway:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: local-map-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/index.html:/usr/share/nginx/html/index.html:ro
+      - ./web/styles.css:/usr/share/nginx/html/styles.css:ro
+      - ./web/app.js:/usr/share/nginx/html/app.js:ro
+    depends_on:
+      - tileserver
+      - photon
+      - osrm-car
+      - osrm-foot
+    networks:
+      - map-net
+
+networks:
+  map-net:
+    driver: bridge
