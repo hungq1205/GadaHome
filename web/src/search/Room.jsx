@@ -6,7 +6,7 @@ import L from 'leaflet';
 import { CSS, play, popIn, rollNumber, squish } from '../lib/motion.js';
 import { S } from '../home/icons.jsx';
 import { img } from './data.js';
-import { useListing } from './api.js';
+import { REAL, report, useListing } from './api.js';
 import { MATCH, bedsOf, cardFlags, feeRows, flags, infoRows, num } from './rooms.js';
 import { areaLabel, houseCardFlags, houseFlags, houseRows } from './houses.js';
 import * as I from './icons.jsx';
@@ -140,6 +140,21 @@ const Post = ({ r }) => (
     <p>{r.state === 'loading' ? 'Đang tải…' : r.state === 'failed' ? 'Chưa tải được bài đăng.' : r.text}</p>
   </details>
 );
+const WRONG = [['rented', 'Đã cho thuê'], ['wrong', 'Sai thông tin'], ['scam', 'Nghi lừa đảo'], ['remove', 'Tin của tôi, xin gỡ']];
+/** Says thank you at once; if it did not reach the server, the buttons come back. Not on the sample site, which has no server. */
+function Report({ id }) {
+  const [state, setState] = useState(null);
+  if (!REAL) return null;
+  const send = reason => { setState('sent'); report(id, reason).catch(() => setState('failed')); };
+  return (
+    <div className="r-report" aria-live="polite">
+      {state === 'sent' ? <p>Đã gửi. Gada sẽ kiểm tra tin này.</p> : <>
+        <p>{state === 'failed' ? 'Chưa gửi được. Bạn thử lại nhé.' : 'Tin này có gì không đúng?'}</p>
+        <div>{WRONG.map(([reason, words]) => <button key={reason} type="button" onClick={e => { squish(e.currentTarget); send(reason); }}>{words}</button>)}</div>
+      </>}
+    </div>
+  );
+}
 const dial = phone => (/^[\d .+-]+$/.test(phone) ? 'tel:' + phone.replace(/[^\d+]/g, '') : undefined);   // a sample's masked number dials nothing
 const Call = ({ r, say }) => {
   if (r.state === 'loading') return <span className="r-call" aria-live="polite">Đang tải liên hệ…</span>;
@@ -177,6 +192,7 @@ export function RoomSheet({ r: card, onClose, onPage }) {
         <Where r={r} /><Price r={r} /><Info r={r} />
         {feeRows(r).length > 0 && <Sec title="Chi phí"><Rows rows={feeRows(r)} /></Sec>}
         <Post r={r} />
+        <Report key={r.id} id={r.id} />
       </div>
     </div>
     <div className="r-bar"><div className="r-contact">
@@ -248,6 +264,7 @@ export function RoomPage({ room, from, onBack, onHome }) {
               <Info r={r} />
               <Sec title="Vị trí"><MiniMap r={r} /></Sec>
               <Sec title="Bài đăng"><Post r={r} /></Sec>
+              <Report key={r.id} id={r.id} />
             </div>
             <aside>
               <div className={'r-box' + (fees.length ? '' : ' bare')}>

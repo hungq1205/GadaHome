@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { connect } from '../src/shared/db.ts';
 import { importPosts } from '../src/importer/index.ts';
-import { migrate } from '../src/shared/migrate.ts';
+import { fresh } from './fresh.ts';
 import { createServer } from '../src/listings-search/index.ts';
 import { listingId } from '../src/listing-store/index.ts';
 
@@ -17,17 +17,14 @@ describe();
 function describe() {
   if (!url) return void test('database tests', { skip: 'TEST_DATABASE_URL is not set' }, () => {});
   const db = connect(url), app = createServer(db);
-  before(async () => {
-    await db.query('DROP TABLE IF EXISTS media, listing_sources, listings, extractions, raw_posts, migrations CASCADE');
-    await migrate(db);
-  });
+  before(() => fresh(db));
   after(async () => { await app.close(); await db.end(); });
 
   const posts = [post(1, 'Cho thuê phòng 0900000000', '2026-12-01T00:00:00Z'), post(2, 'cho thuê  phòng 0900000000', '2026-12-05T00:00:00Z')];
   const collected = [{ source: 'test', source_row: 1, photos: [{ image: photo + '10000000' }, { image: photo + 'f0000000' }] }];
 
   test('a repeated post joins the first listing, and a second run adds nothing', async () => {
-    assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, published: 1, review: 0 });
+    assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, published: 1, review: 0, blocked: 0 });
     assert.equal((await importPosts(db, posts, collected, map)).skipped, 2);
     const { rows } = await db.query('SELECT count(*)::int AS n, max(posted_at) AS at FROM listings');
     assert.equal(rows[0].n, 1);

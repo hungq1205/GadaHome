@@ -10,7 +10,7 @@
     "migrate": "node src/shared/migrate.ts",
     "import": "node src/importer/index.ts",
     "start": "node src/main.ts",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test --test-concurrency=1 test/*.test.ts"
   },
   "dependencies": {
     "fastify": "^5.12.10",

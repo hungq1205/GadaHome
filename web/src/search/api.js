@@ -30,6 +30,12 @@ export function toItem(c) {
 /** The kinds the site can show. */
 export const loadCards = async () => (await get('/cards')).cards.filter(c => c.kind === 'house' || c.kind === 'room').map(toItem);
 
+/** Tells the owner something is wrong with a listing. Nothing changes until the owner has looked. */
+export const report = async (id, reason) => {
+  const res = await fetch(API + '/listings/' + id + '/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason }) });
+  if (!res.ok) throw new Error(res.status);
+};
+
 const opened = new Map();
 /** The listing with its contact and original post. `state` is 'loading', 'ready' or 'failed' (then `retry` asks again). */
 export function useListing(r) {

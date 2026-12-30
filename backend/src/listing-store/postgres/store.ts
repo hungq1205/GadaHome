@@ -40,8 +40,43 @@ export async function addListing(db: pg.ClientBase, id: string, unit: Unit, spot
     `INSERT INTO listings (${names.join(', ')}, geom)
      VALUES (${marks.join(', ')}, ST_SetSRID(ST_MakePoint($${n + 1}::float8, $${n + 2}::float8), 4326))`,
     [...values, spot.lon, spot.lat]);
+  const byHand = (await db.query('SELECT change FROM overrides WHERE listing_id = $1', [id])).rows[0]?.change;
+  if (byHand) await apply(db, id, byHand);
 }
 
-/** The same words posted again: the listing is still on offer, so it takes the newer date. */
+/** The same words posted again: the listing is still on offer, so it takes the newer date, and comes back if it had expired. */
 export const seenAgain = (db: pg.ClientBase, listingId: string, postedAt: string | null) =>
-  db.query('UPDATE listings SET posted_at = greatest(posted_at, $2::timestamptz), updated_at = now() WHERE id = $1', [listingId, postedAt]);
+  db.query(`UPDATE listings SET posted_at = greatest(posted_at, $2::timestamptz), updated_at = now(),
+              status = CASE WHEN status = 'expired' THEN 'published' ELSE status END
+            WHERE id = $1`, [listingId, postedAt]);
+
+/** Takes shown listings off the map when their newest post is older than this. Gives how many. */
+export const expireOlderThan = async (db: pg.Pool | pg.ClientBase, days: number) =>
+  (await db.query(
+    `UPDATE listings SET status = 'expired', updated_at = now()
+     WHERE status = 'published' AND coalesce(posted_at, created_at) < now() - make_interval(days => $1)`, [days])).rowCount ?? 0;
+
+/** What a person may set by hand. Kept apart from what was read, so a rebuild does not undo it. */
+export interface Change {
+  status?: 'published' | 'review' | 'hidden';
+  address?: string | null; district?: string | null; price_from?: number | null; price_to?: number | null; area_m2?: number | null;
+  lat?: number; lon?: number; place_match?: string;
+}
+const BY_HAND = ['status', 'address', 'district', 'price_from', 'price_to', 'area_m2', 'place_match'] as const;
+
+async function apply(db: pg.Pool | pg.ClientBase, id: string, change: Change) {
+  const sets = ['updated_at = now()'], values: unknown[] = [id];
+  for (const key of BY_HAND) if (change[key] !== undefined) sets.push(`${key} = $${values.push(change[key])}`);
+  if (change.lat !== undefined && change.lon !== undefined)
+    sets.push(`geom = ST_SetSRID(ST_MakePoint($${values.push(change.lon)}::float8, $${values.push(change.lat)}::float8), 4326)`);
+  return (await db.query(`UPDATE listings SET ${sets.join(', ')} WHERE id = $1`, values)).rowCount === 1;
+}
+
+/** False when there is no such listing. */
+export async function changeListing(db: pg.Pool | pg.ClientBase, id: string, change: Change) {
+  if (!(await apply(db, id, change))) return false;
+  await db.query(
+    `INSERT INTO overrides (listing_id, change) VALUES ($1, $2)
+     ON CONFLICT (listing_id) DO UPDATE SET change = overrides.change || excluded.change, updated_at = now()`, [id, JSON.stringify(change)]);
+  return true;
+}

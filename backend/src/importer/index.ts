@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { connect } from '../shared/db.ts';
 import { importPosts } from './labelled-file/import.ts';
-export { expiresAt, importPosts, textHash, type Collected, type Extraction } from './labelled-file/import.ts';
+export { importPosts, type Collected, type Extraction } from './labelled-file/import.ts';
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const here = (p: string) => new URL(p, import.meta.url);

@@ -9,7 +9,8 @@ Status on 2026-12-30: **stage 1 is being built one module at a time, and nothing
     npm run migrate
     npm run import                  # reads the labelled posts in ../extractor and ../crawler, safe to repeat
                                     # those posts are not in Git: they hold names and phone numbers
-    npm start                       # http://127.0.0.1:8400
+    npm start                       # http://127.0.0.1:8400, and runs the daily expiry
+    ADMIN_TOKEN=... npm start       # also serves the review page at /review (16 characters or more, keep it secret)
     TEST_DATABASE_URL=... npm test  # use an empty database: the tests drop its tables
 
 Install on a local disk, not inside the shared project folder. With Docker, this should give a suitable database (not tried yet):
@@ -18,17 +19,7 @@ Install on a local disk, not inside the shared project folder. With Docker, this
 
 ## Parts
 
-| File | Job | Stand-in? |
-| --- | --- | --- |
-| migrations/001_init.sql | Tables. Columns are filled from the extractor's field names | |
-| src/listing-store/postgres/ | The only code that writes listings | |
-| src/importer/labelled-file/ | Loads labelled posts, joins exact reposts | Yes, until the scanner sends posts |
-| src/locator/map-names/ | Address words to a map point | Yes, until a real geocoder |
-| src/publish-rule/pin-and-contact/ | Shown or held for review | Yes, the full rule is stage 2 |
-| src/listings-search/send-all/server.ts | GET /health, /search, /cards, /listings/:id. Contact only in the last | |
-Each module is a folder with one folder for each version inside; other modules import only its index.ts. The design files are in ../design, and a test checks that the two match. `src/shared/` holds the database connection and migrations.
-
-| src/listings-search/send-all/limit.ts | Request limit per visitor: details 40 a minute and 300 a day | Yes, counts are lost on restart |
+One folder for each module in `src/`, with one folder for each version inside. Other modules import only its `index.ts`. What each one does is in [../design/DESIGN.md](../design/DESIGN.md), and a test checks that code and design files match. `src/shared/` holds the database connection, the migrations and the request limit. `src/main.ts` puts the modules together.
 
 ## Result on the collected data
 

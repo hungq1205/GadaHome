@@ -2,8 +2,8 @@
 
 ## Approach
 
-Read the label file and the collected posts, oldest first, one database transaction for each post.
+Read the label file and the collected posts, match them by source and row, and hand them to the Pipeline oldest first.
 
 ## Limits and makeshift parts
 
-All of it is makeshift. The data files are not in Git. Joining has not run on real reposts, because the collected data has none.
+All of it is makeshift. The data files are not in Git.
