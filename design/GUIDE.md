@@ -35,12 +35,11 @@ The repository is public: no real names, phone numbers, post text or secrets in 
 MODULE.md: someone must be able to build the module again from this file alone.
 
     # <Module>
-    Status: proposed / agreed by the owner, with the date
-    Job: what it does, and what it does not.
+    At a glance            a two-column card: job, in, out, used by, version in use, requirement counts, agreed by the owner or not
     ## Inputs              field, type, allowed values, what may be missing
     ## Output              the same, and what each value means
     ## Examples            made-up data, checked by running them
-    ## Requirements        numbered R1, R2... each testable, with its test or "not tested yet"
+    ## Requirements        a table: number R1, R2..., status (✅ tested, ⚪ not tested, ❌ gap), what is required, test or note
     ## Gaps                requirements the code does not meet: what happens, how often, the smallest fix
     ## Must never
     ## Limits              speed, accuracy, size: the agreed number or "none agreed", and what was measured
