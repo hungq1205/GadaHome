@@ -1,6 +1,6 @@
 # Shared
 
-Job: the database connection and the migrations. Not a module: every module may use it.
+Job: the database connection, the migrations and a counter that limits requests. Not a module: every module may use it.
 
 ## Takes and gives
 

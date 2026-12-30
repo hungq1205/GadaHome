@@ -1,0 +1,9 @@
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; color: #222; }
+h2 { margin-top: 32px; }
+article { border: 1px solid #ddd; border-radius: 12px; padding: 12px; margin: 12px 0; }
+pre { white-space: pre-wrap; font: inherit; background: #f6f6f6; border-radius: 8px; padding: 8px; max-height: 240px; overflow: auto; }
+label { display: block; margin: 6px 0; }
+input { font: inherit; padding: 6px; width: 100%; box-sizing: border-box; }
+button { font: inherit; padding: 8px 14px; margin: 6px 6px 0 0; border-radius: 8px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+button.main { background: #ff4a0d; border-color: #ff4a0d; color: #fff; }
+.note { color: #a33; }

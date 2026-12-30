@@ -4,7 +4,7 @@ Job: the screens: front page, search page with list and map, listing page. They 
 
 ## Takes and gives
 
-Takes listings from Listings search when `VITE_API_URL` is set (`--mode real`), else the samples. Gives what the visitor sees. The browser filters what it has loaded.
+Takes listings from Listings search when `VITE_API_URL` is set (`--mode real`), else the samples. Gives what the visitor sees, and sends a report about a listing to Reports and removal. The browser filters what it has loaded.
 
 ## When it fails
 
@@ -16,7 +16,7 @@ Cards carry no phone number; it is asked for when a listing is opened. Names fro
 
 ## Needs
 
-Listings search, Pin placer, Sentence search, Saved.
+Listings search, Reports and removal, Pin placer, Sentence search, Saved.
 
 ## Decisions
 
@@ -61,3 +61,9 @@ Passed over: hide the button
 Why: there is still a way to reach them
 Who: Claude chose it
 Look again when: never
+
+### 2026-12-30 Report buttons only next to real listings, with thanks shown at once
+Passed over: buttons on the sample site; wait for the server before saying thanks
+Why: the samples have no server; nobody should wait on a tap
+Who: Claude chose it
+Look again when: reports get lost

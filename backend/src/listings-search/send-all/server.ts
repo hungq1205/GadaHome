@@ -1,13 +1,13 @@
 // Public requests. Cards and search never include phone numbers, post text or poster links: those come only with one listing's details.
 import Fastify from 'fastify';
 import type pg from 'pg';
-import { createLimiter, type Limit } from './limit.ts';
+import { createLimiter, type Limit } from '../../shared/limit.ts';
+import { LIVE_LINKS } from '../../photos/index.ts';
 
 const CARD = `l.id::text, l.kind, l.address, l.district, l.price_from, l.price_to, l.negotiable, l.area_m2, l.bedrooms, l.bathrooms, l.floors, l.on_floor,
   l.furnishing, l.private_bathroom, l.washer, l.elevator, l.balcony_or_yard, l.car_access, l.motorbike_parking, l.landlord_free, l.pets,
   l.layout, l.building, l.details, l.place_match, l.posted_at, ST_Y(l.geom) AS lat, ST_X(l.geom) AS lon,
-  ARRAY(SELECT m.url FROM listing_sources s JOIN media m USING (raw_post_id)
-        WHERE s.listing_id = l.id AND (m.expires_at IS NULL OR m.expires_at > now()) ORDER BY s.raw_post_id DESC, m.position LIMIT 8) AS photos`;
+  ${LIVE_LINKS} AS photos`;
 const SHOWN = `l.status = 'published'`;
 const MOST = 5000;                                            // above this the design moves filtering to the server
 
@@ -31,7 +31,9 @@ export function createServer(db: pg.Pool, { origins = [] as string[], logger = f
   app.addHook('onRequest', async (request, reply) => {
     const origin = request.headers.origin;
     if (origin && origins.includes(origin)) reply.header('access-control-allow-origin', origin).header('vary', 'origin');
-    const details = request.url.startsWith('/listings/');
+    // the browser asks before it sends a report from the site's own address
+    if (request.method === 'OPTIONS') return reply.header('access-control-allow-methods', 'GET, POST').header('access-control-allow-headers', 'content-type').code(204).send();
+    const details = request.method === 'GET' && request.url.startsWith('/listings/');
     const wait = check(`${details ? 'details' : 'rest'} ${request.ip}`, details ? limits.details : limits.rest);
     if (wait) return reply.code(429).header('retry-after', wait).send({ error: 'too_many_requests' });
   });

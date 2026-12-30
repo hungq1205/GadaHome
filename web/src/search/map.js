@@ -26,7 +26,8 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
 
   // the view in which these homes fill the part of the map that nothing covers
   const frame = list => {
-    const [l, t, r, b] = room(), box = L.latLngBounds((list.length ? list : DATA.map(d => d.id)).map(id => home(id).ll));
+    const [l, t, r, b] = room(), box = L.latLngBounds((list.length ? list.map(home) : DATA.length ? DATA : ITEMS).map(d => d.ll));
+    if (!box.isValid()) return { zoom: 12, center: [21.03, 105.83] };      // nothing loaded at all
     const zoom = Math.min(CLOSE, map.getBoundsZoom(box, false, L.point(l + r, t + b)));
     const mid = map.project(box.getSouthWest(), zoom).add(map.project(box.getNorthEast(), zoom)).divideBy(2).add([(r - l) / 2, (b - t) / 2]);
     return { zoom, center: map.unproject(mid, zoom) };

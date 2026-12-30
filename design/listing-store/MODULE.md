@@ -4,7 +4,7 @@ Job: the only code that writes listings. It does not read posts or decide what i
 
 ## Takes and gives
 
-Takes one home read from a post, its map point, a status and the post date. Gives the final record of each listing, with a number made from source, post id and the home's position in the post.
+Takes one home read from a post, its map point, a status and the post date. Takes changes by hand and a number of days after which to expire. Gives the final record of each listing, with a number made from source, post id and the home's position in the post.
 
 ## When it fails
 
@@ -12,7 +12,7 @@ The write is refused and the caller undoes the whole post.
 
 ## Rules every version follows
 
-An empty value means "the post did not say". A hidden price like "5x" is kept as written and the price stays empty. Phone numbers are stored apart and removed from the address text. A rebuild gives every listing the same number. Hand edits and status changes are not built yet.
+An empty value means "the post did not say". A hidden price like "5x" is kept as written and the price stays empty. Phone numbers are stored apart and removed from the address text. A rebuild gives every listing the same number. A change by hand is kept apart and put back when the listing is stored again. Statuses are published, review, hidden and expired.
 
 ## Needs
 
@@ -20,7 +20,7 @@ Locator, for the shape of a map point.
 
 ## Tests every version must pass
 
-`backend/test/api.test.ts` (same number after a rebuild) and `locate.test.ts` (hidden price, phones).
+`backend/test/api.test.ts` (same number after a rebuild) and `locate.test.ts` (hidden price, phones) and `owner.test.ts` (changes and expiry).
 
 ## Usage
 
@@ -53,3 +53,9 @@ Passed over: numbers 1, 2, 3
 Why: rebuilding the database keeps every link
 Who: Claude chose it
 Look again when: never, once links are shared
+
+### 2026-12-30 Changes by hand are stored apart from the listing
+Passed over: overwrite the listing only
+Why: reading the posts again must not undo the owner's corrections
+Who: Claude chose it
+Look again when: the owner wants a history of changes

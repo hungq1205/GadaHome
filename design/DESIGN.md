@@ -23,9 +23,12 @@ When two clash: correct and safe data, then a fast feel, then easy to run, then 
 | sentence-search | web | A sentence into filters | built, simple rules |
 | saved | web | Saved listings | built, on the device |
 | web | web | The screens | built |
-| Photos | | Photo links | links stored |
-| Runner, Expiry, Review, Reports and removal | | Jobs, hiding old ones, your approval, takedowns | next |
-| Pipeline | | The order of the steps: intake, extract, locate, find duplicates, publish | with the Runner |
+| pipeline | backend | The order of the steps for a post | built |
+| photos | backend | Photo links that still work | built, links only |
+| runner | backend | Background jobs | built |
+| expiry | backend | Hides listings not seen for 30 days | built |
+| reports | backend | Reports, takedowns, blocked numbers | built |
+| review | backend | The owner's approval page | built |
 | Places | | Places near a home | sample data |
 | Scanner, Extractor | | Collect and read posts | scripts, not connected |
 | Intake checks, Duplicate finder | | Filter posts, spot reposts | only exact reposts are joined |
@@ -35,7 +38,9 @@ Code lives in `backend/src/<module>/` or `web/src/<module>/`. `crawler/` collect
 
 ## Connections
 
-The web talks only to listings-search. The importer uses locator, publish-rule and listing-store. Only listing-store writes listings. Everything in the backend may use `shared`. A module is used only through its `index` file.
+The web talks only to the one server: listings-search creates it, and reports and review add their addresses in the start file.
+
+The importer hands each post to the pipeline, which calls locator, publish-rule, listing-store, photos and reports. Only listing-store writes listings. The runner runs expiry once a day. Everything in the backend may use `shared`. A module is used only through its `index` file.
 
 ## Decisions
 

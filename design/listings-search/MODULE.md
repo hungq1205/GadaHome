@@ -4,7 +4,7 @@ Job: answer the web app with listings. It does not change anything.
 
 ## Takes and gives
 
-Takes kinds, price range, bedrooms and map box, or a listing number. Gives `/search` points, `/cards` cards, `/listings/:id` one listing with contact and post text, and `/health`.
+Takes kinds, price range, bedrooms and map box, or a listing number. Other modules add their own addresses to the same server. Gives `/search` points, `/cards` cards, `/listings/:id` one listing with contact and post text, and `/health`.
 
 ## When it fails
 
@@ -12,11 +12,11 @@ Bad input gets 400, an unknown or hidden listing 404, too many requests 429 with
 
 ## Rules every version follows
 
-Only published listings. No phone number, post text or poster link outside one listing's details. Details are limited per visitor to 40 a minute and 300 a day, the rest to 120 and 5,000. Expired photo links are left out.
+Only published listings. No phone number, post text or poster link outside one listing's details. Details are limited per visitor to 40 a minute and 300 a day, the rest to 120 and 5,000. Photo links come from Photos.
 
 ## Needs
 
-The listings written by Listing store.
+The listings written by Listing store, and Photos.
 
 ## Tests every version must pass
 
