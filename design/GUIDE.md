@@ -26,45 +26,56 @@
 
 ## Writing
 
-Plain words and short sentences. About one page per file. Leave out a section that would be empty. Say what was checked and what was not. Name a makeshift part as makeshift.
+Plain words and short sentences. A MODULE.md is a specification, so it is as long as that needs. Keep a DESIGN.md short. Leave out a section that would be empty. Say what was checked and what was not. Name a makeshift part as makeshift.
 
-The repository is public: no real names, phone numbers, post text or secrets in any committed file, tests included.
+The repository is public: no real names, phone numbers, post text or secrets in any committed file, tests and examples included.
 
 ## Templates
 
-MODULE.md
+MODULE.md: someone must be able to build the module again from this file alone.
 
     # <Module>
+    Status: proposed / agreed by the owner, with the date
     Job: what it does, and what it does not.
-    ## Takes and gives
-    ## When it fails            what others see
-    ## Rules every version follows
-    ## Needs                    other modules
-    ## Tests every version must pass
+    ## Inputs              field, type, allowed values, what may be missing
+    ## Output              the same, and what each value means
+    ## Examples            made-up data, checked by running them
+    ## Requirements        numbered R1, R2... each testable, with its test or "not tested yet"
+    ## Gaps                requirements the code does not meet: what happens, how often, the smallest fix
+    ## Must never
+    ## Limits              speed, accuracy, size: the agreed number or "none agreed", and what was measured
+    ## Needs               other modules
     ## Usage
     | Folder | Used | When | With the others |
     (one row for every version: used or not, in which cases, alone, first with a fallback, or compared)
-    ## Decisions                about the promise or the usage
+    ## Decisions           about the promise or the usage
+
+A requirement says what another module or a person would notice. How one version manages it goes in its DESIGN.md. A requirement number is never used again for something else. When the code does not meet a requirement, list it under Gaps; do not weaken the requirement.
 
 DESIGN.md
 
     # <Module>: <version>
     ## Approach
-    ## Steps
+    ## Rules               this version's own, numbered M1, M2... with their tests
     ## Inner failures
     ## Limits and makeshift parts
     ## Libraries, data, services and cost
-    ## Tests and results        its own tests, with measured results
-    ## Decisions                about its inside
+    ## Tests and results   measured results
+    ## Decisions           about its inside
 
 A decision entry
 
     ### <date> <the choice>
-    Passed over:
-    Why:
+    Situation: what forced the choice
+    | Option | For | Against |
+    Chosen: which, and why
+    Evidence: what was tried or measured, or "none"
+    Cost to us:
     Who: the owner chose it / Claude chose it / assumed, not confirmed
     Look again when:
-    Replaces:                   only if it does
+    Replaces:              only if it does
+
+Write reasons as they were at the time. If a reason was not recorded, write "not recorded". A missing part of an old entry may be filled in; what was chosen may not be changed.
 
 ## Deciding
 
