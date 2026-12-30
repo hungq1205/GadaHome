@@ -1,43 +1,94 @@
 # Reports and removal
 
-Job: take what visitors say is wrong with a listing, and take listings down when the owner says so. It also keeps the numbers that asked to be removed.
+## What is it?
 
-## Takes and gives
+| At a glance |  |
+| --- | --- |
+| Job | Takes what visitors say is wrong, and takes listings down when the owner says so |
+| Not its job | Deciding by itself |
+| ID | REP |
+| Used by | the web app, Review, Pipeline |
+| Code | `backend/src/reports/` |
 
-`POST /listings/:id/report` takes a reason: rented, wrong, scam or remove, and an optional note of 300 characters. It answers 202. Gives the owner the open reports, and three answers: keep, hide, or hide and block the number.
+## How does it flow?
 
-## When it fails
+```mermaid
+flowchart LR
+  v[/visitor's report/] --> k[keep it] --> o{owner answers}
+  o -- keep --> a[/stays/]
+  o -- hide --> h[/off the map/]
+  o -- block --> b[/all with the number off, later posts hidden/]
+  k -. unknown, or too many .-> f[/404 or 429/]:::fail
+  classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
+```
 
-An unknown or hidden listing gets 404, too many reports 429. The web says it was not sent and offers the buttons again.
+**Goes in and comes out**
 
-## Rules every version follows
+| Call | Takes | Gives |
+| --- | --- | --- |
+| `POST /listings/:id/report` | `reason`: `rented`, `wrong`, `scam` or `remove`; `note` up to 300 characters, may be left out | 202 `{ ok: true }`; 400, 404 or 429 |
+| `settle(db, id, action)` | `keep`, `hide` or `block` | `{ hidden }` how many, or `null` for no such listing |
+| `isBlocked(db, phones)` | list of numbers | true or false |
 
-A report alone changes nothing that visitors see. Only this module writes reports and blocked numbers. A later post carrying a blocked number is stored hidden.
+**Example** (made-up): `{"reason":"rented"}` for a shown listing answers 202 and the listing stays shown.
 
-## Needs
+## What must be true?
 
-Listing store.
+✅ tested · 🟡 not tested, or only in part · ❌ not met yet.
 
-## Tests every version must pass
+| Rule | Must | Done by | Checked by | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| REP-R1 | Change nothing a visitor sees because of a report alone | REP-M1 | REP-T1 | REP-D1 | ✅ |
+| REP-R2 | Refuse an unknown reason with 400 and an unknown or hidden listing with 404 | REP-M1 | REP-T1 | — | ✅ |
+| REP-R3 | Limit each visitor to 5 reports a minute and 20 a day | REP-M2 | — | — | 🟡 |
+| REP-R4 | Never let reports of one kind crowd out a removal request | REP-M2 | REP-T2 | — | ✅ |
+| REP-R5 | On block, hide every listing with the same numbers, and store later ones hidden | REP-M3 | REP-T3 | REP-D2 | ✅ |
+| REP-R6 | Treat the same number written differently as one | REP-M3 | REP-T3 | REP-D3 | ✅ |
+| REP-R7 | Lift the block when the owner puts the listing back | Review | REP-T3 | — | ✅ |
+| REP-R8 | Be the only code that writes reports and blocked numbers | owner-queue | — | — | 🟡 |
 
-`backend/test/owner.test.ts`.
+**Limits:** removal hides a listing; the collected post, with its number, stays in the database. Erasing it is not built. A blocked poster whose post has no number is not caught.
 
-## Usage
+## What is it made of?
 
 | Folder | Used | When | With the others |
 | --- | --- | --- | --- |
 | `owner-queue` | yes | every report | the only version |
 
-## Decisions
+One level down: [owner-queue](owner-queue/DESIGN.md). It needs Listing store.
 
-### 2026-12-30 The owner decides; "already rented" does not hide by itself
-Passed over: hide after one report, or after several
-Why: anyone could empty the map with a button
-Who: Claude chose it
-Look again when: reports wait too long for the owner
+## Why this way?
 
-### 2026-12-30 Blocking a number also hides its other listings
-Passed over: hide only the reported one
-Why: a person asking to be removed means all of it; each can be put back
-Who: Claude chose it
-Look again when: agents with many listings get reported
+### REP-D1 The owner decides; "already rented" does not hide by itself
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | The owner asked for an "already rented" button. |
+| Chosen | The owner decides: anyone could empty the map with a button |
+| Evidence | none recorded |
+| Cost to us | a rented home stays until the owner answers |
+| Who | Claude |
+| Look again when | reports wait too long for the owner |
+
+| Option | For | Against |
+| --- | --- | --- |
+| The owner decides | anyone could empty the map with a button | a rented home stays until the owner answers |
+| Hide after one report, or after several | not recorded | not recorded |
+
+### REP-D2 Blocking a number also hides its other listings
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | One person can have several listings. |
+| Chosen | Hide them all: a person asking to be removed means all of it; each can be put back |
+| Evidence | none recorded |
+| Cost to us | an agent's many listings go at once |
+| Who | Claude |
+| Look again when | agents with many listings get reported |
+
+| Option | For | Against |
+| --- | --- | --- |
+| Hide them all | a person asking to be removed means all of it; each can be put back | an agent's many listings go at once |
+| Hide only the reported one | not recorded | not recorded |
