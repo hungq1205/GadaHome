@@ -1,8 +1,16 @@
 # Locator
 
-**Status: proposed, not yet agreed by the owner.** Written on 2026-12-30 from what the code does and what was recorded when it was built.
+| At a glance | |
+| --- | --- |
+| Job | Turns the address words of one home into a map point, and says how exact it is |
+| In | address, district |
+| Out | latitude, longitude, match level, matched name |
+| Used by | Pipeline (every new listing), Review (a corrected address) |
+| Version in use | `map-names` |
+| Requirements | ✅ 4 tested · ⚪ 6 not fully tested · ❌ 4 not met |
+| Agreed by the owner | not yet |
 
-Job: turn the address words of one home into a map point, and say how exact the point is. It does not draw pins, decide whether a listing is shown (Publish rule) or store anything (Listing store).
+It does not draw pins, decide whether a listing is shown (Publish rule) or store anything (Listing store). Written on 2026-12-30 from what the code does and what was recorded when it was built.
 
 ## Inputs
 
@@ -42,24 +50,24 @@ With a made-up map that has the streets `Phố Hoa Sữa` at (21.040, 105.775) a
 
 ## Requirements
 
-Test names are in `backend/test/locate.test.ts`. A wrong point is worse than no point: where the two pull apart, give less.
+✅ tested · ⚪ not tested, or only in part · ❌ the code does not meet it. Tests are in `backend/test/locate.test.ts`. A wrong point is worse than no point: where the two pull apart, give less.
 
-| No. | A version must | Test |
-| --- | --- | --- |
-| R1 | Return the four fields above for any input, with `lat` and `lon` both `null` exactly when `match` is `none` | not tested yet |
-| R2 | Return only points inside Hanoi (latitude 20.5 to 21.4, longitude 105.2 to 106.1) | not tested yet |
-| R3 | Ignore capital letters and accents in the address | capitals: "a numbered alley name is ignored". Accents: not tested yet |
-| R4 | Recognise a district however it is commonly written (`cầu giấy`, `Quận Cầu Giấy`) | not tested yet. **Not met** |
-| R5 | When the district is known, give a named point only if it lies in that district | "a shared street name is chosen by district". **Met only roughly** |
-| R6 | When nothing is found and the district is known, give its centre as `district` | "only a district gives its centre" |
-| R7 | When nothing is found and the district is unknown, give `none` | "a one-word street needs a road word before it" |
-| R8 | Give no point from a name that fits places far apart when nothing says which | "a shared street name is chosen by district, and left alone without one" |
-| R9 | Never place a home by an alley or lane number alone (`ngõ 72`) | "a numbered alley name is ignored in favour of the street" |
-| R10 | Prefer a name given as a road (after `đường`, `phố`, `ngõ`) to one that is not; otherwise take the first, since addresses go from small to large | road: "the road said to be a road wins". First: not tested yet |
-| R11 | Use a name after `gần`, `sát` or `cạnh` only when nothing else matches | not tested yet |
-| R12 | Never report a name the home is only near as exactly as one it is on | not tested yet. **Not met** |
-| R13 | Read a district's name with no road word as the district, not as a street of that name | not tested yet. **Not met** |
-| R14 | Give the same answer for the same input, and never fail on any text | not tested yet |
+| No. | Status | A version must | Test or note |
+| --- | --- | --- | --- |
+| R1 | ⚪ | Return the four fields above for any input, with `lat` and `lon` both `null` exactly when `match` is `none` |  |
+| R2 | ⚪ | Return only points inside Hanoi (latitude 20.5 to 21.4, longitude 105.2 to 106.1) |  |
+| R3 | ⚪ | Ignore capital letters and accents in the address | capitals are tested, accents are not |
+| R4 | ❌ | Recognise a district however it is commonly written (`cầu giấy`, `Quận Cầu Giấy`) | see Gaps |
+| R5 | ❌ | When the district is known, give a named point only if it lies in that district | met only roughly, see Gaps |
+| R6 | ✅ | When nothing is found and the district is known, give its centre as `district` | "only a district gives its centre" |
+| R7 | ✅ | When nothing is found and the district is unknown, give `none` | "a one-word street needs a road word before it" |
+| R8 | ✅ | Give no point from a name that fits places far apart when nothing says which | "a shared street name is chosen by district, and left alone without one" |
+| R9 | ✅ | Never place a home by an alley or lane number alone (`ngõ 72`) | "a numbered alley name is ignored in favour of the street" |
+| R10 | ⚪ | Prefer a name given as a road (after `đường`, `phố`, `ngõ`) to one that is not; otherwise take the first, since addresses go from small to large | the road part is tested, "first" is not |
+| R11 | ⚪ | Use a name after `gần`, `sát` or `cạnh` only when nothing else matches |  |
+| R12 | ❌ | Never report a name the home is only near as exactly as one it is on | see Gaps |
+| R13 | ❌ | Read a district's name with no road word as the district, not as a street of that name | see Gaps |
+| R14 | ⚪ | Give the same answer for the same input, and never fail on any text |  |
 
 ## Gaps: what the code does not yet meet
 
