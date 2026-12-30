@@ -13,7 +13,7 @@
 
 **Which file?** If another module would notice the change, it goes in MODULE.md. If not, in DESIGN.md. Write each thing once.
 
-`npm test` in `backend/` compares the two trees and fails when they do not match.
+`npm test` in `backend/` compares the two trees and fails when they do not match. It also fails when a module is used past its `index` file, uses something that is neither a module nor shared code (`backend/src/shared/`, `web/src/lib/`), or when modules use each other in a circle.
 
 ## Rules
 
@@ -76,7 +76,12 @@ Check the principles in DESIGN.md. If a choice is hard to undo (stored data, pub
 2. Write or update MODULE.md. A new version also gets its DESIGN.md and a row under Usage.
 3. Build it. The `index` file imports exactly the versions marked used. Test what MODULE.md promises.
 4. Try it in the running app, not only in tests.
-5. Update the files and tell the owner what was checked.
+5. Have a fresh reviewer check it, one that did not write the code. It reads the module's MODULE.md, DESIGN.md and code, and reports only gaps that matter: a promise not kept or not tested, data lost or exposed, another module's data written. Fix them.
+6. Update the files and tell the owner what was checked.
+
+## Cleaning up
+
+After each stage, look for code written twice, code nothing uses, and design files that no longer say what is true. Fix or remove them.
 
 ## When to update
 
