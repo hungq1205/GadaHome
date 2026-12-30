@@ -1,17 +1,56 @@
 # Reports and removal: owner-queue
 
-## Approach
+## What is it?
 
-A table of reports and a table of blocked numbers. The web has a button for each reason on a listing.
+| At a glance |  |
+| --- | --- |
+| Job | One version of [Reports and removal](../MODULE.md): reports wait for the owner |
+| ID | REP |
+| In use | yes |
+| Code | `backend/src/reports/owner-queue/` |
 
-## Limits and makeshift parts
+## How does it flow?
 
-5 reports a minute and 20 a day per visitor, at most 20 open for each reason on a listing. Removal hides a listing; the collected post, with its number, stays in the database. Erasing it for good is not built. A blocked poster with no number in the post is not caught.
+```mermaid
+flowchart LR
+  p[/report/] --> l[count this visitor] --> s{listing shown?} --> t[(reports table)] --> q[/owner's queue/]
+  l -. too many .-> e[/429/]:::fail
+  s -. no .-> n[/404/]:::fail
+  classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
+```
 
-## Decisions
+**Goes in and comes out:** as in the [module](../MODULE.md).
 
-### 2026-12-30 Numbers are compared with spaces and +84 removed
-Passed over: compare as written
-Why: the same number is written many ways
-Who: Claude chose it
-Look again when: never
+## What must be true?
+
+| Rule | Must | Done by | Checked by | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| REP-M1 | Add the report only for a published listing, and write nothing else | `reports.ts` | REP-T1 | — | ✅ |
+| REP-M2 | At most 20 open reports for each reason on a listing | `reports.ts` | REP-T2 | — | ✅ |
+| REP-M3 | Compare numbers as digits only, with a leading 84 written as 0 | `reports.ts` | REP-T3 | REP-D3 | ✅ |
+
+## What is it made of?
+
+| Part | What it holds |
+| --- | --- |
+| `reports.ts` | the request and the owner's answers |
+| `reports`, `blocked_phones` tables | written only here |
+
+## Why this way?
+
+### REP-D3 Numbers are compared with spaces and +84 removed
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | The same number is written many ways. |
+| Chosen | Compare digits: the same number is written many ways |
+| Evidence | none recorded |
+| Cost to us | none known |
+| Who | Claude |
+| Look again when | never |
+
+| Option | For | Against |
+| --- | --- | --- |
+| Compare digits | the same number is written many ways | none known |
+| Compare as written | not recorded | not recorded |

@@ -1,17 +1,44 @@
 # Runner: postgres-queue
 
-## Approach
+## What is it?
 
-One table. A worker takes the oldest due job and holds it for five minutes. The server looks every ten seconds.
+| At a glance |  |
+| --- | --- |
+| Job | One version of [Runner](../MODULE.md): one table of jobs |
+| ID | RUN |
+| In use | yes |
+| Code | `backend/src/runner/postgres-queue/` |
 
-## Inner failures
+## How does it flow?
 
-If the database is away, the error is logged and the next look tries again.
+```mermaid
+flowchart LR
+  t[every 10 s] --> daily[add today's daily jobs] --> take[lock one due job] --> run[run it] --> done[/done/]
+  run -. error .-> back[/waiting again, or failed/]:::fail
+  daily -. database away .-> log[/log it, look later/]:::fail
+  classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
+```
 
-## Limits and makeshift parts
+**Goes in and comes out:** as in the [module](../MODULE.md).
 
-One job at a time. A job longer than five minutes could be taken twice. Done jobs are never cleared, about one a day now. The daily date is Hanoi's.
+## What must be true?
 
-## Tests and results
+| Rule | Must | Done by | Checked by | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| RUN-M1 | `(kind, key)` is unique in the table | `002_jobs.sql` | RUN-T1 | — | ✅ |
+| RUN-M2 | Wait tries × tries minutes after a failure; fail at the fifth | `queue.ts` | RUN-T1 | — | ✅ |
+| RUN-M3 | A taken job is held for 5 minutes, then may be taken again | `queue.ts` | — | — | 🟡 |
+| RUN-M4 | The daily key is today's date in Hanoi | `queue.ts` | — | — | 🟡 |
 
-Tests pass on made-up jobs. Two servers at once are not tried.
+**Limits:** one job at a time. A job longer than 5 minutes could run twice. Done jobs are never cleared, about one a day now. Two servers at once are not tried.
+
+## What is it made of?
+
+| Part | What it holds |
+| --- | --- |
+| `queue.ts` | adding, taking, retrying, the loop |
+| `jobs` table | written only here |
+
+## Why this way?
+
+No choices of its own.

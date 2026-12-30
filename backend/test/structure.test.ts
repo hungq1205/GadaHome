@@ -19,14 +19,15 @@ const modules = async () => {
   return found;
 };
 
-test('every module and version in the code has its design files, and the other way round', async () => {
+test('SYS-T1 every module and version in the code has its design files, and the other way round', async () => {
   const all = await modules();
   for (const { name, dir, index } of all) {
     const doc = new URL(name + '/', design), versions = await folders(dir);
     assert.ok(existsSync(new URL('MODULE.md', doc)), `design/${name}/MODULE.md is missing`);
     assert.deepEqual(await folders(doc), versions, `design/${name}/ and the code have different versions`);
     for (const v of versions) assert.ok(existsSync(new URL(v + '/DESIGN.md', doc)), `design/${name}/${v}/DESIGN.md is missing`);
-    const rows = [...(await readFile(new URL('MODULE.md', doc), 'utf8')).matchAll(/^\| `([^`]+)` \| (yes|no) /gm)];
+    const parts = (await readFile(new URL('MODULE.md', doc), 'utf8')).split('## What is it made of?')[1]?.split('\n## ')[0] ?? '';
+    const rows = [...parts.matchAll(/^\| `([^`]+)` \| (yes|no) /gm)];
     assert.deepEqual(rows.map(r => r[1]).sort(), versions, `${name}: the Usage table must list each version once`);
     const code = await readFile(new URL(index, dir), 'utf8');
     const imported = [...new Set([...code.matchAll(/from '\.\/([^/']+)\//g)].map(m => m[1]))].sort();
@@ -60,7 +61,7 @@ async function imports() {
   return found;
 }
 
-test('a module is used only through its index file, and uses nothing but modules and shared code', async () => {
+test('SYS-T2 a module is used only through its index file, and uses nothing but modules and shared code', async () => {
   const wrong: string[] = [];
   for (const i of await imports()) {
     const say = (why: string) => wrong.push(`${i.file} imports ${i.path}: ${why}`);
@@ -85,7 +86,7 @@ export function circle(uses: Map<string, Set<string>>): string[] | null {
   return null;
 }
 
-test('modules do not depend on each other in a circle', async () => {
+test('SYS-T3 modules do not depend on each other in a circle', async () => {
   const uses = new Map<string, Set<string>>();
   for (const { from, to } of await imports()) if (from && to && from !== to) uses.set(from, (uses.get(from) ?? new Set()).add(to));
   assert.equal(circle(uses)?.join(' -> '), undefined);

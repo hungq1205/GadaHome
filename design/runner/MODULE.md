@@ -1,37 +1,71 @@
 # Runner
 
-Job: run work in the background and try again when it fails. It knows nothing about listings.
+## What is it?
 
-## Takes and gives
+| At a glance |  |
+| --- | --- |
+| Job | Runs work in the background and tries again when it fails |
+| Not its job | Knowing anything about listings |
+| ID | RUN |
+| Used by | the start-up file (daily expiry) |
+| Code | `backend/src/runner/` |
 
-Takes a kind of job, a key and a little data, plus a handler for each kind. A kind can be asked for once a day.
+## How does it flow?
 
-## When it fails
+```mermaid
+flowchart LR
+  j[/kind, key, data/] --> w[wait] --> t[take the oldest due] --> h[run its handler] --> d[/done/]
+  h -. error .-> r[/wait longer, try again/]:::fail
+  r -. fifth time .-> f[/failed, kept with the error/]:::fail
+  classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
+```
 
-A failed job waits longer each time and is marked failed after five tries. It stays in the table with its last error.
+**Goes in and comes out**
 
-## Rules every version follows
+| Call | Takes | Gives |
+| --- | --- | --- |
+| `enqueue(db, kind, key, payload)` | text, text, any JSON (may be left out) | nothing |
+| `workOne(db, handlers)` | a handler for each kind | `true` when a job was run |
+| `start(db, handlers, { daily, pause })` | kinds to ask for once a day, milliseconds between looks | `{ stop() }` |
 
-Asking twice for the same kind and key makes one job. A handler may run more than once, so it must be safe to repeat. A job whose worker stopped is taken again.
+**Example** (made-up): `enqueue("hello", "a")` twice, then work: the handler runs once.
 
-## Needs
+## What must be true?
 
-No other module.
+✅ tested · 🟡 not tested, or only in part · ❌ not met yet.
 
-## Tests every version must pass
+| Rule | Must | Done by | Checked by | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| RUN-R1 | Make one job for one kind and key, however often it is asked | RUN-M1 | RUN-T1 | — | ✅ |
+| RUN-R2 | Try a failed job again after a longer wait, and mark it failed after five tries | RUN-M2 | RUN-T1 | — | ✅ |
+| RUN-R3 | Take again a job whose worker stopped | RUN-M3 | — | — | 🟡 |
+| RUN-R4 | Ask for a daily kind once per Hanoi date, however often the server restarts | RUN-M4 | — | — | 🟡 |
+| RUN-R5 | Keep looking after the database was away | RUN-M4 | — | — | 🟡 |
+| RUN-R6 | Know nothing about listings; a handler must be safe to repeat | postgres-queue | — | — | 🟡 |
 
-`backend/test/owner.test.ts` (asked twice runs once, a failing job waits and ends as failed).
-
-## Usage
+## What is it made of?
 
 | Folder | Used | When | With the others |
 | --- | --- | --- | --- |
 | `postgres-queue` | yes | always | the only version |
 
-## Decisions
+One level down: [postgres-queue](postgres-queue/DESIGN.md). It needs no other module.
 
-### 2026-12-30 Jobs live in the same database
-Passed over: a queue service such as Redis
-Why: nothing more to run
-Who: Claude chose it
-Look again when: jobs reach many a second
+## Why this way?
+
+### RUN-D1 Jobs live in the same database
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | Some work must happen on its own, such as the daily expiry. |
+| Chosen | A table: nothing more to run |
+| Evidence | none recorded |
+| Cost to us | it would not cope with many jobs a second |
+| Who | Claude |
+| Look again when | jobs reach many a second |
+
+| Option | For | Against |
+| --- | --- | --- |
+| A table | nothing more to run | it would not cope with many jobs a second |
+| A queue service such as Redis | not recorded | not recorded |

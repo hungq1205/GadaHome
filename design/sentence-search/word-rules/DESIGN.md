@@ -1,29 +1,56 @@
 # Sentence search: word-rules
 
-## Approach
+## What is it?
 
-Fixed patterns over the sentence, with and without accents. No model.
+| At a glance |  |
+| --- | --- |
+| Job | One version of [Sentence search](../MODULE.md): fixed patterns, no model |
+| ID | SEN |
+| In use | yes |
+| Code | `web/src/sentence-search/word-rules/` |
+| Cost | free |
 
-## Steps
+## How does it flow?
 
-Kind, bedrooms, price (also "3tr5", "3 triệu rưỡi", "4 củ"), amenities, district, then a street found in the loaded addresses.
+```mermaid
+flowchart LR
+  s[/sentence/] --> k[kind] --> b[bedrooms] --> p[price] --> a[amenities] --> d[district] --> st[street, from what is left] --> o[/filters/]
+  classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
+```
 
-## Libraries, data, services and cost
+**Goes in and comes out:** as in the [module](../MODULE.md).
 
-None. Free.
+## What must be true?
 
-## Limits and makeshift parts
+| Rule | Must | Done by | Checked by | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| SEN-M1 | Match on text without accents; words a rule used are not used again | `parse.js` | SEN-T1, SEN-T5, SEN-T6 | — | ✅ |
+| SEN-M2 | Price patterns: between, over, around, under; a price is kept inside the slider of the kind | `parse.js` | SEN-T2 | — | ✅ |
+| SEN-M3 | A street is the longest run of up to 4 unused words found in an address; one word only after `đường`, `phố`, `ngõ` | `parse.js` | SEN-T5 | — | ✅ |
 
-Only the wording the patterns know. Căn hộ and ở ghép have no listings, so they are not read.
+**Tried** in a test browser: "phòng trọ Cầu Giấy dưới 4tr" found 13 rooms, all in Cầu Giấy.
 
-## Tests and results
+## What is it made of?
 
-6 tests pass. In a test browser "phòng trọ Cầu Giấy dưới 4tr" found 13 rooms, all in Cầu Giấy.
+| Part | What it holds |
+| --- | --- |
+| `parse.js` | the patterns and the word lists |
 
-## Decisions
+## Why this way?
 
-### 2026-12-30 Read a street only when a loaded listing has it
-Passed over: a street list, or all leftover words
-Why: leftover words like "đẹp" would find nothing
-Who: Claude chose it
-Look again when: listings are loaded by map square
+### SEN-D2 Read a street only when a loaded listing has it
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | Leftover words such as "đẹp" are not streets. |
+| Chosen | Check against loaded listings: leftover words like "đẹp" would find nothing |
+| Evidence | none recorded |
+| Cost to us | a real street with no listing is not recognised |
+| Who | Claude |
+| Look again when | listings are loaded by map square |
+
+| Option | For | Against |
+| --- | --- | --- |
+| Check against loaded listings | leftover words like "đẹp" would find nothing | a real street with no listing is not recognised |
+| A street list, or all leftover words | not recorded | not recorded |
