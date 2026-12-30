@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Address extraction by method</title>
+<meta name="claude:search" content="Compares several ways of pulling street addresses out of Vietnamese rental posts. Pick a method tab to read how it works, see its scores, and browse what it extracted from every post, with filters and search.">
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--ink:#1d1f1e;--soft:#62675f;--line:#e0e1da;--accent:#176b52;--good:#dff1e6;--goodink:#14533b;--bad:#fbe3dd;--badink:#8c2f17;--none:#ecede8;--mark:#fdecaa}
+@media (prefers-color-scheme:dark){:root{--bg:#141615;--card:#1c1f1d;--ink:#e8eae5;--soft:#9aa096;--line:#313531;--accent:#6fd0ac;--good:#163a2a;--goodink:#a7e6c6;--bad:#45201a;--badink:#ffc2b1;--none:#2a2e2b;--mark:#6a5510}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 16px}
+nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+nav button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+#about{margin:6px 0 12px}
+h2{font-size:17px;margin:22px 0 8px}
+h3{font-size:13px;margin:0 0 6px;color:var(--soft);font-weight:600}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.unit{display:inline-flex;flex-direction:column;align-items:flex-start;max-width:100%}
+.unit .chip{background:var(--good);color:var(--goodink);white-space:pre-wrap}
+.unit.x .chip{background:var(--none);color:var(--soft)}
+.unit small{color:var(--soft);font-size:11.5px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+.flow i{color:var(--soft);font-style:normal}
+dl{margin:0;display:grid;grid-template-columns:70px 1fr;gap:3px 10px}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:13px;color:var(--soft);white-space:normal;vertical-align:bottom}
+td small{color:var(--soft);display:block;font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px;align-items:center}
+.filters select,.filters input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.filters input{flex:1;min-width:160px}
+#count{color:var(--soft);font-size:13px;width:100%}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin:8px 0}
+.head{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.no{color:var(--soft);font-size:13px;margin-right:4px}
+.chip{border-radius:6px;padding:1px 8px;font-weight:600;overflow-wrap:anywhere;background:var(--none)}
+.chip.y{background:var(--good);color:var(--goodink)}
+.chip.n{background:var(--bad);color:var(--badink)}
+.empty{color:var(--soft);font-style:italic}
+.label{font-size:13px;color:var(--soft);margin-top:4px;overflow-wrap:anywhere}
+.label b{color:var(--badink);font-weight:600}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-size:14px;max-height:4.7em;overflow:hidden;cursor:pointer}
+.text.open{max-height:none}
+mark{background:var(--mark);color:inherit;border-radius:3px}
+a.map{font-size:12.5px;color:var(--accent)}
+.key{font-size:13px;color:var(--soft);margin:10px 0 0}
+#more{font:inherit;display:block;margin:16px auto;padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Address extraction by method</h1>
+<p class="sub">Only the address is extracted. Start with the idea and data, then pick a method.</p>
+<nav id="tabs" role="tablist"></nav>
+<section id="overview">
+  <h2>The main idea</h2>
+  <p>Do it in two steps. <b>Step 1</b> only has to find the sentences that may hold an address, and should miss as few as possible. No language model is used here. <b>Step 2</b> gives just those sentences to LFM3, with examples, and LFM3 copies out the exact address.</p>
+  <div class="flow"><span>Post</span><i>→</i><span>Step 1: keep sentences where rules + map find an address</span><i>→</i><span>Step 2: LFM3 copies the address</span><i>→</i><span>Address</span></div>
+  <p class="key">Step 1 is now rules + map. The LFM3 (two-step) results below were run earlier, on the sentences from "any address clue", and have not been re-run.</p>
+  <h2>Step 1: every method, measured two ways</h2>
+  <p><b>Right sentence kept</b> is the step 1 measure: the labelled address is somewhere in a sentence the method kept. <b>Exact address found</b> is what each method's own tab shows: the text it extracted matches the label. The first is higher, because a method can point at the right sentence and still cut the address wrong. The rows below the seven methods only keep sentences, so they have no exact score.</p>
+  <div class="scroll"><table id="det"></table></div>
+  <h2>Where the data is</h2>
+  <div id="data"></div>
+  <div class="step"><h3>How a raw map name is cleaned</h3><div id="cleaned" class="chips"></div></div>
+  <h2>Step 2 and the one-step methods, on the 100 validation posts</h2>
+  <div class="scroll"><table id="all"></table></div>
+</section>
+<div id="detail">
+<h2>The main idea</h2>
+<p id="about"></p>
+<div id="how"></div>
+<h2>Scores</h2>
+<div class="scroll"><table id="scores"></table></div>
+<p class="key"><span id="legend"><span class="chip y">matches my label</span> <span class="chip n">does not match</span> · </span>Labels were written by Claude and are not checked. Phone numbers are hidden.</p>
+<h2 id="listhead">What it extracted from each post</h2>
+<div class="filters">
+  <select id="set" aria-label="Which posts"><option value="">All posts</option><option value="train">621 posts</option><option value="new">231 new posts</option><option value="validation">100 validation posts</option><option value="unlabelled">other 131 new posts</option></select>
+  <select id="show" aria-label="Which results"><option value="">Every result</option><option value="wrong">Has a wrong or missed address</option><option value="none">Nothing extracted</option></select>
+  <input id="find" type="search" placeholder="Search posts and addresses">
+  <span id="count"></span>
+</div>
+<div id="list"></div>
+<button id="more">Show more</button>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const names = { train: '621', validation: 'validation', unlabelled: 'new' };
+let D, method, shown = 100, matches = [];
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+function highlighted(text, addresses) {
+  const box = el('div', 'text'), spans = [];
+  for (const [a] of addresses) {
+    const parts = a.split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(parts.join('[\\s_]+'), 'g');
+    for (const m of text.matchAll(re)) spans.push([m.index, m.index + m[0].length]);
+  }
+  spans.sort((x, y) => x[0] - y[0]);
+  let at = 0;
+  for (const [s, e] of spans) {
+    if (e <= at) continue;
+    const from = Math.max(s, at);
+    box.append(text.slice(at, from), el('mark', null, text.slice(from, e))); at = e;
+  }
+  box.append(text.slice(at));
+  box.title = 'Click to show the whole post';
+  box.addEventListener('click', () => { if (!String(getSelection())) box.classList.toggle('open'); });
+  return box;
+}
+function detectCard(p, row, a, head) {
+  head.replaceChildren(head.firstChild);
+  if (p.labels) {
+    if (!row.a.length) head.append(el('span', 'empty', 'no address in this post'));
+    for (const [text, ok] of row.a) head.append(el('span', 'chip ' + (ok ? 'y' : 'n'), (ok ? 'caught: ' : 'missed: ') + text));
+  }
+  const box = el('div', 'text');
+  const kept = new Set(row.k);
+  p.g.forEach((piece, i) => box.append(i % 2 && kept.has((i - 1) / 2) ? el('mark', null, piece) : piece));
+  box.addEventListener('click', () => { if (!String(getSelection())) box.classList.toggle('open'); });
+  box.classList.add('open');
+  a.append(head, box);
+  return a;
+}
+function card(p) {
+  const row = method.rows[p.n], a = el('article'), head = el('div', 'head');
+  head.append(el('span', 'no', `#${p.n} · ${names[p.set]}`));
+  if (method.detect) return detectCard(p, row, a, head);
+  if (!row.a.length) head.append(el('span', 'empty', 'nothing extracted'));
+  row.a.forEach(([text, ok], i) => {
+    head.append(el('span', 'chip' + (ok === 1 ? ' y' : ok === 0 ? ' n' : ''), text));
+    const w = row.w && row.w[i];
+    if (w) { const link = el('a', 'map', 'map'); link.href = `https://www.openstreetmap.org/?mlat=${w[0]}&mlon=${w[1]}#map=17/${w[0]}/${w[1]}`; link.target = '_blank'; link.rel = 'noopener'; head.append(link); }
+  });
+  a.append(head);
+  if (p.labels) {
+    const line = el('div', 'label', 'My label: ');
+    if (!p.labels.length) line.append('no address in this post');
+    p.labels.forEach((l, i) => { if (i) line.append('  |  '); line.append(row.m.includes(i) ? el('b', null, l + ' (missed)') : l); });
+    a.append(line);
+  }
+  if (method.sentences) { const f = el('div', 'label', 'Passed to LFM3: '); f.append(p.f ? p.f.split('\n').join('  ⏎  ') : 'nothing'); a.append(f); }
+  a.append(highlighted(p.text, row.a));
+  return a;
+}
+function draw() {
+  $('list').replaceChildren(...matches.slice(0, shown).map(card));
+  $('more').hidden = shown >= matches.length;
+  $('count').textContent = `${matches.length} posts`;
+}
+function filter() {
+  const set = $('set').value, show = $('show').value, q = fold($('find').value.trim());
+  matches = D.posts.filter(p => {
+    const row = method.rows[p.n];
+    if (!row || set && (set === 'new' ? p.set === 'train' : p.set !== set)) return false;
+    if (show === 'wrong' && !(row.m.length || row.a.some(x => x[1] === 0))) return false;
+    if (show === 'none' && (row.k ? row.k.length : row.a.length)) return false;
+    return !q || fold(p.text + ' ' + row.a.map(x => x[0]).join(' ')).includes(q) || q === '#' + p.n;
+  });
+  shown = 100; draw();
+}
+function scores() {
+  const t = $('scores'), head = el('tr');
+  if (method.detect) {
+    ['Scored on', 'Labelled addresses caught', 'Text passed on', 'Posts with nothing kept'].forEach(h => head.append(el('th', null, h)));
+    t.replaceChildren(head);
+    for (const set of ['231', '100', '131', '621']) {
+      const s = method.scores[set];
+      const tr = el('tr'), c = el('td', null, (100 * s.caught / s.labels).toFixed(1) + '%'); c.append(el('small', null, `${s.caught} of ${s.labels}`));
+      tr.append(el('td', null, { 231: '231 new posts (100 + 131)', 621: '621 posts', 100: '100 validation posts', 131: 'other 131 new posts' }[set]), c, el('td', null, Math.round(100 * s.share) + '%'), el('td', null, `${s.posts_with_nothing} of ${s.posts}`));
+      t.append(tr);
+    }
+    return;
+  }
+  ['Scored on', 'Labelled addresses found', 'Extracted that are right', 'First answer right, one-place posts', 'No-address posts left empty'].forEach(h => head.append(el('th', null, h)));
+  t.replaceChildren(head);
+  for (const s of method.scores) {
+    const tr = el('tr'); tr.append(el('td', null, s.set));
+    for (const k of ['found', 'right', 'single', 'empty']) {
+      const [x, y] = s[k], td = el('td', null, y ? (100 * x / y).toFixed(1) + '%' : '–');
+      if (y) td.append(el('small', null, `${x} of ${y}`)); tr.append(td);
+    }
+    t.append(tr);
+  }
+}
+function units(chips) {
+  const box = el('div', 'chips');
+  if (!chips.length) box.append(el('span', 'empty', 'nothing'));
+  for (const c of chips) {
+    const u = el('span', 'unit' + (c.x ? ' x' : ''));
+    u.append(el('span', 'chip', c.t)); if (c.k) u.append(el('small', null, c.k)); box.append(u);
+  }
+  return box;
+}
+function how() {
+  const h = method.how, parts = [];
+  for (const x of h.examples) {
+    parts.push(el('h2', null, 'Worked example'), el('p', null, x.title + (x.input === 'learned odds' || /^A /.test(x.title) ? ':' : ' (made-up post):')), ...(x.input === 'learned odds' ? [] : [el('pre', null, x.input)]));
+    for (const s of x.steps) { const d = el('div', 'step'); d.append(el('h3', null, s.title), units(s.chips)); parts.push(d); }
+  }
+  parts.push(el('h2', null, 'In short code'), el('pre', null, h.code), el('h2', null, 'Where the idea comes from'), el('p', null, h.source));
+  $('how').replaceChildren(...parts);
+}
+function overview() {
+  $('data').replaceChildren(...D.data.map(d => {
+    const box = el('div', 'step'), l = el('dl');
+    for (const [k, v] of [['From', d.where], ['Content', d.size], ['File', d.file]]) l.append(el('dt', null, k), el('dd', null, v));
+    box.append(el('h3', null, d.what), l); return box;
+  }));
+  $('cleaned').replaceWith(Object.assign(units(D.cleaned), { id: 'cleaned' }));
+  const d = $('det'), dh = el('tr');
+  ['Method', 'Right sentence kept, 231 new', 'Exact address found, 231 new', 'Text passed on, 231', 'Right sentence kept, 621', 'Exact address found, 621'].forEach(h => dh.append(el('th', null, h)));
+  d.replaceChildren(dh);
+  const pct = (x, y) => { const c = el('td', null, x == null ? '–' : (100 * x / y).toFixed(1) + '%'); if (x != null) c.append(el('small', null, `${x} of ${y}`)); return c; };
+  for (const r of D.detectors) {
+    const tr = el('tr'), a = r.scores['231'], b = r.scores['621']; tr.append(el('td', null, r.name + (r.key === 'rules' ? ' (chosen)' : '')));
+    tr.append(pct(a.caught, a.labels), pct(a.exact, a.labels), el('td', null, Math.round(100 * a.share) + '%'), pct(b.caught, b.labels), pct(b.exact, b.labels));
+    d.append(tr);
+  }
+  const t = $('all'), head = el('tr');
+  ['Method', 'Labelled addresses found', 'Extracted that are right', 'Found when accents are removed'].forEach(h => head.append(el('th', null, h)));
+  t.replaceChildren(head);
+  for (const m of D.methods.filter(m => !m.detect)) {
+    const s = m.scores.find(x => x.set.startsWith('100')), tr = el('tr'); tr.append(el('td', null, m.name));
+    for (const k of ['found', 'right']) tr.append(el('td', null, (100 * s[k][0] / s[k][1]).toFixed(1) + '%'));
+    tr.append(el('td', null, m.loose ? (100 * m.loose[0] / m.loose[1]).toFixed(1) + '%' : 'not run'));
+    t.append(tr);
+  }
+}
+function pick(key) {
+  const home = !D.methods.some(m => m.key === key);
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.key === (home ? 'overview' : key));
+  $('overview').hidden = !home; $('detail').hidden = home;
+  if (home) return overview();
+  method = D.methods.find(m => m.key === key);
+  $('about').textContent = method.how.idea;
+  $('legend').hidden = !!method.detect;
+  $('listhead').textContent = method.detect ? 'What it catches in each post (kept sentences are marked)' : 'What it extracted from each post';
+  how(); scores(); filter();
+}
+fetch('data.json').then(r => r.json()).then(data => {
+  D = data;
+  for (const m of [{ key: 'overview', name: 'Idea and data' }, ...D.methods]) {
+    const b = el('button', null, m.name); b.dataset.key = m.key; b.setAttribute('role', 'tab');
+    b.addEventListener('click', () => { history.replaceState(null, '', '#' + m.key); pick(m.key); });
+    $('tabs').append(b);
+  }
+  for (const id of ['set', 'show']) $(id).addEventListener('change', filter);
+  $('find').addEventListener('input', filter);
+  $('more').addEventListener('click', () => { shown += 200; draw(); });
+  addEventListener('hashchange', () => pick(location.hash.slice(1)));
+  pick(location.hash.slice(1));
+}).catch(e => { $('about').textContent = 'Could not load the data: ' + e.message; });
+</script>
+</body>
+</html>
