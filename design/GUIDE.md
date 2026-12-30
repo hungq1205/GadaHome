@@ -5,76 +5,79 @@
     design/                          .md files only
       DESIGN.md                      the whole system
       GUIDE.md                       this file
-      <module>/MODULE.md             the module's promise
+      <module>/MODULE.md             the module's promise (its specification)
       <module>/<version>/DESIGN.md   how one version keeps it
     backend/src/<module>/ or web/src/<module>/
       index                          the only way in
       <version>/                     the code of one version, same name as in design/
 
-**Which file?** If another module would notice the change, it goes in MODULE.md. If not, in DESIGN.md. Write each thing once.
+**Which file?** If another module would notice the change, it goes in MODULE.md. If not, in the version's DESIGN.md. Write each thing once.
 
-`npm test` in `backend/` compares the two trees and fails when they do not match. It also fails when a module is used past its `index` file, uses something that is neither a module nor shared code (`backend/src/shared/`, `web/src/lib/`), or when modules use each other in a circle.
+## One shape for every file
+
+The system, each module and each version answer the same five questions, as five headings in this order.
+
+| # | Heading | Always shown as | System | Module | Version |
+| --- | --- | --- | --- | --- | --- |
+| 1 | What is it? | fact card | GadaHome | the module | the version |
+| 2 | How does it flow? | one diagram, then what goes in and comes out, then examples | modules connecting | input to output | inner steps |
+| 3 | What must be true? | rules table, then what is not met, then limits | principles | the specification | its own rules |
+| 4 | What is it made of? | parts table with links one level down | modules | versions and usage | files and data |
+| 5 | Why this way? | decision cards | system choices | module choices | inner choices |
+
+A module's specification must be enough to build the module again: requirements that can be tested, exact inputs and outputs (field, type, allowed values, what may be missing), examples with made-up data that were checked by running them, edge cases and failures, what it must never do, and limits (the agreed number or "none agreed", and what was measured).
+
+### Diagrams
+
+Mermaid, `flowchart LR`: input on the left, output on the right. Inputs and outputs are `[/slanted/]`, steps are boxes. A failure is a dotted arrow to a box of class `fail`, drawn below the main line. One diagram for each file.
+
+    a[/input/] --> step[what happens] --> b[/output/]
+    step -. what went wrong .-> f[/what comes out then/]:::fail
+
+### Rules and IDs
+
+| Rule | Must | Done by | Checked by | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| ABC-R1 | what must be true | the version rule, module or file that does it | the test that proves it | the decision behind it | ✅ |
+
+- Status: ✅ tested, 🟡 not tested or only in part, ❌ not met yet. An empty cell is `—`.
+- Each file's fact card names its `ID` prefix (`LOC`). `R` is a rule of a module or the system, `M` a rule of a version, `D` a decision, `T` a test. A number is never used again for something else.
+- A test is named by starting its title with its ID: `test('LOC-T1 ...')`. ✅ needs at least one.
+- A test that needs the database only runs when `TEST_DATABASE_URL` is set.
+- When the code does not meet a rule, mark it ❌ and say under **Not met yet** what happens, how often, and the smallest fix. Do not weaken the rule.
+
+### Decision cards
+
+    ### ABC-D1 <the choice>
+    a two-column table: Date, Situation, Chosen (and why), Evidence, Cost to us, Who, Look again when
+    a table: Option, For, Against
+
+Who is "the owner", "Claude" or "assumed, not confirmed". Write reasons as they were at the time; if a reason was not recorded, say "not recorded". A card is only added to. To change a choice, add a new card that says what it replaces.
+
+## Tests of the design
+
+`npm test` in `backend/` fails when:
+
+- the folders in `design/` and in the code differ, a version has no DESIGN.md, or a Usage row is missing;
+- a file lacks one of the five headings or its diagram;
+- an ID is defined twice or points nowhere, or a rule says ✅ without a real test;
+- a module is used past its `index` file, uses something that is neither a module nor shared code (`backend/src/shared/`, `web/src/lib/`), or modules use each other in a circle.
+
+It lists the rules that have no test or are not met, without failing.
 
 ## Rules
 
 1. A lower level may not contradict a higher one. Change the higher one first.
 2. Code and its design files change together.
-3. The text says only what is true now. Replace old text.
-4. A Decisions section is only added to. To change a choice, add an entry that says what it replaces.
-5. Each kind of data has one module that writes it.
-6. Every part is a module, the one that connects the others too. Only the start-up file and shared code are not. The web screens are one module, `web`, with no versions and no `index` file.
+3. The text says only what is true now. Replace old text. Decision cards are the exception.
+4. Each kind of data has one module that writes it.
+5. Every part is a module, the one that connects the others too. Only the start-up file and shared code are not. The web screens are one module, `web`, with no versions and no `index` file.
 
 ## Writing
 
-Plain words and short sentences. A MODULE.md is a specification, so it is as long as that needs. Keep a DESIGN.md short. Leave out a section that would be empty. Say what was checked and what was not. Name a makeshift part as makeshift.
+Plain words and short sentences. Prefer a table or the diagram to a paragraph. A specification is as long as it needs. Say what was checked and what was not. Name a makeshift part as makeshift.
 
 The repository is public: no real names, phone numbers, post text or secrets in any committed file, tests and examples included.
-
-## Templates
-
-MODULE.md: someone must be able to build the module again from this file alone.
-
-    # <Module>
-    At a glance            a two-column card: job, in, out, used by, version in use, requirement counts, agreed by the owner or not
-    ## Inputs              field, type, allowed values, what may be missing
-    ## Output              the same, and what each value means
-    ## Examples            made-up data, checked by running them
-    ## Requirements        a table: number R1, R2..., status (✅ tested, ⚪ not tested, ❌ gap), what is required, test or note
-    ## Gaps                requirements the code does not meet: what happens, how often, the smallest fix
-    ## Must never
-    ## Limits              speed, accuracy, size: the agreed number or "none agreed", and what was measured
-    ## Needs               other modules
-    ## Usage
-    | Folder | Used | When | With the others |
-    (one row for every version: used or not, in which cases, alone, first with a fallback, or compared)
-    ## Decisions           about the promise or the usage
-
-A requirement says what another module or a person would notice. How one version manages it goes in its DESIGN.md. A requirement number is never used again for something else. When the code does not meet a requirement, list it under Gaps; do not weaken the requirement.
-
-DESIGN.md
-
-    # <Module>: <version>
-    ## Approach
-    ## Rules               this version's own, numbered M1, M2... with their tests
-    ## Inner failures
-    ## Limits and makeshift parts
-    ## Libraries, data, services and cost
-    ## Tests and results   measured results
-    ## Decisions           about its inside
-
-A decision entry
-
-    ### <date> <the choice>
-    Situation: what forced the choice
-    | Option | For | Against |
-    Chosen: which, and why
-    Evidence: what was tried or measured, or "none"
-    Cost to us:
-    Who: the owner chose it / Claude chose it / assumed, not confirmed
-    Look again when:
-    Replaces:              only if it does
-
-Write reasons as they were at the time. If a reason was not recorded, write "not recorded". A missing part of an old entry may be filled in; what was chosen may not be changed.
 
 ## Deciding
 
