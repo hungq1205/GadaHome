@@ -18,7 +18,9 @@
 
 ## Writing
 
-Plain words and short sentences. About one page per file. Say what was checked and what was not. Name a stand-in as a stand-in. No real names, phone numbers or post text in these files or in tests.
+Plain words and short sentences. About one page per file. Say what was checked and what was not. Name a stand-in as a stand-in.
+
+The repository is public: no real names, phone numbers, post text or secrets in any committed file, tests included.
 
 ## Templates
 
