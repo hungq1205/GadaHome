@@ -9,7 +9,8 @@ import Ambient from './Ambient.jsx';
 import { createFinding } from './finding.js';
 import { createTuck } from './tuck.js';
 import { PICTURES } from './graphics.js';
-import { HI, LO, parse } from './parse.js';
+import { parse } from '../sentence-search/index.js';
+import { ITEMS, rangeOf } from '../search/data.js';
 import './home.css';
 import './finding.css';
 
@@ -28,27 +29,29 @@ let lastFirst = null;   // the picture the previous search began with, so two in
  * The wind plays along: it draws everything in `delay` ms after the text box starts to shrink, and blows the page empty when the marker lands.
  * While someone writes, everything behind the text box moves in slow motion and the homes wait behind it (tuck.js).
  */
-export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, mapReady, back = false, tryout = 0, pace = 1, delay = 300, amount, reach, pull, corner, fill, leaves, strong, storm, entrance = 2, replay }) {
+export default function Home({ savedCount = 0, onSaved, onSearch, onDone, onOpen, onMap, mapReady, back = false, tryout = 0, pace = 1, delay = 300, amount, reach, pull, corner, fill, leaves, strong, storm, entrance = 2, replay }) {
   const el = useRef(null), head = useRef(null), fx = useRef(null), tm = useRef([]);
   const refs = { root: useRef(null), box: useRef(null), send: useRef(null), strip: useRef(null) };
   const [text, setTextRaw] = useState(''), [man, setMan] = useState(NONE), [focused, setFocused] = useState(false), [busy, setBusy] = useState(false);
   const bg = useRef(null), ready = useRef(false), run = useRef(null), homes = useRef(null), gone = useRef(false), calm = useRef(null);
   ready.current = !!mapReady;
-  const parsed = useMemo(() => parse(text), [text]);
+  const names = useMemo(() => ITEMS.map(d => d.name + ' ' + d.addr), []);
+  const parsed = useMemo(() => parse(text, { names }), [text]);
+  const types = parsed.types ?? ['house'], range = rangeOf(types);
 
   // clicks win over the text until the text says something new about the same thing
   const f = {
     room: man.room !== undefined ? man.room : parsed.room,
-    lo: man.lo ?? parsed.lo ?? LO, hi: man.hi ?? parsed.hi ?? HI,
+    lo: man.lo ?? parsed.lo ?? range.lo, hi: man.hi ?? parsed.hi ?? range.hi,
     am: Object.fromEntries(['pet', 'furn', 'yard', 'park'].map(k => [k, man.am[k] ?? !!parsed.am[k]]))
   };
   const upd = p => setMan(m => ({ ...m, ...p, am: { ...m.am, ...p.am } }));
   const setText = v => {
-    const n = parse(v);
+    const n = parse(v, { names });
     setMan(m => {
       const o = { ...m, am: { ...m.am } };
       if (n.room !== parsed.room) delete o.room;
-      if (n.lo !== parsed.lo || n.hi !== parsed.hi) { delete o.lo; delete o.hi; }
+      if (n.lo !== parsed.lo || n.hi !== parsed.hi || String(n.types) !== String(parsed.types)) { delete o.lo; delete o.hi; }
       for (const k of ['pet', 'furn', 'yard', 'park']) if (!!n.am[k] !== !!parsed.am[k]) delete o.am[k];
       return o;
     });
@@ -89,7 +92,7 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
   const submit = (short = false) => {
     if (busy) return;
     setBusy(true); gone.current = true; calm.current(); document.activeElement?.blur?.();
-    const what = { q: parsed.area || '', text, filters: { room: f.room, am: f.am, lo: f.lo, hi: f.hi } };
+    const what = { q: [parsed.street, parsed.area].filter(Boolean).join(' '), text, filters: { types, room: f.room, am: f.am, lo: f.lo, hi: f.hi } };
     if (reduce) return leave(() => { onSearch(what); onDone(); });
 
     const home = el.current, r = home.getBoundingClientRect(), at = { x: r.width / 2, y: r.height / 2 + 20 };
@@ -118,11 +121,11 @@ export default function Home({ savedCount = 0, onSearch, onDone, onOpen, onMap, 
   return (
     <div className="home" ref={el}>
       <Ambient amount={amount} reach={reach} pull={pull} corner={corner} fill={fill} leaves={leaves} strong={strong} storm={storm} entrance={entrance} replay={replay} slow={focused} ref={bg} />
-      <Sidebar savedCount={savedCount} onMap={onMap} still={back} />
+      <Sidebar savedCount={savedCount} onSaved={onSaved} onMap={onMap} still={back} />
       <main>
         <div className="mid">
           <h1 ref={head} aria-label="Xin chào! Sẵn sàng tìm nhà mới chưa?">{'Xin chào! Sẵn sàng tìm nhà mới chưa?'.split(' ').map((w, i) => <span key={i} aria-hidden="true" className={i < 2 ? 'dim' : ''}>{w}</span>)}</h1>
-          <Composer text={text} setText={setText} f={f} upd={upd} parsed={parsed} onSubmit={() => submit()} onFocusChange={setFocused} busy={busy} fx={fx} refs={refs} />
+          <Composer text={text} setText={setText} f={f} upd={upd} parsed={parsed} types={types} range={range} onSubmit={() => submit()} onFocusChange={setFocused} busy={busy} fx={fx} refs={refs} />
           {picks().length > 0 && <Previews onOpen={id => { if (busy) return; setBusy(true); leave(() => onOpen?.(id)); }} />}
         </div>
       </main>

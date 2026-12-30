@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CSS, play, popIn, reduce, squish, ticks } from '../lib/motion.js';
-import { HI, LO, MAX, MIN } from './parse.js';
 import * as I from './icons.jsx';
 
 const HINTS = ['Mô tả ngôi nhà bạn vẫn hằng mơ tới…', '3 phòng ngủ ở Long Biên, dưới 15 triệu, có sân vườn…', 'Nhà ở Tây Hồ cho nuôi mèo, tầm 17 triệu…'];
 const AMS = [['pet', 'Thú cưng'], ['furn', 'Nội thất'], ['yard', 'Sân vườn']];
 const tr = n => String(n).replace('.', ',');
-export const priceLabel = (lo, hi) => lo <= MIN ? `dưới ${tr(hi)} triệu` : hi >= MAX ? `trên ${tr(lo)} triệu` : `${tr(lo)}–${tr(hi)} triệu`;
+// the usual price bands of each kind, in triệu
+const QUICK = { house: [[10, 15], [15, 20], [20, 40]], room: [[1, 3], [3, 5], [5, 15]], both: [[1, 5], [5, 10], [10, 40]] };
+export const priceLabel = (lo, hi, { min: MIN, max: MAX }) => lo <= MIN ? `dưới ${tr(hi)} triệu` : hi >= MAX ? `trên ${tr(lo)} triệu` : `${tr(lo)}–${tr(hi)} triệu`;
 
 // A chip that reacts whenever it turns on or off, whether it was clicked or switched by the text.
 function Chip({ on, className = '', children, ...p }) {
@@ -44,11 +45,12 @@ function Ink({ text, fresh }) {
   })}{'\u200b'}</div>;
 }
 
-export default function Composer({ text, setText, f, upd, parsed, onSubmit, onFocusChange, busy, fx, refs }) {
+export default function Composer({ text, setText, f, upd, parsed, types, range, onSubmit, onFocusChange, busy, fx, refs }) {
   const { root, box, send, strip } = refs;
   const ta = useRef(null), ink = useRef(null), bar = useRef(null), inside = useRef(false), field = useRef(null), spark = useRef(null), seg = useRef(null), thumb = useRef(null), pop = useRef(null), popBtn = useRef(null);
   const [fresh, setFresh] = useState(null), [more, setMore] = useState(false), [open, setOpen] = useState(false), [stripOn, setStripOn] = useState(true);
   const lastH = useRef(0), prevRoom = useRef(null), hadText = useRef(false), closing = useRef(false);
+  const { min: MIN, max: MAX, lo: LO, hi: HI } = range, quick = QUICK[types.length > 1 ? 'both' : types[0]];
   const priceOn = f.lo !== LO || f.hi !== HI;
   const at = (el, n = 5, spread = 150, dir = -90, color = '#FF4A0D') => { const r = el.getBoundingClientRect(), o = fx.current.getBoundingClientRect(); ticks(fx.current, r.left - o.left + r.width / 2, r.top - o.top + r.height / 2, color, n, spread, dir); };
 
@@ -112,9 +114,11 @@ export default function Composer({ text, setText, f, upd, parsed, onSubmit, onFo
 
   /* smart strip: reads back what it understood; tucks solidly behind the box when dismissed */
   const toks = [];
+  if (parsed.types) toks.push(['type', parsed.types.map(t => (t === 'room' ? 'Phòng trọ' : 'Nhà riêng')).join(', ')]);
   if (parsed.room && f.room === parsed.room) toks.push(['room', parsed.room + ' phòng ngủ']);
+  if (parsed.street) toks.push(['street', parsed.street]);
   if (parsed.area) toks.push(['area', parsed.area]);
-  if (parsed.hi != null && f.lo === parsed.lo && f.hi === parsed.hi) toks.push(['price', priceLabel(parsed.lo, parsed.hi)]);
+  if (parsed.hi != null && f.lo === parsed.lo && f.hi === parsed.hi) toks.push(['price', priceLabel(parsed.lo, parsed.hi, range)]);
   AMS.concat([['park', 'Chỗ để xe']]).forEach(([k, l]) => parsed.am[k] && f.am[k] && toks.push([k, l]));
   const nTok = useRef(0);
   useEffect(() => { if (toks.length > nTok.current) { at(spark.current, 4, 200, -90); squish(spark.current); } nTok.current = toks.length; }, [toks.length]);
@@ -146,7 +150,7 @@ export default function Composer({ text, setText, f, upd, parsed, onSubmit, onFo
           </div>
         </div>
         <div className="cp-row">
-          <span data-piece ref={popBtn}><Chip on={priceOn} className="solo" aria-pressed={undefined} aria-expanded={open} aria-label={'Khoảng giá: ' + priceLabel(f.lo, f.hi)} onClick={() => (open ? close() : setOpen(true))}><I.Sliders s={14} />{priceOn ? priceLabel(f.lo, f.hi) : 'Khoảng giá'}</Chip></span>
+          <span data-piece ref={popBtn}><Chip on={priceOn} className="solo" aria-pressed={undefined} aria-expanded={open} aria-label={'Khoảng giá: ' + priceLabel(f.lo, f.hi, range)} onClick={() => (open ? close() : setOpen(true))}><I.Sliders s={14} />{priceOn ? priceLabel(f.lo, f.hi, range) : 'Khoảng giá'}</Chip></span>
           <div className={'group beds' + (more ? ' wide' : '')} data-piece ref={seg} role="group" aria-label="Số phòng ngủ">
             <i className="bthumb" ref={thumb} aria-hidden="true" />
             {['4+', '3', '2', '1'].map(v => <button type="button" key={v} data-v={v} className={'chip' + (f.room === v ? ' lit' : '') + (v === '1' ? ' extra' : '')} tabIndex={v === '1' && !more ? -1 : 0} aria-pressed={f.room === v} aria-label={v + ' phòng ngủ'} onClick={e => { squish(e.currentTarget.firstChild); upd({ room: f.room === v ? null : v }); }}><span>{v}<I.Bed s={13} w={2} /></span></button>)}
@@ -166,7 +170,7 @@ export default function Composer({ text, setText, f, upd, parsed, onSubmit, onFo
           <input type="range" min={MIN} max={MAX} step=".5" value={f.hi} aria-label="Giá cao nhất" onChange={e => upd({ hi: Math.max(+e.target.value, f.lo + 1), lo: f.lo })} />
         </div>
         <div className="vals"><span>{tr(f.lo)} triệu</span><span>{tr(f.hi)} triệu</span></div>
-        <div className="quick">{[[10, 15], [15, 20], [20, 40]].map(([a, b]) => <Chip key={a} on={f.lo === a && f.hi === b} onClick={() => upd({ lo: a, hi: b })}>{priceLabel(a, b).replace(' triệu', ' tr')}</Chip>)}</div>
+        <div className="quick">{quick.map(([a, b]) => <Chip key={a} on={f.lo === a && f.hi === b} onClick={() => upd({ lo: a, hi: b })}>{priceLabel(a, b, range).replace(' triệu', ' tr')}</Chip>)}</div>
       </div>}
       </div>
       {stripOn && <div className="strip" ref={strip}>

@@ -21,14 +21,14 @@ Install on a local disk, not inside the shared project folder. With Docker, this
 | File | Job | Stand-in? |
 | --- | --- | --- |
 | migrations/001_init.sql | Tables. Columns are filled from the extractor's field names | |
-| src/listing-store/ | The only code that writes listings | |
-| src/importer/ | Loads labelled posts, joins exact reposts | Yes, until the scanner sends posts |
-| src/locator/ | Address words to a map point | Yes, until a real geocoder |
-| src/publish-rule/ | Shown or held for review | Yes, the full rule is stage 2 |
-| src/listings-search/server.ts | GET /health, /search, /cards, /listings/:id. Contact only in the last | |
-Each module is a folder, and other modules import only its index.ts (a test checks this). `src/shared/` holds the database connection and migrations.
+| src/listing-store/postgres/ | The only code that writes listings | |
+| src/importer/labelled-file/ | Loads labelled posts, joins exact reposts | Yes, until the scanner sends posts |
+| src/locator/map-names/ | Address words to a map point | Yes, until a real geocoder |
+| src/publish-rule/pin-and-contact/ | Shown or held for review | Yes, the full rule is stage 2 |
+| src/listings-search/send-all/server.ts | GET /health, /search, /cards, /listings/:id. Contact only in the last | |
+Each module is a folder with one folder for each version inside; other modules import only its index.ts. The design files are in ../design, and a test checks that the two match. `src/shared/` holds the database connection and migrations.
 
-| src/listings-search/limit.ts | Request limit per visitor: details 40 a minute and 300 a day | Yes, counts are lost on restart |
+| src/listings-search/send-all/limit.ts | Request limit per visitor: details 40 a minute and 300 a day | Yes, counts are lost on restart |
 
 ## Result on the collected data
 
@@ -45,5 +45,5 @@ Pins of all 608: 528 on a street, building or area name, 24 at a district centre
 
 - A listing where only the district is known is published, with its pin at the district centre.
 - A listing with no pin or no contact is held for review.
-- District centres and radiuses in src/locator/districts.ts are approximate, typed by hand.
+- District centres and radiuses in src/locator/map-names/districts.ts are approximate, typed by hand.
 - Two posts are one home only when their words are identical.

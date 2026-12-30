@@ -5,9 +5,7 @@
 !/.gitignore
 !/.github/
 !/CLAUDE.md
-!/GUIDE.md
-!/DESIGN.md
-!/DECISIONS.md
+!/design/
 !/README.md
 !/COLAB.md
 !/dev.bat
