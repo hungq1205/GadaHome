@@ -24,7 +24,7 @@ flowchart LR
 
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
-| SAV-M1 | Write the list of ids to `localStorage` on every change; read errors and write errors are swallowed | `saved.js` | — | — | 🟡 |
+| SAV-M1 | Write the list of ids to `localStorage` on every change; read errors and write errors are swallowed | `store.js`, `saved.js` | SAV-T1, SAV-T2 | — | ✅ |
 | SAV-M2 | Listen for the browser's `storage` event for the same key | `saved.js` | — | — | 🟡 |
 
 ## What is it made of?
@@ -32,6 +32,7 @@ flowchart LR
 | Part | What it holds |
 | --- | --- |
 | `saved.js` | one React hook |
+| `store.js` | reading and writing the kept list |
 
 ## Why this way?
 

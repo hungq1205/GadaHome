@@ -153,6 +153,22 @@ function describe() {
     await act(other, { action: 'keep' });
   });
 
+  test('REV-T4 a corrected address that cannot be found takes the old pin off and holds the listing', async () => {
+    await take(post('moved', 'phong chuyen cho', { phones: ['0900000007'] }));
+    const id = listingId('test', 'moved', 0);
+    const lost = createServer(db);
+    reviewRoutes(lost, db, { token, locate: () => ({ lat: null, lon: null, match: 'none' }) });
+    const save = (payload: object) => lost.inject({ method: 'POST', url: '/review/listings/' + id, headers: owner, payload });
+    const pin = async () => (await db.query('SELECT status, place_match, geom IS NOT NULL AS pinned FROM listings WHERE id = $1', [id])).rows[0];
+    assert.equal(await status(id), 'published');
+    await save({ action: 'save', edit: { address: 'ngo khong co tren ban do' } });
+    assert.deepEqual(await pin(), { status: 'review', place_match: 'none', pinned: false });
+    assert.equal((await save({ action: 'approve' })).json().result, 'needs_point');
+    await save({ action: 'approve', edit: { address: 'van khong co', point: '21.03, 105.8' } });
+    assert.deepEqual(await pin(), { status: 'published', place_match: 'building', pinned: true });
+    await lost.close();
+  });
+
   test('REP-T3 blocking takes down every listing with the number and hides later ones, and can be undone', async () => {
     await take(post('2', 'phong hai', { phones: ['+84 900 000 001'] }));
     const second = listingId('test', '2', 0);

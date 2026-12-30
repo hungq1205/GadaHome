@@ -46,14 +46,14 @@ flowchart LR
 
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
-| LST-R1 | Be the only code that writes `listings` and `overrides` | postgres | — | — | 🟡 |
-| LST-R2 | Leave a value empty when the post did not say; never guess one | LST-M1 | — | — | 🟡 |
+| LST-R1 | Be the only code that writes `listings` and `overrides` | postgres | SYS-T7 | — | ✅ |
+| LST-R2 | Leave a value empty when the post did not say; never guess one | LST-M1 | LST-T5 | — | ✅ |
 | LST-R3 | Keep a hidden price (`5x`) as written and leave the price empty | LST-M1 | LST-T1 | LST-D2 | ✅ |
 | LST-R4 | Keep phone numbers apart and take them out of every text a card shows | LST-M2 | LST-T1, LST-T2, REV-T3 | — | ✅ |
 | LST-R5 | Give a home the same number every time it is read from the same post | LST-M3 | LST-T3 | LST-D4 | ✅ |
 | LST-R6 | Keep a change by hand, and apply it again when the listing is stored again | LST-M4 | REV-T2 | LST-D5 | ✅ |
-| LST-R7 | Allow only the statuses `published`, `review`, `hidden`, `expired` | LST-M5 | — | — | 🟡 |
-| LST-R8 | On a newer post of the same words, move the date forward and bring an expired listing back, never a hidden one | LST-M6 | EXP-T1 (expired only) | — | 🟡 |
+| LST-R7 | Allow only the statuses `published`, `review`, `hidden`, `expired` | LST-M5 | LST-T5 | — | ✅ |
+| LST-R8 | On a newer post of the same words, move the date forward and bring an expired listing back, never a hidden one | LST-M6 | EXP-T1, LST-T4 | — | ✅ |
 
 **Limits:** a number spelled in words, or split by letters, is not recognised. Whether the stored fields match what each post says is not checked.
 

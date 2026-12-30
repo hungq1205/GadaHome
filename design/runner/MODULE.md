@@ -38,9 +38,9 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | RUN-R1 | Make one job for one kind and key, however often it is asked | RUN-M1 | RUN-T1 | — | ✅ |
 | RUN-R2 | Try a failed job again after a longer wait, and mark it failed after five tries | RUN-M2 | RUN-T1 | — | ✅ |
-| RUN-R3 | Take again a job whose worker stopped | RUN-M3 | — | — | 🟡 |
+| RUN-R3 | Take again a job whose worker stopped | RUN-M3 | RUN-T2 | — | ✅ |
 | RUN-R4 | Ask for a daily kind once per Hanoi date, however often the server restarts | RUN-M4 | — | — | 🟡 |
-| RUN-R5 | Keep looking after the database was away | RUN-M4 | — | — | 🟡 |
+| RUN-R5 | Keep looking after the database was away | RUN-M4 | RUN-T3 | — | ✅ |
 | RUN-R6 | Know nothing about listings; a handler must be safe to repeat | postgres-queue | — | — | 🟡 |
 
 ## What is it made of?

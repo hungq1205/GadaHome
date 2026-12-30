@@ -27,7 +27,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | REV-M1 | Do not add the addresses at all without a long enough token | `review.ts` | REV-T1 | — | ✅ |
 | REV-M2 | Check the count of wrong tries before comparing, and compare in constant time | `review.ts` | REV-T1 | — | ✅ |
-| REV-M3 | Put post text on the page with `textContent`; a content policy allows only the page's own script | `page.js`, `review.ts` | REV-T1 (header only) | — | 🟡 |
+| REV-M3 | Put post text on the page with `textContent`; a content policy allows only the page's own script | `page.js`, `review.ts` | REV-T1, REV-T6 | — | ✅ |
 | REV-M4 | On approve, ask the Publish rule; on a typed point, check the Hanoi box | `review.ts` | REV-T2 | — | ✅ |
 
 **Tried** in a test browser with made-up posts.

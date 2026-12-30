@@ -70,7 +70,7 @@ export const expireOlderThan = async (db: pg.Pool | pg.ClientBase, days: number)
 export interface Change {
   status?: 'published' | 'review' | 'hidden';
   address?: string | null; district?: string | null; price_from?: number | null; price_to?: number | null; area_m2?: number | null;
-  lat?: number; lon?: number; place_match?: string;
+  lat?: number | null; lon?: number | null; place_match?: string;
 }
 const BY_HAND = ['status', 'address', 'district', 'price_from', 'price_to', 'area_m2', 'place_match'] as const;
 

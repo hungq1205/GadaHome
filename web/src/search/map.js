@@ -5,12 +5,12 @@ import { homeIcon } from '../lib/homeIcons.js';
 import { DATA, ITEMS } from './data.js';
 import { KINDS, PLACES } from './places.js';
 import { NEAR, group as merge } from '../pin-placer/index.js';
+import { homePin } from './pin-html.js';
 
 const CLOSE = 14.5;                 // the closest the map goes by itself
 const GLIDE = { duration: .7, easeLinearity: .15 };
 const PIN = type => `<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon">${homeIcon(type)}</span></span>`;
 // names come from strangers' posts and go into markup, so they are escaped
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 /**
  * `ids`   the homes that match when the page starts
@@ -53,7 +53,7 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
   const spot = m => m.getElement()?.querySelector('.pl');
 
   ITEMS.forEach(d => {
-    const html = `<div class="mk${d.match === 'district' ? ' rough' : ''}" data-id="${esc(d.id)}"><div class="pw"><button class="pp" aria-label="Xem ${esc(d.name)} trên bản đồ">${PIN(d.type)}<b class="more" hidden></b></button></div></div>`;
+    const html = homePin(d, PIN(d.type));
     pins[d.id] = L.marker(d.ll, { keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html }) }).addTo(map);
     if (!shown.has(d.id)) pin(d.id).style.display = 'none';
   });

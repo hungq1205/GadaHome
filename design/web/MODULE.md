@@ -34,7 +34,7 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
 | WEB-R1 | Ask for a phone number only when a listing is opened | `api.js` | SRCH-T1 (server side only) | — | 🟡 |
-| WEB-R2 | Escape names from posts before they reach the page | `map.js` | — | — | 🟡 |
+| WEB-R2 | Escape names from posts before they reach the page | `pin-html.js` | WEB-T1 | — | ✅ |
 | WEB-R3 | Never show sample homes or sample places beside real listings | `main.jsx`, `places.js` | — | WEB-D2 | 🟡 |
 | WEB-R4 | When listings cannot load, say so and offer retry | `main.jsx` | — | — | 🟡 |
 | WEB-R5 | Not wait more than 3.5 s for the map background | `map.js` | — | — | 🟡 |
@@ -52,7 +52,7 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 | --- | --- |
 | Front page | `home/` |
 | Search page, list, filters | `search/Search.jsx`, `Results.jsx`, `Filters.jsx` |
-| Map and pins | `search/map.js` |
+| Map and pins | `search/map.js`, `search/pin-html.js` |
 | Listing sheet and page | `search/Room.jsx`, `Detail.jsx` |
 | Loading real listings | `search/api.js`, `main.jsx` |
 

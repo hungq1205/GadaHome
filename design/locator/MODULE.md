@@ -70,7 +70,7 @@ A wrong point is worse than no point. ✅ tested · 🟡 not tested, or only in 
 | LOC-R13 | Read a district's name with no road word as the district, not as a street of that name | — | — | — | ❌ |
 | LOC-R14 | Give the same answer for the same input, and never fail on any text | map-names | — | — | 🟡 |
 | LOC-R15 | Never make up a point: it is one the map knowledge holds, or a district centre | LOC-M10 | — | — | 🟡 |
-| LOC-R16 | Never send a phone number or a person's name to an outside service (the address may contain one) | map-names | — | LOC-D1 | 🟡 |
+| LOC-R16 | Never send a phone number or a person's name to an outside service (the address may contain one) | map-names | LOC-T9 | LOC-D1 | ✅ |
 
 **Not met yet**
 

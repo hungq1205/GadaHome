@@ -92,3 +92,21 @@ test('SYS-T3 modules do not depend on each other in a circle', async () => {
   assert.equal(circle(uses)?.join(' -> '), undefined);
   assert.deepEqual(circle(new Map([['a', new Set(['b'])], ['b', new Set(['c'])], ['c', new Set(['a'])]])), ['a', 'b', 'c', 'a']);
 });
+
+// Which module may write each table.
+const OWNS: Record<string, string> = {
+  listings: 'listing-store', overrides: 'listing-store', media: 'photos', reports: 'reports', blocked_phones: 'reports',
+  jobs: 'runner', raw_posts: 'pipeline', extractions: 'pipeline', listing_sources: 'pipeline', migrations: 'shared',
+};
+
+test('SYS-T7 each table is written by one module only', async () => {
+  const src = new URL('backend/src/', root), wrong: string[] = [], written = new Set<string>();
+  for (const file of (await readdir(src, { recursive: true })).filter(f => f.endsWith('.ts'))) {
+    for (const [, table] of (await readFile(new URL(file, src), 'utf8')).matchAll(/\b(?:INSERT INTO|UPDATE|DELETE FROM|TRUNCATE)\s+([a-z_]+)\b/g)) {
+      written.add(table);
+      if (!file.startsWith(OWNS[table] + '/')) wrong.push(`${file} writes ${table}, which belongs to ${OWNS[table] ?? 'no module'}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.deepEqual([...written].sort(), Object.keys(OWNS).sort());
+});

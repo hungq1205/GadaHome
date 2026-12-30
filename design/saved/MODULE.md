@@ -29,9 +29,9 @@ flowchart LR
 
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
-| SAV-R1 | Keep marks after a reload, with no account | SAV-M1 | — | SAV-D1 | 🟡 |
-| SAV-R2 | Send nothing anywhere | SAV-M1 | — | — | 🟡 |
-| SAV-R3 | Still work for the visit when storage is refused or damaged | SAV-M1 | — | — | 🟡 |
+| SAV-R1 | Keep marks after a reload, with no account | SAV-M1 | SAV-T1 (the storing, not the screen) | SAV-D1 | 🟡 |
+| SAV-R2 | Send nothing anywhere | SAV-M1 | SAV-T3 | — | ✅ |
+| SAV-R3 | Still work for the visit when storage is refused or damaged | SAV-M1 | SAV-T2 | — | ✅ |
 | SAV-R4 | Follow changes made in another tab | SAV-M2 | — | — | 🟡 |
 | SAV-R5 | Keep an unmarked card in the saved list until the list is left | the screens (`Search.jsx`) | — | — | 🟡 |
 | SAV-R6 | Keep, but not count, a mark for a listing that left the site | the screens (`App.jsx`) | — | — | 🟡 |
