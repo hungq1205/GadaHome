@@ -48,3 +48,14 @@ Who: the owner chose it. The repository is not created yet.
 Passed over: a separate report tab for each module.
 Why: the design and its reasons sit next to the code and are written once.
 Who: the owner asked for baselines with decisions beside them; Claude chose the layout.
+
+## 2026-12-30 Code and baselines go in the existing public GadaHome repository
+Passed over: a new private repository.
+Why: one place, and it already deploys the site. So nothing with names, phone numbers or secrets may be committed.
+Who: the owner chose it.
+Replaces: "History in a private GitHub repository".
+
+## 2026-12-30 The repository mirrors the project folder, with the web app in web/
+Passed over: leaving the web app at the top of the repository.
+Why: the two stay the same shape, and baselines sit next to their code. The Pages workflow builds from web/.
+Who: Claude chose it, on a branch for the owner to look at before it reaches main.
