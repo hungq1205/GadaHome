@@ -9,12 +9,21 @@ export function createLimiter(now = () => Date.now()) {
     return w;
   };
   /** Seconds to wait, or 0 to go ahead. */
-  return function check(who: string, limit: Limit) {
+  function check(who: string, limit: Limit) {
     if (seen.size > 100_000) for (const [key, w] of seen) if (w.until <= now()) seen.delete(key);
     for (const [name, span] of [['minute', 60_000], ['day', 86_400_000]] as const) {
       const w = window(`${who} ${name}`, span);
       if (++w.count > limit[name]) return Math.ceil((w.until - now()) / 1000);
     }
     return 0;
+  }
+  /** The same, without counting this time. */
+  check.waiting = (who: string, limit: Limit) => {
+    for (const name of ['minute', 'day'] as const) {
+      const w = seen.get(`${who} ${name}`);
+      if (w && w.until > now() && w.count >= limit[name]) return Math.ceil((w.until - now()) / 1000);
+    }
+    return 0;
   };
+  return check;
 }

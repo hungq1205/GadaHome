@@ -8,7 +8,7 @@ Takes the sentence, the addresses of the loaded listings and the kinds already c
 
 ## When it fails
 
-Words it does not understand change nothing, and the normal filters still work. It does not yet say which words those were.
+Words it does not understand set no filter, but the search page still matches the typed text against names and addresses; the normal filters still work. It does not yet say which words those were.
 
 ## Rules every version follows
 

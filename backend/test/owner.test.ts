@@ -49,6 +49,13 @@ function describe() {
     assert.equal((await db.query("SELECT state FROM jobs WHERE kind = 'broken'")).rows[0].state, 'failed');
   });
 
+  test('the details limit holds however the address is written', async () => {
+    const strict = createServer(db, { limits: { details: { minute: 1, day: 9 }, rest: { minute: 100, day: 100 } } });
+    assert.equal((await strict.inject('/listings/' + first)).statusCode, 200);
+    assert.equal((await strict.inject('/%6Cistings/' + first)).statusCode, 429);
+    await strict.close();
+  });
+
   test('a listing not seen for 30 days expires, and the same words posted again bring it back', async () => {
     await take(post('old', 'phong cu', { phones: ['0900000002'] }, new Date(Date.now() - 40 * 86400_000).toISOString()));
     const old = listingId('test', 'old', 0);
@@ -68,6 +75,14 @@ function describe() {
     assert.equal((await app.inject({ method: 'POST', url: '/listings/5/report', payload: { reason: 'rented' } })).statusCode, 404);
   });
 
+  test('many reports of one kind do not crowd out a removal request', async () => {
+    const send = (reason: string) => app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason } });
+    for (let i = 0; i < 25; i++) await send('rented');
+    await send('remove');
+    const n = (await db.query('SELECT reason, count(*)::int AS n FROM reports WHERE open GROUP BY reason ORDER BY reason')).rows;
+    assert.deepEqual(n, [{ reason: 'remove', n: 1 }, { reason: 'rented', n: 20 }]);
+  });
+
   test('the site may send a report from its own address, and nobody else is told they may', async () => {
     const ask = (origin: string) => app.inject({ method: 'OPTIONS', url: `/listings/${first}/report`, headers: { origin } });
     const ours = await ask('http://site.test');
@@ -79,6 +94,11 @@ function describe() {
   test('the review queue needs the token, and is absent without one', async () => {
     assert.equal((await app.inject('/review/queue')).statusCode, 401);
     assert.equal((await app.inject({ url: '/review/queue', headers: { authorization: 'Bearer wrong' } })).statusCode, 401);
+    assert.equal((await app.inject({ method: 'POST', url: '/review/listings/' + first, payload: { action: 'reject' } })).statusCode, 401);
+    // after ten wrong tries from one address, even the right token waits
+    const from = { remoteAddress: '10.0.0.9' };
+    for (let i = 0; i < 12; i++) await app.inject({ url: '/review/queue', headers: { authorization: 'Bearer guess' + i }, ...from });
+    assert.equal((await app.inject({ url: '/review/queue', headers: owner, ...from })).statusCode, 429);
     const closed = createServer(db);
     assert.equal(reviewRoutes(closed, db, { token: 'short' }), false);
     assert.equal((await closed.inject('/review')).statusCode, 404);

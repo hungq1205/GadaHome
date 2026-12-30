@@ -38,3 +38,12 @@ test('a hidden price is kept as written, and a phone number never stays in the a
   assert.equal(r.details.deposit_months, 1);
   assert.equal(r.columns.address, 'ngõ 1 Láng');
 });
+
+test('a phone number is taken out of any text, however it is spelled', () => {
+  const spelled = ['0900 - 000 - 000', '(090) 000 0000', '+84 900.000.000', '(+84) 900-000-000', '0900000000'];
+  for (const phone of spelled) {
+    const { columns, details } = toRecord({ type: 'room', address: 'ngõ 10 Trần Vỹ ' + phone, available: 'gọi ' + phone });
+    assert.doesNotMatch(JSON.stringify([columns, details]), /\d{3}[ .)-]*\d{3}/, phone);
+    assert.match(String(columns.address), /^ngõ 10 Trần Vỹ/);
+  }
+});

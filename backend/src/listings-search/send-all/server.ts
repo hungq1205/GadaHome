@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import type pg from 'pg';
 import { createLimiter, type Limit } from '../../shared/limit.ts';
 import { LIVE_LINKS } from '../../photos/index.ts';
+import { newestPost } from '../../listing-store/index.ts';
 
 const CARD = `l.id::text, l.kind, l.address, l.district, l.price_from, l.price_to, l.negotiable, l.area_m2, l.bedrooms, l.bathrooms, l.floors, l.on_floor,
   l.furnishing, l.private_bathroom, l.washer, l.elevator, l.balcony_or_yard, l.car_access, l.motorbike_parking, l.landlord_free, l.pets,
@@ -33,7 +34,7 @@ export function createServer(db: pg.Pool, { origins = [] as string[], logger = f
     if (origin && origins.includes(origin)) reply.header('access-control-allow-origin', origin).header('vary', 'origin');
     // the browser asks before it sends a report from the site's own address
     if (request.method === 'OPTIONS') return reply.header('access-control-allow-methods', 'GET, POST').header('access-control-allow-headers', 'content-type').code(204).send();
-    const details = request.method === 'GET' && request.url.startsWith('/listings/');
+    const details = request.routeOptions.url === '/listings/:id';
     const wait = check(`${details ? 'details' : 'rest'} ${request.ip}`, details ? limits.details : limits.rest);
     if (wait) return reply.code(429).header('retry-after', wait).send({ error: 'too_many_requests' });
   });
@@ -71,9 +72,7 @@ export function createServer(db: pg.Pool, { origins = [] as string[], logger = f
     const { id } = request.params as { id: string };
     const listing = (await db.query(`SELECT ${CARD}, l.phones FROM listings l WHERE ${SHOWN} AND l.id = $1`, [id])).rows[0];
     if (!listing) return reply.code(404).send({ error: 'not_found' });
-    const post = (await db.query(
-      `SELECT r.body, r.url, r.poster_url FROM listing_sources s JOIN raw_posts r ON r.id = s.raw_post_id
-       WHERE s.listing_id = $1 ORDER BY r.posted_at DESC NULLS LAST, r.id DESC LIMIT 1`, [id])).rows[0];
+    const post = (await db.query(newestPost('$1'), [id])).rows[0];
     const { phones, ...card } = listing;
     return { ...card, text: post?.body ?? null, contact: { phones, posterUrl: post?.poster_url ?? null, postUrl: post?.url ?? null } };
   });

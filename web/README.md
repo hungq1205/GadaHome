@@ -32,7 +32,7 @@ Start the backend first (see ../backend/README.md), then:
 
     npm run dev -- --mode real       # reads VITE_API_URL from .env.real
 
-Without `--mode real` the site shows the samples, as before. In real mode the invented places are left out, and the front page shows its row of homes only when some have photos. Do not publish a real-mode build yet: phone numbers are only protected by a simple request limit, and there is no way to report or remove a listing.
+Without `--mode real` the site shows the samples, as before. In real mode the invented places are left out, and the front page shows its row of homes only when some have photos. Do not publish a real-mode build yet: phone numbers are only protected by a simple request limit.
 
 ## Where things live
 - `src/App.jsx`: the two pages, and how one makes way for the other

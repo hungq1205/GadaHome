@@ -22,7 +22,7 @@
 3. The text says only what is true now. Replace old text.
 4. A Decisions section is only added to. To change a choice, add an entry that says what it replaces.
 5. Each kind of data has one module that writes it.
-6. Every part is a module, the one that connects the others too. Only the start-up file and `shared` are not.
+6. Every part is a module, the one that connects the others too. Only the start-up file and shared code are not. The web screens are one module, `web`, with no versions and no `index` file.
 
 ## Writing
 

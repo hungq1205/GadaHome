@@ -3,22 +3,21 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { changeListing, type Change } from '../../listing-store/index.ts';
+import { changeListing, newestPost, type Change } from '../../listing-store/index.ts';
 import type { Spot } from '../../locator/index.ts';
 import { publishStatus } from '../../publish-rule/index.ts';
-import { openReports, settle, unblock } from '../../reports/index.ts';
+import { isBlocked, openReports, settle, unblock } from '../../reports/index.ts';
 import { createLimiter } from '../../shared/limit.ts';
 
 export const TOKEN_LENGTH = 16;
+const WRONG_TOKENS = { minute: 10, day: 100 };
 const file = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const digest = (s: string) => createHash('sha256').update(s).digest();
 const HANOI = { south: 20.5, north: 21.4, west: 105.2, east: 106.1 };
 
 const LISTING = `l.id::text, l.kind, l.status, l.address, l.district, l.price_from, l.price_to, l.area_m2, l.phones, l.posted_at,
   l.place_match, ST_Y(l.geom) AS lat, ST_X(l.geom) AS lon, p.body AS text, p.url AS post_url, p.poster_url`;
-const FROM = `listings l LEFT JOIN LATERAL (
-  SELECT r.body, r.url, r.poster_url FROM listing_sources s JOIN raw_posts r ON r.id = s.raw_post_id
-  WHERE s.listing_id = l.id ORDER BY r.posted_at DESC NULLS LAST, r.id DESC LIMIT 1) p ON true`;
+const FROM = `listings l LEFT JOIN LATERAL (${newestPost('l.id')}) p ON true`;
 
 export interface Edit { address?: string; district?: string; price_from?: number | null; price_to?: number | null; area_m2?: number | null; point?: string }
 
@@ -27,10 +26,12 @@ export async function queue(db: pg.Pool) {
   const rows = async (where: string, values: unknown[] = [], order = 'l.posted_at DESC NULLS LAST, l.id') =>
     (await db.query(`SELECT ${LISTING} FROM ${FROM} WHERE ${where} ORDER BY ${order} LIMIT 100`, values)).rows;
   const reported = reports.length ? await rows('l.id = ANY($1::bigint[])', [[...new Set(reports.map(r => r.listing_id))]]) : [];
+  const hidden = await rows("l.status = 'hidden' AND EXISTS (SELECT 1 FROM overrides o WHERE o.listing_id = l.id)", [], 'l.updated_at DESC');
+  for (const l of hidden) l.blocked = await isBlocked(db, l.phones);
   return {
     reported: reported.map(l => ({ ...l, reports: reports.filter(r => r.listing_id === l.id) })),
     held: await rows("l.status = 'review'"),
-    hidden: await rows("l.status = 'hidden' AND EXISTS (SELECT 1 FROM overrides o WHERE o.listing_id = l.id)", [], 'l.updated_at DESC'),
+    hidden,
     waiting: (await db.query("SELECT count(*)::int AS n FROM listings WHERE status = 'review'")).rows[0].n,
   };
 }
@@ -74,10 +75,12 @@ export function reviewRoutes(app: FastifyInstance, db: pg.Pool,
   if (!token || token.length < TOKEN_LENGTH) return false;
   const wanted = digest(token), wrong = createLimiter();
   const guard = async (request: FastifyRequest, reply: FastifyReply) => {
+    const refuse = (wait: number) => reply.code(429).header('retry-after', wait).send({ error: 'too_many_requests' });
+    const blocked = wrong.waiting(request.ip, WRONG_TOKENS);
+    if (blocked) return refuse(blocked);                    // before comparing, or guessing would go on
     if (timingSafeEqual(digest(request.headers.authorization?.replace(/^Bearer /, '') ?? ''), wanted)) return;
-    const wait = wrong(request.ip, { minute: 10, day: 100 });
-    if (wait) return reply.code(429).header('retry-after', wait).send({ error: 'too_many_requests' });
-    return reply.code(401).send({ error: 'wrong_token' });
+    const wait = wrong(request.ip, WRONG_TOKENS);
+    return wait ? refuse(wait) : reply.code(401).send({ error: 'wrong_token' });
   };
   // the page holds no data; post text is untrusted, so it may run only its own script
   const page = (type: string, body: string) => async (_: FastifyRequest, reply: FastifyReply) => reply

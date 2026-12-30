@@ -1,7 +1,7 @@
 // Reads a free-text wish ("phòng trọ Cầu Giấy dưới 4tr, nuôi mèo") into the search page's filters. Plain rules, no model.
+import { plain } from '../../lib/plain.js';
 import { rangeOf } from '../../lib/ranges.js';
 
-const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 const DISTRICTS = ['Nam Từ Liêm', 'Bắc Từ Liêm', 'Hai Bà Trưng', 'Ba Đình', 'Hoàn Kiếm', 'Đống Đa', 'Cầu Giấy', 'Tây Hồ', 'Thanh Xuân',
   'Hoàng Mai', 'Long Biên', 'Hà Đông', 'Thanh Trì', 'Gia Lâm', 'Đông Anh', 'Hoài Đức'];
 const WORDS = { mot: 1, hai: 2, ba: 3, bon: 4, nam: 5 };

@@ -1,6 +1,6 @@
 # Gada backend
 
-Status on 2026-12-30: **stage 1 is being built one module at a time, and nothing is reviewed yet.** The web app can read this backend (see ../web/README.md). Nothing is online.
+Status on 2026-12-30: **stage 1 is built. A fresh reviewer has checked the modules; the owner has not.** The web app can read this backend (see ../web/README.md). Nothing is online.
 
 ## Run
 
@@ -27,14 +27,4 @@ One folder for each module in `src/`, with one folder for each version inside. O
 Pins of all 608: 528 on a street, building or area name, 24 at a district centre, 56 without a pin.
 503 rooms and houses are published. Pin positions have not been checked on a map. All old photo links have expired.
 
-## Settled on 30 December, and can still change while nothing is online
-
-- A request limit, with details held tighter than the rest.
-- Listing numbers are made from the source post, so rebuilding keeps links. A database made before this must be recreated.
-
-## Choices made without asking, to settle in review
-
-- A listing where only the district is known is published, with its pin at the district centre.
-- A listing with no pin or no contact is held for review.
-- District centres and radiuses in src/locator/map-names/districts.ts are approximate, typed by hand.
-- Two posts are one home only when their words are identical.
+The choices made, and what was passed over, are in [../design](../design), at the end of each module's files.
