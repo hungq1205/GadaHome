@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CSS, play, popIn, reduce } from '../lib/motion.js';
 import { jiggle } from '../lib/jiggle.js';
-import { parse } from '../home/parse.js';
+import { parse } from '../sentence-search/index.js';
 import Sidebar from '../home/Sidebar.jsx';
 import { DEFAULT_FILTERS, ITEMS, matches, rangeOf, spread } from './data.js';
 import { RoomPage } from './Room.jsx';
@@ -21,6 +21,7 @@ const none = (types = DEFAULT_FILTERS.types) => ({ ...DEFAULT_FILTERS, types, lo
 const route = () => { const m = location.hash.match(/^#\/?search\/(room|house)(?:\/([\w-]+))?/); return m && { type: m[1], id: byId(m[2])?.type === m[1] ? m[2] : null }; };
 const phone = () => innerWidth <= 760;
 const KEYS = ['pet', 'furn', 'yard', 'park'];
+const names = () => ITEMS.map(d => d.name + ' ' + d.addr);
 const GLIDE = 760;   // the map moving over while the cards come in
 
 /**
@@ -41,8 +42,11 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   const [page, setPage] = useState(() => route()?.id || null), pushed = useRef(false);   // the listing whose own page is open
   const root = useRef(null), mapEl = useRef(null), list = useRef(null), sheet = useRef(null), map = useRef(null), timers = useRef([]);
   const [host, setHost] = useState(() => () => null);
-  const ids = useMemo(() => ITEMS.filter(d => matches(f, d)).map(d => d.id), [f]), key = ids.join();
-  const waiting = handoff?.phase === 'pending', read = useRef(null); read.current ??= parse(text);
+  // the saved list: what was saved when it was opened, whatever the filters say. Un-saving keeps the card until the list is left, so a slip can be undone
+  const savedNow = () => new Set(ITEMS.filter(d => saved[d.id]).map(d => d.id));
+  const [onlySaved, setOnlySaved] = useState(() => (start.onlySaved ? savedNow() : null));
+  const ids = useMemo(() => ITEMS.filter(d => (onlySaved ? onlySaved.has(d.id) : matches(f, d))).map(d => d.id), [f, onlySaved]), key = ids.join();
+  const waiting = handoff?.phase === 'pending', read = useRef(null); read.current ??= parse(text, { names: names() });
   const now = useRef({}); Object.assign(now.current, { ids, sel, focus, waiting, win, spot, peek, page });
   const later = (fn, ms) => timers.current.push(setTimeout(fn, reduce ? 0 : ms));
 
@@ -125,16 +129,18 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   }, [leaving]);
 
   /* ---- what people do ---- */
-  const upd = p => setF(o => ({ ...o, ...p, am: { ...o.am, ...p.am } }));
+  const upd = p => { setOnlySaved(null); setF(o => ({ ...o, ...p, am: { ...o.am, ...p.am } })); };
   const write = v => {   // the front page's reading of plain words. Only what the words newly say changes a filter
-    const n = parse(v), o = read.current, p = { am: {} };
+    const n = parse(v, { names: names(), kinds: f.types }), o = read.current, p = { am: {} };
     if (n.room !== o.room) p.room = n.room;
-    if (f.types.join() === 'house' && (n.lo !== o.lo || n.hi !== o.hi)) { p.lo = n.lo ?? DEFAULT_FILTERS.lo; p.hi = n.hi ?? DEFAULT_FILTERS.hi; }   // the words are read as house prices
+    const types = n.types ?? (o.types ? DEFAULT_FILTERS.types : null), changed = types && types.join() !== f.types.join();
+    if (changed) p.types = types;
+    if (changed || n.lo !== o.lo || n.hi !== o.hi) { const r = rangeOf(types || f.types); p.lo = n.lo ?? r.lo; p.hi = n.hi ?? r.hi; }
     for (const k of KEYS) if (!!n.am[k] !== !!o.am[k]) Object.assign(p.am, spread({ [k]: !!n.am[k] }));
-    const understood = n.area || n.room || n.hi != null || Object.keys(n.am).length;
-    p.q = n.area || (understood || v.trim().length < 2 ? '' : v.trim()); read.current = n; setText(v); upd(p);
+    const understood = n.types || n.area || n.street || n.room || n.hi != null || Object.keys(n.am).length;
+    p.q = [n.street, n.area].filter(Boolean).join(' ') || (understood || v.trim().length < 2 ? '' : v.trim()); read.current = n; setText(v); upd(p);
   };
-  const reset = useCallback(() => { read.current = parse(''); setText(''); setF(o => none(o.types)); }, []);
+  const reset = useCallback(() => { read.current = parse(''); setText(''); setOnlySaved(null); setF(o => none(o.types)); }, []);
   const fold = useCallback(() => { setFolded(o => !o); list.current.scrollTo(0, 0); later(() => { const n = now.current; if (n.sel) map.current.center(n.sel); else map.current.fit(n.ids); }, 420); }, []);
   const open = useCallback(id => { stay(); setPeek(null); now.current.sel = id; setSel(id); look(id); map.current.hop(id); }, []);
   const openPlace = useCallback(i => { stay(); setSpot(null); setWin(i); }, []);
@@ -176,13 +182,13 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
   const cls = ['page home finder', folded && 'nofilter', sel && 'open', waiting && 'waiting', (how === 'over' || leaving) && 'over'].filter(Boolean).join(' ');
   return (
     <div className={cls} ref={root} inert={waiting || leaving ? '' : undefined} aria-hidden={waiting || undefined}>
-      <Sidebar page="map" savedCount={Object.values(saved).filter(Boolean).length} still={how !== 'fresh'} leaving={leaving} onHome={onHome} />
+      <Sidebar page="map" savedCount={ITEMS.filter(d => saved[d.id]).length} savedOn={!!onlySaved} onSaved={() => { close(); setOnlySaved(onlySaved ? null : savedNow()); }} still={how !== 'fresh'} leaving={leaving} onHome={onHome} />
       <div className="mapbox"><div className="map" ref={mapEl} aria-label="Bản đồ" /></div>
       <i className="veil" />
       <SearchBox text={text} onText={write} onFind={() => { if (sel) close(); else if (ids.length) map.current.fit(ids); }} />
       <Menu onHome={onHome} />
       <Filters f={f} area={read.current.area} upd={upd} onReset={reset} onFold={fold} />
-      <Results ids={ids} noun={!f.types.length || (f.types.includes('room') && f.types.length > 1) ? 'kết quả' : f.types[0] === 'room' ? 'phòng' : 'nhà'} onShow={open} focus={focus.id} saved={saved} area={read.current.area} onHover={hover} onLeave={leave} onOpen={toggle} onSave={save} onReset={reset} onFold={fold} list={list} />
+      <Results onlySaved={!!onlySaved} onAll={() => setOnlySaved(null)} ids={ids} noun={!f.types.length || (f.types.includes('room') && f.types.length > 1) ? 'kết quả' : f.types[0] === 'room' ? 'phòng' : 'nhà'} onShow={open} focus={focus.id} saved={saved} area={read.current.area} onHover={hover} onLeave={leave} onOpen={toggle} onSave={save} onReset={reset} onFold={fold} list={list} />
       <Tools onAll={() => map.current.fit(ids)} onZoom={n => (n > 0 ? map.current.map.zoomIn() : map.current.map.zoomOut())} />
       <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
       <Detail d={sel ? byId(sel) : null} onClose={close} onPage={openPage} sheet={sheet} />

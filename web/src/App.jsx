@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { reduce } from './lib/motion.js';
 import Search from './search/Search.jsx';
-import { DATA, DEFAULT_FILTERS, matches } from './search/data.js';
+import { DEFAULT_FILTERS, ITEMS, matches } from './search/data.js';
+import { useSaved } from './saved/index.js';
 import { REAL } from './search/api.js';
 import Home from './home/Home.jsx';
 
@@ -20,7 +21,7 @@ export default function App({ tune }) {
   const [home, setHome] = useState(() => (routeOf() === 'home' ? { n: 0 } : null));      // { n, back }
   const [search, setSearch] = useState(() => (routeOf() === 'search' ? { n: 0, how: 'fresh' } : null));   // { n, how, start, handoff, leaving }
   const [mapReady, setMapReady] = useState(false);
-  const [saved, setSaved] = useState(() => (REAL ? {} : { c: true }));   // the samples start with one saved
+  const [saved, setSaved] = useSaved(REAL ? 'gada.saved' : 'gada.saved.sample', REAL ? {} : { c: true });   // the samples start with one saved
   const n = useRef(1), timers = useRef([]), now = useRef({}); now.current = { home, search };
   const after = (fn, ms) => timers.current.push(setTimeout(fn, ms)), clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
@@ -43,15 +44,16 @@ export default function App({ tune }) {
   const go = start => { cover(start); location.hash = '#/search'; };
   const find = (start, at) => {
     clear(); setSearch({ n: n.current++, how: 'marker', start, handoff: at && { ...at, phase: 'pending' } });
-    return DATA.some(d => matches({ ...DEFAULT_FILTERS, ...start.filters, q: start.q || '' }, d));
+    return ITEMS.some(d => matches({ ...DEFAULT_FILTERS, ...start.filters, q: start.q || '' }, d));
   };
   const arrive = () => { setSearch(s => ({ ...s, handoff: s.handoff && { ...s.handoff, phase: 'done' } })); setHome(null); location.hash = '#/search'; };
-  const savedCount = Object.values(saved).filter(Boolean).length;
+  const savedCount = ITEMS.filter(d => saved[d.id]).length;   // one that is gone from the site is kept, not counted
+  const onSaved = () => go({ onlySaved: true });
 
   return (
     <>
       {search && <Search key={'s' + search.n} {...search} saved={saved} setSaved={setSaved} onMapReady={() => setMapReady(true)} onHome={() => { location.hash = '#/'; }} />}
-      {home && <Home key={'h' + home.n} savedCount={savedCount} {...tune} back={home.back} mapReady={mapReady} onSearch={find} onDone={arrive} onOpen={openId => go({ openId })} onMap={() => go()} />}
+      {home && <Home key={'h' + home.n} savedCount={savedCount} onSaved={onSaved} {...tune} back={home.back} mapReady={mapReady} onSearch={find} onDone={arrive} onOpen={openId => go({ openId })} onMap={() => go()} />}
     </>
   );
 }

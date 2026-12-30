@@ -200,3 +200,6 @@
 .finder .stack button:hover,.finder .stack button:focus-visible{background:#E6E6E2}
 .finder .stack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.finder .stack b{white-space:nowrap}
 .finder .leaflet-popup-content-wrapper{border-radius:18px}.finder .leaflet-popup-content{margin:10px}
+
+/* the saved list is showing: its heart takes the accent, the blob stays on the map */
+.side nav button.sel{color:#ff4a0d}

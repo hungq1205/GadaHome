@@ -7,7 +7,7 @@ import { RoomCard } from './Room.jsx';
 import * as I from './icons.jsx';
 
 /** The list. When the filters change, homes that stay slide to their new place and new ones rise in. */
-export default function Results({ ids, noun, focus, saved, area, onHover, onLeave, onOpen, onShow, onSave, onReset, onFold, list }) {
+export default function Results({ onlySaved, onAll, ids, noun, focus, saved, area, onHover, onLeave, onOpen, onShow, onSave, onReset, onFold, list }) {
   const box = useRef(null), count = useRef(null), none = useRef(null), seen = useRef(null);
   const key = ids.join(), shown = useMemo(() => new Set(ids), [key]);
   const [limit, setLimit] = useState(STEP), end = useRef(null);
@@ -33,13 +33,16 @@ export default function Results({ ids, noun, focus, saved, area, onHover, onLeav
   return (
     <section className="list" aria-label="Kết quả" ref={list}>
       <div className="lhd"><button className="chip solo fopen" onClick={onFold}><I.Sliders s={14} />Bộ lọc</button>
-        <h1><span className="dim">Tìm thấy</span> <Count n={ids.length} el={count} /> {noun} <span className="dim city">ở {area || 'Hà Nội'}</span></h1></div>
+        <h1><span className="dim">{onlySaved ? 'Đã lưu' : 'Tìm thấy'}</span> <Count n={ids.length} el={count} /> {onlySaved ? 'chỗ ở' : noun} <span className="dim city">{onlySaved ? '' : 'ở ' + (area || 'Hà Nội')}</span></h1>
+        {onlySaved && <button className="chip solo" onClick={onAll}>Xem tất cả</button>}</div>
       <div className="cards" ref={box}>{rows.map(d => {
         const p = { on: shown.has(d.id), lit: focus === d.id, saved: saved[d.id], onHover, onLeave, onOpen, onSave };
         return <RoomCard {...p} key={d.id} r={d} onShow={onShow} />;
       })}</div>
       {ids.length > count_ && <div ref={end} style={{ height: 1 }} />}
-      <div className="none" ref={none} hidden={ids.length > 0}><b>Chưa có {noun} nào khớp</b><p>Thử nới khoảng giá, đổi số phòng ngủ hoặc bỏ bớt tiện ích.</p><button className="chip solo on" onClick={onReset}>Xoá bộ lọc</button></div>
+      <div className="none" ref={none} hidden={ids.length > 0}>{onlySaved
+        ? <><b>Chưa lưu chỗ nào</b><p>Bấm trái tim trên một thẻ để giữ lại. Danh sách nằm trên máy này.</p><button className="chip solo on" onClick={onAll}>Xem tất cả</button></>
+        : <><b>Chưa có {noun} nào khớp</b><p>Thử nới khoảng giá, đổi số phòng ngủ hoặc bỏ bớt tiện ích.</p><button className="chip solo on" onClick={onReset}>Xoá bộ lọc</button></>}</div>
     </section>
   );
 }

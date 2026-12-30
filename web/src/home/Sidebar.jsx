@@ -14,7 +14,7 @@ const ITEMS = [
 // `leaving` sends the dot home when the page is left some other way.
 // `still` skips its entrance, for when the same sidebar was already on the screen.
 // Left rail: two white capsules on the background, nothing grows behind them. The dark blob is a spring: it stretches along its travel, and only leans toward pages that don't exist yet.
-export default function Sidebar({ savedCount, page = 'home', onMap, onHome, leaving = false, still = false }) {
+export default function Sidebar({ savedCount, onSaved, savedOn = false, page = 'home', onMap, onHome, leaving = false, still = false }) {
   const nav = useRef(null), blob = useRef(null), logo = useRef(null);
   const [active, setActive] = useState(page), [soon, setSoon] = useState(null);
   const s = useRef({ sp: null, raf: 0, last: 0, tm: 0 }).current;
@@ -56,6 +56,7 @@ export default function Sidebar({ savedCount, page = 'home', onMap, onHome, leav
   const click = (it, e) => {
     squish(e.currentTarget.firstChild);
     clearTimeout(s.tm);
+    if (it.k === 'saved' && onSaved) { setSoon(null); onSaved(); return; }
     if (!it.soon) { setSoon(null); setActive(it.k); go(yOf(it.k)); return; }
     // not built yet: the blob is tugged toward it, then lets go
     const home = yOf(active);
@@ -72,7 +73,7 @@ export default function Sidebar({ savedCount, page = 'home', onMap, onHome, leav
       <nav ref={nav} aria-label="Điều hướng">
         <span className="blob" ref={blob} aria-hidden="true"><i /></span>
         {ITEMS.map(it => (
-          <button key={it.k} data-k={it.k} className={active === it.k ? 'on' : ''} aria-current={active === it.k ? 'page' : undefined} aria-label={it.label + (it.soon ? ' (sắp có)' : '')} onClick={e => click(it, e)}>
+          <button key={it.k} data-k={it.k} className={active === it.k ? 'on' : it.k === 'saved' && savedOn ? 'sel' : ''} aria-current={active === it.k ? 'page' : undefined} aria-pressed={it.k === 'saved' && onSaved ? savedOn : undefined} aria-label={it.label + (it.soon && !(it.k === 'saved' && onSaved) ? ' (sắp có)' : '')} onClick={e => click(it, e)}>
             <span className="ic"><it.icon s={16} />{it.k === 'saved' && savedCount > 0 && <b>{savedCount}</b>}</span>
             <span className={'htip' + (soon === it.k ? ' show' : '')} aria-hidden="true">{soon === it.k ? 'Sắp có' : it.label}</span>
           </button>

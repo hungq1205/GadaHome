@@ -4,11 +4,11 @@ import { CSS, play, reduce } from '../lib/motion.js';
 import { homeIcon } from '../lib/homeIcons.js';
 import { DATA, ITEMS } from './data.js';
 import { KINDS, PLACES } from './places.js';
+import { NEAR, group as merge } from '../pin-placer/index.js';
 
 const CLOSE = 14.5;                 // the closest the map goes by itself
 const GLIDE = { duration: .7, easeLinearity: .15 };
 const PIN = type => `<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon">${homeIcon(type)}</span></span>`;
-const NEAR = 44;                    // pins closer than this on screen (px) become one with a number
 // names come from strangers' posts and go into markup, so they are escaped
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -60,22 +60,13 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
   /** Draws one pin for the homes that are close together at this zoom. Grouping follows the list's order, so it stays put while
    *  the pointer moves; the home being looked at, or else the group's first, lends the group its pin. */
   const group = () => {
-    const z = map.getZoom(), cells = new Map(), made = [];
-    for (const id of order) {
-      const p = map.project(home(id).ll, z), cx = Math.floor(p.x / NEAR), cy = Math.floor(p.y / NEAR);
-      let into = null;
-      for (let x = cx - 1; x <= cx + 1 && !into; x++) for (let y = cy - 1; y <= cy + 1 && !into; y++) into = cells.get(x + ':' + y)?.find(g => g.p.distanceTo(p) < NEAR);
-      if (into) { into.ids.push(id); continue; }
-      const g = { p, ids: [id] }, key = cx + ':' + cy;
-      if (cells.has(key)) cells.get(key).push(g); else cells.set(key, [g]);
-      made.push(g);
-    }
+    const z = map.getZoom(), made = merge(order, id => map.project(home(id).ll, z));
     groups.clear();
     const hidden = new Set();
-    made.forEach(g => {
-      const face = [lifted, focus].find(id => g.ids.includes(id)) ?? g.ids[0];
-      groups.set(face, g.ids);
-      g.ids.forEach(id => { if (id !== face) hidden.add(id); });
+    made.forEach(list => {
+      const face = [lifted, focus].find(id => list.includes(id)) ?? list[0];
+      groups.set(face, list);
+      list.forEach(id => { if (id !== face) hidden.add(id); });
     });
     ITEMS.forEach(({ id }) => {
       const mk = pin(id), n = groups.get(id)?.length || 1, badge = mk.querySelector('.more');
