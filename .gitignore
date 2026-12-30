@@ -1,2 +1,59 @@
+# The repository is PUBLIC. Everything is left out unless it is listed here, so new data files stay out by default.
+# Never list collected posts, labels, extracted listings, or anything with real names or phone numbers.
+/*
+
+!/.gitignore
+!/.github/
+!/CLAUDE.md
+!/design/
+!/README.md
+!/COLAB.md
+!/dev.bat
+!/serve.bat
+!/web/
+!/backend/
+!/skills/
+!/reports/
+!/crawler/
+!/extractor/
+
+# crawler: code only
+/crawler/*
+!/crawler/extension/
+!/crawler/facebook-group-collector.js
+
+# extractor: listed code and map names only
+/extractor/*
+!/extractor/README.md
+!/extractor/extract.mjs
+!/extractor/fields.mjs
+!/extractor/kinds.mjs
+!/extractor/labels.mjs
+!/extractor/learn-kinds.mjs
+!/extractor/score.mjs
+!/extractor/sets.mjs
+!/extractor/text.mjs
+!/extractor/address-rules/
+/extractor/address-rules/*
+!/extractor/address-rules/README.md
+!/extractor/address-rules/geo.json
+!/extractor/address-rules/*.py
+!/extractor/address-rules/*template.html
+/extractor/address-rules/step2_data.py
+!/extractor/dedupe/
+/extractor/dedupe/*
+!/extractor/dedupe/dedupe.py
+
+# never, wherever they are
 node_modules/
 dist/
+__pycache__/
+*.pyc
+*.log
+*.gguf
+*.tar
+*.zip
+*.jsonl
+.env
+.env.*
+!.env.real

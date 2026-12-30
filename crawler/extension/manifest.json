@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Gada post collector",
+  "version": "1.4.0",
+  "description": "Collects posts from the Facebook group you have open and exports them as JSON.",
+  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting"],
+  "action": { "default_title": "Open the Gada post collector" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.facebook.com/*"],
+      "js": ["known.js", "similar.js", "collector.js", "panel.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

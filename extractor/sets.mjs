@@ -1,0 +1,46 @@
+// Hand labels. Missing key = null. An array lists every acceptable answer.
+const N=null;
+export const test=[
+['g1',3,{type:'house',units:[{address:'ngõ 58 đại cồ việt',area_m2:20}],district:'Hai Bà Trưng',floors:2,furnishing:'basic',balcony_or_yard:true,pay_months:1,deposit_months:1}],
+['g1',30,{type:'house',units:[{address:'90A ngõ Linh Quang',price_from:14,area_m2:[35.5,35]}],district:'Đống Đa',floors:5,bedrooms:3,bathrooms:3,furnishing:'full',balcony_or_yard:true}],
+['g1',33,{type:'house',units:[{address:'Ngõ 72 trần vỹ',price_from:[11,10.5],price_to:[N,11],area_m2:30}],district:[N,'Cầu Giấy'],floors:5,bedrooms:3,bathrooms:[4,3],furnishing:['full','basic'],balcony_or_yard:true,car_access:'door',tenants:[N,'family_only']}],
+['g1',52,{type:'house',units:[{address:'Ngõ 305 Cổ Nhuế',price_from:12,area_m2:40}],district:'Bắc Từ Liêm',floors:4,bedrooms:4,bathrooms:[3,2],furnishing:['full','basic'],balcony_or_yard:true,motorbike_parking:true}],
+['g1',64,{type:'house',units:[{address:'ngõ 204 Hồng Mai',price_from:13,area_m2:40}],district:'Hai Bà Trưng',floors:4,bedrooms:5,bathrooms:3,furnishing:'full',car_access:['door',N,'near'],tenants:'family_only',pay_months:3,deposit_months:1}],
+['g1',68,{type:'house',units:[{address:'Đường Võng Thị',price_from:15,price_to:[16,N],area_m2:30}],district:'Tây Hồ',floors:5,bedrooms:3,bathrooms:3,furnishing:['basic','full'],balcony_or_yard:[N,true],business_use:true,available:'now',state_price:true}],
+['g1',23,{type:'apartment',units:[{address:'173 Hoàng Hoa Thám',area_m2:70}],district:'Ba Đình',bedrooms:2,washer:'private',balcony_or_yard:true,pets:true,pay_months:1,deposit_months:1}],
+['g1',74,{type:'apartment',units:[{address:'27 Lê Văn Lương',price_from:16,area_m2:70}],district:'Thanh Xuân',on_floor:11,bedrooms:2,bathrooms:2,furnishing:'full',balcony_or_yard:true,available:'now'}],
+['g1',81,{type:'apartment',units:[{address:'Ngõ 69B Hoàng Văn Thái',price_from:8,area_m2:66}],district:'Thanh Xuân',on_floor:3,bedrooms:2,bathrooms:1,furnishing:'full',washer:['private',N],elevator:true,balcony_or_yard:true,available:'01/01/2027'}],
+['g1',55,{type:'room',units:[{address:'Tam Trinh',price_from:4,price_to:4.5}],district:[N,'Hoàng Mai'],private_bathroom:true,furnishing:'full',elevator:true}],
+['g2',3,{type:'room',units:[{address:'ngõ 98/1 đường vũ trọng phụng',price_from:3.5}],district:'Thanh Xuân',on_floor:4,private_bathroom:true,furnishing:['full','basic'],washer:[N,'shared'],landlord_free:true,pay_months:1,deposit_months:1,available:'25_12',electricity:4000,water:100000,water_per:'person',service:[200000,N],service_per:['person',N],internet:[N,200000]}],
+['g2',29,{type:'room',units:[{address:'381 Nguyễn Khang',price_from:1.5},{address:'155 Cầu giấy',price_from:1.7,price_to:1.9},{address:'Chùa Hà',price_from:1.5},{address:'2 Hoàng Quốc Việt',price_from:2.3},{address:'37 Dịch Vọng',price_from:1.5}],district:'Cầu Giấy',max_people:2,balcony_or_yard:[N,true]}],
+['g2',31,{type:'room',units:[{address:'33 Văn Cao',price_from:4.5,price_to:5,area_m2:30}],district:'Ba Đình',balcony_or_yard:true,washer:'private',furnishing:[N,'basic'],electricity:3500,water:30000,water_per:[N,'m3','person']}],
+['g2',53,{type:'room',units:[{address:[N,'ngõ_192_lê_trọng_tấn'],price_from:3.9}],district:'Thanh Xuân',on_floor:2,private_bathroom:true,furnishing:['basic','empty'],washer:'shared',motorbike_parking:true,landlord_free:true,tenants:'female_only',max_people:2,pay_months:1,deposit_months:1,state_price:true}],
+['g2',61,{type:'room',units:[{address:'29/70/7 Khương Hạ',price_from:6.4,area_m2:35}],district:[N,'Thanh Xuân'],on_floor:3,furnishing:'full',washer:'private',elevator:true,motorbike_parking:true,pets:false,max_people:4,available:'đầu tháng 1/2027',electricity:4000,water:35000,water_per:'m3',service:200000,service_per:'person'}],
+['g2',63,{type:'room',units:[{address:'số 36 ngõ 59 Văn Tiến Dũng',price_from:4.3,area_m2:40}],district:'Bắc Từ Liêm',on_floor:5,private_bathroom:true,furnishing:'full',washer:'shared',elevator:true,balcony_or_yard:true,motorbike_parking:true,landlord_free:true,pets:true,electric_bikes:false,pay_months:1,deposit_months:1,available:['Cuối tháng 12/2026','cuối tháng 12'],electricity:4000,water:35000,water_per:'m3',service:250000,service_per:'person'}],
+['g2',44,{type:'shared_bed',units:[{address:'16/73 Nguyễn Văn Trỗi',price_from:2.4,area_m2:20}],district:[N,'Thanh Xuân'],on_floor:3,furnishing:['full','basic',N],washer:'shared',landlord_free:true,pay_months:1,deposit_months:1,electricity:4000,water:100000,water_per:'person',service:250000,service_per:'person'}],
+['g1',45,{type:'business',units:[{address:'ngõ 183 Đặng Tiến Đông',area_m2:60}],use:'office',district:'Đống Đa',on_floor:5,furnishing:'empty',elevator:true,car_access:'door'}],
+['g2',38,{type:'wanted',looking_for:'room',wanted_areas:'Cầu Giấy, Hồ Tùng Mậu',budget_max:2,people:1,washer:'shared'}],
+['g2',2,{type:'other'}]];
+export const val=[
+['g1',5,{type:'house',units:[{address:'Nam Dư',price_from:12,area_m2:45}],district:[N,'Hoàng Mai'],floors:5,bedrooms:5,bathrooms:4,furnishing:['full','basic'],tenants:[N,'family_only'],available:'15/1'}],
+['g1',21,{type:'house',units:[{address:'Quang Tiến',price_from:9,area_m2:50}],district:[N,'Nam Từ Liêm'],floors:4,bedrooms:4,bathrooms:2,balcony_or_yard:true,car_access:['near','door']}],
+['g1',41,{type:'house',units:[{address:'Biên Giang',price_from:4.5,area_m2:43}],district:[N,'Hà Đông'],floors:3,bedrooms:3,furnishing:['basic','full'],balcony_or_yard:true,state_price:true}],
+['g1',72,{type:'house',units:[{address:'NGÕ 123 VÕ CHÍ CÔNG',price_from:8,area_m2:35}],district:'Tây Hồ',floors:3,bedrooms:3,bathrooms:3,furnishing:'basic',pay_months:3,deposit_months:1}],
+['g1',86,{type:'house',units:[{address:'ngõ 409 Kim Mã',price_from:26,area_m2:65}],district:'Ba Đình',floors:4,bedrooms:6,bathrooms:4,furnishing:['full','basic'],car_access:['door','near'],available:'now'}],
+['g1',89,{type:'house',units:[{address:'48 Mai Động',price_from:8,area_m2:30}],district:'Hoàng Mai',floors:[3,4],bedrooms:2,bathrooms:[2,N],furnishing:'full',tenants:[N,'family_only'],available:'now',balcony_or_yard:[N,true]}],
+['g1',16,{type:'apartment',units:[{address:'CT36B ĐỊNH CÔNG',price_from:11,area_m2:66}],district:[N,'Hoàng Mai'],bedrooms:2,furnishing:'full',washer:['private',N],available:'17/01/2027'}],
+['g1',69,{type:'apartment',units:[{address:'Vũ Thạnh',price_from:6,area_m2:70}],district:'Đống Đa',on_floor:3,bedrooms:2,bathrooms:1,furnishing:['full','basic'],washer:['private',N],balcony_or_yard:true}],
+['g1',94,{type:'apartment',units:[{address:'Số 5 Tú Mỡ',price_from:17,area_m2:128}],district:'Cầu Giấy',bedrooms:3,bathrooms:2,furnishing:'basic',business_use:true,available:'now'}],
+['g1',8,{type:'room',units:[{address:'69 ngõ 230 mễ trì thượng',price_from:4}],district:[N,'Nam Từ Liêm'],furnishing:'full',elevator:true,motorbike_parking:true,landlord_free:true}],
+['g2',4,{type:'room',units:[{address:'Ngõ 174 Mai Anh Tuấn',price_from:5,area_m2:35}],district:[N,'Đống Đa'],furnishing:'full',electricity:4000,water:100000,water_per:'person',service:200000,service_per:'person',internet:100000}],
+['g2',22,{type:'room',units:[{address:'Ngõ 70 Nguyễn An Ninh',price_from:2.2,price_to:[N,2.5]}],district:[N,'Hai Bà Trưng','Hoàng Mai'],private_bathroom:false,furnishing:['full','basic'],washer:[N,'shared','private'],motorbike_parking:true,max_people:2}],
+['g2',32,{type:'room',units:[{address:'ngõ 394 Mỹ Đình',price_from:2.8,area_m2:30}],district:[N,'Nam Từ Liêm'],on_floor:1,private_bathroom:true,furnishing:'full',washer:'shared',balcony_or_yard:true,motorbike_parking:true,max_people:2}],
+['g2',64,{type:'room',units:[{address:'30 ngõ 118 Tân Triều',price_from:3.8,area_m2:28}],district:'Thanh Trì',on_floor:3,private_bathroom:true,furnishing:'basic',washer:'shared',elevator:true,landlord_free:true,available:'now',electricity:4200,water:35000,water_per:'m3',service:150000,service_per:'person',internet:100000}],
+['g2',71,{type:'room',units:[{address:'387 Vũ Tông Phan',price_from:4,price_to:4.3},{address:'387 Vũ Tông Phan',price_from:3}],district:[N,'Thanh Xuân'],private_bathroom:true,balcony_or_yard:[true,N],washer:['shared',N],motorbike_parking:true,landlord_free:true,electricity:3000,water:10000,water_per:'m3',internet:70000,state_price:true}],
+['g2',83,{type:'room',units:[{address:'259 Định Công',price_from:2.9}],district:[N,'Hoàng Mai'],on_floor:3,private_bathroom:[false,N],furnishing:'full',washer:[N,'shared','private'],balcony_or_yard:true,pets:false,electric_bikes:false,max_people:2,available:'1/1/2027'}],
+['g2',9,{type:'shared_bed',units:[{address:'81TRẦN CUNG',price_from:1.3},{address:'81TRẦN CUNG',price_from:1.2}],district:['Cầu Giấy','Bắc Từ Liêm',N],furnishing:'full',washer:'shared',elevator:true,motorbike_parking:true}],
+['g1',80,{type:'business',units:[{address:'Đường Thái Hà',price_from:60,area_m2:150}],use:['any','shop'],district:'Đống Đa',on_floor:[N,1],furnishing:[N,'basic','full'],elevator:true,car_access:['door','near'],available:'1/1/2027'}],
+['g1',12,{type:'wanted',looking_for:'house'}],
+['g2',70,{type:'other'}]];
+export const test15 = test.filter(([g, n]) => !['g1 52', 'g1 68', 'g1 81', 'g2 31', 'g2 61'].includes(`${g} ${n}`));
+export const val15 = val.filter(([g, n]) => !['g1 72', 'g1 86', 'g1 94', 'g2 71', 'g2 83'].includes(`${g} ${n}`));
