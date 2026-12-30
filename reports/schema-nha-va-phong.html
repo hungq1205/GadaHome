@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gada · Schema cuối của phòng và nhà</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--card:#fff;--ink:#191919;--mute:#666;--line:#e6e6e2;--track:#e9e9e5;--yes:#257de0;--no:#f47230}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101010;--card:#191919;--ink:#efefef;--mute:#9c9c9c;--line:#2c2c2c;--track:#2b2b2b;--yes:#338ced;--no:#e76624}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101010;--card:#191919;--ink:#efefef;--mute:#9c9c9c;--line:#2c2c2c;--track:#2b2b2b;--yes:#338ced;--no:#e76624}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,sans-serif;padding:32px 16px 64px}
+main{max-width:1080px;margin:0 auto}
+h1{font-size:28px;line-height:1.25;letter-spacing:-.01em} h2{font-size:19px;margin-bottom:12px}
+.sub{color:var(--mute);margin-top:6px;max-width:68ch}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:20px}
+.box li{margin-left:18px;margin-top:6px}
+table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);font-weight:500}
+thead th{color:var(--mute);font-size:13px} tbody th{width:18%} td{width:31%} td.ok{width:10%;font-weight:700;font-variant-numeric:tabular-nums;padding-right:16px} td.ok small{display:block;font-weight:400;font-size:11px;color:var(--mute)} .few>b,td.ok.few{color:var(--mute);font-weight:400}
+.mini{display:flex;align-items:center;gap:10px} .mini .track{flex:1} .mini b{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;margin-top:28px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+.tabs button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 20px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font-size:30px;line-height:1.1} .tile span{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:13px;color:var(--mute);margin:18px 2px 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+i.yes{background:var(--yes)} i.no{background:var(--no)} i.nil{background:var(--track)}
+.head,.row{display:grid;grid-template-columns:minmax(0,2.3fr) 118px minmax(0,1.8fr) 108px 128px;gap:14px;align-items:center}
+.head{font-size:12px;color:var(--mute);padding:0 21px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 20px;margin-top:12px}
+.grp h3{font-size:16px;padding:10px 0 6px} .grp h3 span{font-weight:400;color:var(--mute);font-size:13px;margin-left:10px}
+.row{padding:10px 0;border-top:1px solid var(--line);outline-offset:2px}
+.nm b{font-weight:600;margin-right:8px} .nm small{display:block;color:var(--mute);font-size:12.5px}
+code{font:12px ui-monospace,Consolas,monospace;color:var(--mute)}
+.has-ic{display:flex;gap:10px;align-items:center}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:6px;margin-right:4px;border:1px solid var(--line);color:var(--mute);opacity:.35;text-decoration:line-through}
+.tag.on{opacity:1;text-decoration:none;color:var(--ink);border-color:var(--mute)}
+.track{display:flex;gap:2px;height:12px;background:var(--track);border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%;min-width:3px} .track i:last-child{border-radius:0 4px 4px 0}
+.val{text-align:right;font-variant-numeric:tabular-nums} .val b{display:block;font-size:19px;line-height:1.2} .val small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap}
+.acc{text-align:right;font-variant-numeric:tabular-nums} .row .acc{border-left:1px solid var(--line);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.acc b{display:block;font-size:19px;line-height:1.2} .acc small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap} .acc small.ex{color:var(--ink)}
+.drop li small{color:var(--mute);font-size:12px;margin-right:10px}
+.drop{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 20px} summary{cursor:pointer;font-weight:600}
+.drop ul{list-style:none;columns:2;column-gap:32px;margin-top:10px} .drop li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.drop code{margin-left:8px}
+.js .panel{display:none} .js .panel.on{display:block} .panel+.panel{margin-top:32px} .js .panel+.panel{margin-top:0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:6px 10px;border-radius:8px;max-width:280px;z-index:5}
+@media (max-width:720px){
+ .tiles{grid-template-columns:1fr 1fr} .head{display:none}
+ .row{grid-template-columns:1fr auto;gap:6px 12px} .row .acc{grid-column:1/-1;border-left:0;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:8px} .row .acc::before{content:"Mô hình đúng";font-size:12px;color:var(--mute)} .nm{grid-column:1} .val{grid-column:2;grid-row:1} .wh{grid-column:1/-1} .track{grid-column:1/-1}
+ .drop ul{columns:1} td .track{display:none} th,td{font-size:13px} td.ok{padding-right:6px} td{width:auto}
+}
+@media print{.tabs{display:none} .js .panel{display:block} .row,.tile{break-inside:avoid} *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><main>
+<h1>Schema cuối của phòng trọ và nhà riêng</h1>
+<p class="sub">Độ phủ là phần trăm tin đăng <b>có nói</b> thông tin đó. Số càng cao thì ô tương ứng trên web càng ít bị trống. <b>Mô hình đúng</b> là trong số tin thử mà bài có nói thông tin đó, LFM3 đọc đúng bao nhiêu. “Tự điền” là số tin bài không nói mà mô hình vẫn điền.</p>
+
+<div class="box"><h2>Nhìn nhanh</h2><ul>
+<li><b>Gần như luôn có:</b> địa chỉ (96% và 98%) và giá (84% và 93%), lần lượt cho phòng và nhà.</li>
+<li><b>Nhà đầy đủ hơn phòng:</b> phòng ngủ 82% so với 41%, diện tích 89% so với 36%.</li>
+<li><b>Phần lớn icon có/không sẽ mờ:</b> người đăng hiếm khi ghi “không”. 51% tin phòng và 54% tin nhà không nói gì về các tiện ích riêng của mình (chưa tính nội thất).</li>
+<li><b>Mô hình đọc nhà tốt hơn phòng:</b> đúng 98% giá trị bài nhà có nói, phòng là 80%. Yếu nhất ở phòng là số phòng tắm (4/13) và internet (2/5), tuy số mẫu ít.</li>
+<li><b>Chi phí phòng rất thiếu:</b> điện, nước, internet đều chỉ khoảng một phần mười số tin trở xuống.</li>
+</ul></div>
+
+<div class="box"><h2>So sánh các trường chung</h2>
+<table><thead><tr><th>Trường</th><th>Độ phủ phòng (392 tin)</th><th>Đúng</th><th>Độ phủ nhà (312 tin)</th><th>Đúng</th></tr></thead><tbody><tr><th>Địa chỉ</th><td><div class="mini"><div class="track"><i class="yes" style="width:96.43%"></i></div><b>96%</b></div></td><td class="ok">84%<small>75/89</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:97.76%"></i></div><b>98%</b></div></td><td class="ok">100%<small>24/24</small></td></tr><tr><th>Số điện thoại</th><td><div class="mini"><div class="track"><i class="yes" style="width:85.71%"></i></div><b>86%</b></div></td><td class="ok">91%<small>77/85</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:95.19%"></i></div><b>95%</b></div></td><td class="ok">100%<small>23/23</small></td></tr><tr><th>Giá thuê</th><td><div class="mini"><div class="track"><i class="yes" style="width:83.93%"></i></div><b>84%</b></div></td><td class="ok">84%<small>62/74</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:92.63%"></i></div><b>93%</b></div></td><td class="ok">100%<small>22/22</small></td></tr><tr><th>Diện tích</th><td><div class="mini"><div class="track"><i class="yes" style="width:36.22%"></i></div><b>36%</b></div></td><td class="ok">91%<small>29/32</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:89.10%"></i></div><b>89%</b></div></td><td class="ok">100%<small>23/23</small></td></tr><tr><th>Phòng ngủ</th><td><div class="mini"><div class="track"><i class="yes" style="width:41.33%"></i></div><b>41%</b></div></td><td class="ok">84%<small>37/44</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:82.37%"></i></div><b>82%</b></div></td><td class="ok">95%<small>20/21</small></td></tr><tr><th>Nội thất</th><td><div class="mini"><div class="track"><i class="yes" style="width:78.32%"></i></div><b>78%</b></div></td><td class="ok">74%<small>51/69</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:78.85%"></i></div><b>79%</b></div></td><td class="ok">95%<small>18/19</small></td></tr><tr><th>Quận / huyện</th><td><div class="mini"><div class="track"><i class="yes" style="width:43.37%"></i></div><b>43%</b></div></td><td class="ok">85%<small>34/40</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:69.55%"></i></div><b>70%</b></div></td><td class="ok">100%<small>19/19</small></td></tr><tr><th>Số phòng tắm</th><td><div class="mini"><div class="track"><i class="yes" style="width:14.29%"></i></div><b>14%</b></div></td><td class="ok">31%<small>4/13</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:65.71%"></i></div><b>66%</b></div></td><td class="ok">100%<small>19/19</small></td></tr><tr><th>Thương lượng</th><td><div class="mini"><div class="track"><i class="yes" style="width:1.79%"></i></div><b>2%</b></div></td><td class="ok few">0%<small>0/1</small></td><td><div class="mini"><div class="track"><i class="yes" style="width:10.26%"></i></div><b>10%</b></div></td><td class="ok few">100%<small>3/3</small></td></tr></tbody></table></div>
+
+<div class="tabs" role="tablist"><button role="tab" data-p="p-room" aria-selected="true">Phòng trọ</button><button role="tab" data-p="p-house" aria-selected="false">Nhà riêng</button></div>
+<div class="panel" id="p-room" role="tabpanel">
+<div class="tiles"><div class="tile"><b>80%</b><span>giá trị bài có nói được mô hình đọc đúng (388/482), thêm 33 giá trị tự điền</span></div><div class="tile"><b>64/70</b><span>bài thử phòng trọ được mô hình nhận đúng loại</span></div><div class="tile"><b>392</b><span>tin phòng trọ đã gán nhãn, từ 309 bài đăng</span></div><div class="tile"><b>51%</b><span>tin không nói gì về WC, gác xép, máy giặt, chủ nhà, thú cưng</span></div><div class="tile"><b>88%</b><span>tin không ghi điện, nước hay internet</span></div><div class="tile"><b>92%</b><span>tin mà bài gốc có ảnh (đo trên 300 tin dò lại được)</span></div></div>
+<div class="legend"><span><i class="yes"></i>Có thông tin / “có”</span><span><i class="no"></i>Bài nói “không”</span><span><i class="nil"></i>Bài không nói</span></div>
+<div class="head"><div>Trường</div><div>Hiện ở đâu</div><div>Độ phủ (392 tin)</div><div></div><div class="acc">Mô hình đúng (92 tin thử)</div></div>
+<section class="grp"><h3>Thông tin chính<span>quyết định người thuê có bấm vào hay không</span></h3><div class="row" tabindex="0" data-tip="Địa chỉ: 378/392 tin có thông tin · Mô hình đúng 75/89 (nếu cho sẵn loại tin: 79/89)">
+ <div class="nm"><b>Địa chỉ</b><code>address</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:96.43%"></i></div>
+ <div class="val"><b>96%</b><small>378/392</small></div>
+ <div class="acc"><b>84%</b><small>75/89 tin</small><small class="ex">+3 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Quận / huyện: 170/392 tin có thông tin · Mô hình đúng 34/40 (nếu cho sẵn loại tin: 37/40)">
+ <div class="nm"><b>Quận / huyện</b><code>district</code><small>chỉ tính khi bài có ghi quận</small></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:43.37%"></i></div>
+ <div class="val"><b>43%</b><small>170/392</small></div>
+ <div class="acc"><b>85%</b><small>34/40 tin</small><small class="ex">+11 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Giá thuê mỗi tháng: 329/392 tin có thông tin · Mô hình đúng 62/74 (nếu cho sẵn loại tin: 68/74)">
+ <div class="nm"><b>Giá thuê mỗi tháng</b><code>price_from</code><small>không có giá thì hiện “Liên hệ giá”</small></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:83.93%"></i></div>
+ <div class="val"><b>84%</b><small>329/392</small></div>
+ <div class="acc"><b>84%</b><small>62/74 tin</small><small class="ex">+2 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Giá cao nhất (khi là khoảng giá): 26/392 tin có thông tin · Mô hình đúng 8/8 (nếu cho sẵn loại tin: 8/8)">
+ <div class="nm"><b>Giá cao nhất (khi là khoảng giá)</b><code>price_to</code><small>chỉ có ở tin ghi khoảng giá</small></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:6.63%"></i></div>
+ <div class="val"><b>7%</b><small>26/392</small></div>
+ <div class="acc few"><b>100%</b><small>8/8 tin · ít mẫu</small></div>
+</div><div class="row" tabindex="0" data-tip="Phòng ngủ (hoặc Studio): 162/392 tin có thông tin · Mô hình đúng 37/44 (nếu cho sẵn loại tin: 41/44)">
+ <div class="nm"><b>Phòng ngủ (hoặc Studio)</b><code>bedrooms + layout</code><small>riêng bedrooms 31%, riêng layout 29%</small></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:41.33%"></i></div>
+ <div class="val"><b>41%</b><small>162/392</small></div>
+ <div class="acc"><b>84%</b><small>37/44 tin</small><small class="ex">+1 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Thương lượng: có 7 · không 0 · chưa nói 385 (trên 392 tin) · Mô hình đúng 0/1 (nếu cho sẵn loại tin: 0/1)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4-2 5 2 5-2 4 2-2 7-3 1-4 3-5-3-2-1zM12 8l-4 4c1 1.5 3 1.5 5 0l5 3"/></svg><span><b>Thương lượng</b><code>negotiable</code><small>icon bắt tay, chỉ hiện khi “có”</small></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:1.79%"></i></div>
+ <div class="val"><b>2%</b><small>có 2% · không 0%</small></div>
+ <div class="acc few"><b>0%</b><small>0/1 tin · ít mẫu</small></div>
+</div></section><section class="grp"><h3>Số và chữ<span>hiện bằng con số hoặc văn bản</span></h3><div class="row" tabindex="0" data-tip="Nội thất: 307/392 tin có thông tin · Mô hình đúng 51/69 (nếu cho sẵn loại tin: 55/69)">
+ <div class="nm"><b>Nội thất</b><code>furnishing</code><small>đầy đủ 247 · cơ bản 60 (số tin)</small></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:78.32%"></i></div>
+ <div class="val"><b>78%</b><small>307/392</small></div>
+ <div class="acc"><b>74%</b><small>51/69 tin</small><small class="ex">+3 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Diện tích: 142/392 tin có thông tin · Mô hình đúng 29/32 (nếu cho sẵn loại tin: 32/32)">
+ <div class="nm"><b>Diện tích</b><code>area_m2</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:36.22%"></i></div>
+ <div class="val"><b>36%</b><small>142/392</small></div>
+ <div class="acc"><b>91%</b><small>29/32 tin</small></div>
+</div><div class="row" tabindex="0" data-tip="Loại nhà: 109/392 tin có thông tin · Mô hình đúng 13/15 (nếu cho sẵn loại tin: 14/15)">
+ <div class="nm"><b>Loại nhà</b><code>building</code><small>chung cư 45 · CCMN 44 · tập thể 19 · nhà trọ 1 (số tin)</small></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:27.81%"></i></div>
+ <div class="val"><b>28%</b><small>109/392</small></div>
+ <div class="acc"><b>87%</b><small>13/15 tin</small></div>
+</div><div class="row" tabindex="0" data-tip="Tầng: 60/392 tin có thông tin · Mô hình đúng 8/12 (nếu cho sẵn loại tin: 10/12)">
+ <div class="nm"><b>Tầng</b><code>floor</code><small>trong dữ liệu gán nhãn là on_floor</small></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:15.31%"></i></div>
+ <div class="val"><b>15%</b><small>60/392</small></div>
+ <div class="acc"><b>67%</b><small>8/12 tin</small><small class="ex">+2 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Số phòng tắm: 56/392 tin có thông tin · Mô hình đúng 4/13 (nếu cho sẵn loại tin: 7/13)">
+ <div class="nm"><b>Số phòng tắm</b><code>bathrooms</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:14.29%"></i></div>
+ <div class="val"><b>14%</b><small>56/392</small></div>
+ <div class="acc"><b>31%</b><small>4/13 tin</small><small class="ex">+1 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Số người tối đa: 29/392 tin có thông tin · Mô hình đúng 4/4 (nếu cho sẵn loại tin: 4/4)">
+ <div class="nm"><b>Số người tối đa</b><code>max_people</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:7.40%"></i></div>
+ <div class="val"><b>7%</b><small>29/392</small></div>
+ <div class="acc few"><b>100%</b><small>4/4 tin · ít mẫu</small><small class="ex">+1 tự điền</small></div>
+</div></section><section class="grp"><h3>Chi phí<span>chỉ có ở trang chi tiết</span></h3><div class="row" tabindex="0" data-tip="Tiền điện: 46/392 tin có thông tin · Mô hình đúng 4/7 (nếu cho sẵn loại tin: 5/7)">
+ <div class="nm"><b>Tiền điện</b><code>electricity</code><small>đồng / số</small></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:11.73%"></i></div>
+ <div class="val"><b>12%</b><small>46/392</small></div>
+ <div class="acc few"><b>57%</b><small>4/7 tin · ít mẫu</small></div>
+</div><div class="row" tabindex="0" data-tip="Tiền nước: 45/392 tin có thông tin · Mô hình đúng 5/7 (nếu cho sẵn loại tin: 6/7)">
+ <div class="nm"><b>Tiền nước</b><code>water + water_per</code><small>ghi rõ đơn vị tính: 9%</small></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:11.48%"></i></div>
+ <div class="val"><b>11%</b><small>45/392</small></div>
+ <div class="acc few"><b>71%</b><small>5/7 tin · ít mẫu</small></div>
+</div><div class="row" tabindex="0" data-tip="Internet: 28/392 tin có thông tin · Mô hình đúng 2/5 (nếu cho sẵn loại tin: 3/5)">
+ <div class="nm"><b>Internet</b><code>internet</code><small>đồng / tháng</small></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:7.14%"></i></div>
+ <div class="val"><b>7%</b><small>28/392</small></div>
+ <div class="acc few"><b>40%</b><small>2/5 tin · ít mẫu</small></div>
+</div></section><section class="grp"><h3>Có / không<span>chỉ hiện bằng icon, không nói thì icon mờ kèm dấu “?”</span></h3><div class="row" tabindex="0" data-tip="Nội thất: có 307 · không 0 · chưa nói 85 (trên 392 tin) · Mô hình đúng 54/69 (nếu cho sẵn loại tin: 60/69)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 12a2 2 0 0 1 2 2v1h14v-1a2 2 0 1 1 2 2v2H3v-4M6 18v2M18 18v2"/></svg><span><b>Nội thất</b><code>furnishing</code><small>icon chỉ có trên thẻ</small></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:78.32%"></i></div>
+ <div class="val"><b>78%</b><small>có 78% · không 0%</small></div>
+ <div class="acc"><b>78%</b><small>54/69 tin</small><small class="ex">+3 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Máy giặt: có 104 · không 0 · chưa nói 288 (trên 392 tin) · Mô hình đúng 19/21 (nếu cho sẵn loại tin: 20/21)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg><span><b>Máy giặt</b><code>washer</code><small>riêng 53 · chung 51 (web gộp thành “có”)</small></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:26.53%"></i></div>
+ <div class="val"><b>27%</b><small>có 27% · không 0%</small></div>
+ <div class="acc"><b>90%</b><small>19/21 tin</small><small class="ex">+8 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="WC riêng: riêng 78 · chung 16 · chưa nói 298 (trên 392 tin) · Mô hình đúng 16/20 (nếu cho sẵn loại tin: 18/20)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2"/></svg><span><b>WC riêng</b><code>private_bathroom</code></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:19.90%"></i><i class="no" style="width:4.08%"></i></div>
+ <div class="val"><b>24%</b><small>có 20% · không 4%</small></div>
+ <div class="acc"><b>80%</b><small>16/20 tin</small><small class="ex">+1 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Không chung chủ: không chung chủ 60 · chung chủ 0 · chưa nói 332 (trên 392 tin) · Mô hình đúng 14/17 (nếu cho sẵn loại tin: 14/17)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg><span><b>Không chung chủ</b><code>landlord_free</code></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:15.31%"></i></div>
+ <div class="val"><b>15%</b><small>có 15% · không 0%</small></div>
+ <div class="acc"><b>82%</b><small>14/17 tin</small></div>
+</div><div class="row" tabindex="0" data-tip="Thú cưng: được nuôi 16 · không được 6 · chưa nói 370 (trên 392 tin) · Mô hình đúng 3/4 (nếu cho sẵn loại tin: 3/4)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="11" r="1.8"/><circle cx="10" cy="6.5" r="1.8"/><circle cx="14" cy="6.5" r="1.8"/><circle cx="18" cy="11" r="1.8"/><path d="M8 17.5c0-2.5 2-4.5 4-4.5s4 2 4 4.5c0 3-2.5 1.5-4 1.5s-4 1.5-4-1.5z"/></svg><span><b>Thú cưng</b><code>pets</code></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:4.08%"></i><i class="no" style="width:1.53%"></i></div>
+ <div class="val"><b>6%</b><small>có 4% · không 2%</small></div>
+ <div class="acc few"><b>75%</b><small>3/4 tin · ít mẫu</small></div>
+</div><div class="row" tabindex="0" data-tip="Gác xép: có 18 · không 0 · chưa nói 374 (trên 392 tin) · Mô hình đúng 3/5 (nếu cho sẵn loại tin: 3/5)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10"/></svg><span><b>Gác xép</b><code>loft</code><small>suy từ layout = loft</small></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:4.59%"></i></div>
+ <div class="val"><b>5%</b><small>có 5% · không 0%</small></div>
+ <div class="acc few"><b>60%</b><small>3/5 tin · ít mẫu</small></div>
+</div></section><section class="grp"><h3>Liên hệ và bài gốc<span></span></h3><div class="row" tabindex="0" data-tip="Số điện thoại: 336/392 tin có thông tin · Mô hình đúng 77/85 (nếu cho sẵn loại tin: 82/85)">
+ <div class="nm"><b>Số điện thoại</b><code>phone</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:85.71%"></i></div>
+ <div class="val"><b>86%</b><small>336/392</small></div>
+ <div class="acc"><b>91%</b><small>77/85 tin</small><small>tách bằng code</small></div>
+</div><div class="row" tabindex="0" data-tip="Ngày đăng: 391/392 tin có thông tin · Chép thẳng từ bài, không qua mô hình">
+ <div class="nm"><b>Ngày đăng</b><code>posted</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:99.74%"></i></div>
+ <div class="val"><b>100%</b><small>391/392</small></div>
+ <div class="acc"><b>100%</b><small>chép từ bài</small></div>
+</div><div class="row" tabindex="0" data-tip="Nội dung bài gốc: 392/392 tin có thông tin · Chép thẳng từ bài, không qua mô hình">
+ <div class="nm"><b>Nội dung bài gốc</b><code>text</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:100.00%"></i></div>
+ <div class="val"><b>100%</b><small>392/392</small></div>
+ <div class="acc"><b>100%</b><small>chép từ bài</small></div>
+</div></section>
+<details class="drop"><summary>Trường đã bỏ, không nằm trong schema cuối (14)</summary><ul><li><span>Ngày vào ở<code>available</code></span><span><small>đúng 15/20</small><b>29%</b></span></li><li><span>Thang máy<code>elevator</code></span><span><small>đúng 15/17</small><b>21%</b></span></li><li><span>Ban công / sân<code>balcony_or_yard</code></span><span><small>đúng 13/20</small><b>20%</b></span></li><li><span>Chỗ để xe máy<code>motorbike_parking</code></span><span><small>đúng 9/12, +3 tự điền</small><b>16%</b></span></li><li><span>Giờ giấc tự do<code>free_hours</code></span><span><small>đúng 13/16</small><b>16%</b></span></li><li><span>Ô tô<code>car_access</code></span><span><small>đúng 5/7</small><b>10%</b></span></li><li><span>Đóng mấy tháng<code>pay_months</code></span><span><small>đúng 6/9</small><b>10%</b></span></li><li><span>Phí dịch vụ<code>service</code></span><span><small>đúng 4/5, +1 tự điền</small><b>9%</b></span></li><li><span>Cọc mấy tháng<code>deposit_months</code></span><span><small>đúng 6/8</small><b>9%</b></span></li><li><span>Xe điện<code>electric_bikes</code></span><span><small>đúng 2/3</small><b>7%</b></span></li><li><span>Điện nước giá dân<code>state_price</code></span><span><small>đúng 1/1</small><b>5%</b></span></li><li><span>Người nước ngoài<code>foreigners</code></span><span><small>không có mẫu</small><b>2%</b></span></li><li><span>Đối tượng thuê<code>tenants</code></span><span><small>đúng 0/1</small><b>1%</b></span></li><li><span>Kinh doanh<code>business_use</code></span><span><small>không có mẫu</small><b>&lt;1%</b></span></li></ul></details>
+</div>
+<div class="panel" id="p-house" role="tabpanel">
+<div class="tiles"><div class="tile"><b>98%</b><span>giá trị bài có nói được mô hình đọc đúng (180/183), thêm 9 giá trị tự điền</span></div><div class="tile"><b>24/24</b><span>bài thử nhà riêng được mô hình nhận đúng loại</span></div><div class="tile"><b>312</b><span>tin nhà riêng đã gán nhãn, từ 295 bài đăng</span></div><div class="tile"><b>54%</b><span>tin không nói gì về ô tô, xe máy, thang máy</span></div><div class="tile"><b>88%</b><span>tin có ghi số tầng</span></div><div class="tile"><b>97%</b><span>tin mà bài gốc có ảnh (đo trên 288 tin dò lại được)</span></div></div>
+<div class="legend"><span><i class="yes"></i>Có thông tin / “có”</span><span><i class="no"></i>Bài nói “không”</span><span><i class="nil"></i>Bài không nói</span></div>
+<div class="head"><div>Trường</div><div>Hiện ở đâu</div><div>Độ phủ (312 tin)</div><div></div><div class="acc">Mô hình đúng (24 tin thử)</div></div>
+<section class="grp"><h3>Thông tin chính<span>quyết định người thuê có bấm vào hay không</span></h3><div class="row" tabindex="0" data-tip="Địa chỉ: 305/312 tin có thông tin · Mô hình đúng 24/24 (nếu cho sẵn loại tin: 24/24)">
+ <div class="nm"><b>Địa chỉ</b><code>address</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:97.76%"></i></div>
+ <div class="val"><b>98%</b><small>305/312</small></div>
+ <div class="acc"><b>100%</b><small>24/24 tin</small></div>
+</div><div class="row" tabindex="0" data-tip="Quận / huyện: 217/312 tin có thông tin · Mô hình đúng 19/19 (nếu cho sẵn loại tin: 19/19)">
+ <div class="nm"><b>Quận / huyện</b><code>district</code><small>chỉ tính khi bài có ghi quận</small></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:69.55%"></i></div>
+ <div class="val"><b>70%</b><small>217/312</small></div>
+ <div class="acc"><b>100%</b><small>19/19 tin</small></div>
+</div><div class="row" tabindex="0" data-tip="Giá thuê mỗi tháng: 289/312 tin có thông tin · Mô hình đúng 22/22 (nếu cho sẵn loại tin: 22/22)">
+ <div class="nm"><b>Giá thuê mỗi tháng</b><code>price_from</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:92.63%"></i></div>
+ <div class="val"><b>93%</b><small>289/312</small></div>
+ <div class="acc"><b>100%</b><small>22/22 tin</small></div>
+</div><div class="row" tabindex="0" data-tip="Phòng ngủ: 257/312 tin có thông tin · Mô hình đúng 20/21 (nếu cho sẵn loại tin: 20/21)">
+ <div class="nm"><b>Phòng ngủ</b><code>bedrooms</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:82.37%"></i></div>
+ <div class="val"><b>82%</b><small>257/312</small></div>
+ <div class="acc"><b>95%</b><small>20/21 tin</small><small class="ex">+1 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Thương lượng: có 32 · không 0 · chưa nói 280 (trên 312 tin) · Mô hình đúng 3/3 (nếu cho sẵn loại tin: 3/3)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4-2 5 2 5-2 4 2-2 7-3 1-4 3-5-3-2-1zM12 8l-4 4c1 1.5 3 1.5 5 0l5 3"/></svg><span><b>Thương lượng</b><code>negotiable</code><small>icon bắt tay, chỉ hiện khi “có”</small></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:10.26%"></i></div>
+ <div class="val"><b>10%</b><small>có 10% · không 0%</small></div>
+ <div class="acc few"><b>100%</b><small>3/3 tin · ít mẫu</small><small class="ex">+1 tự điền</small></div>
+</div></section><section class="grp"><h3>Số và chữ<span>hiện bằng con số hoặc văn bản</span></h3><div class="row" tabindex="0" data-tip="Diện tích (mỗi tầng): 278/312 tin có thông tin · Mô hình đúng 23/23 (nếu cho sẵn loại tin: 23/23)">
+ <div class="nm"><b>Diện tích (mỗi tầng)</b><code>area_m2</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:89.10%"></i></div>
+ <div class="val"><b>89%</b><small>278/312</small></div>
+ <div class="acc"><b>100%</b><small>23/23 tin</small></div>
+</div><div class="row" tabindex="0" data-tip="Số tầng: 275/312 tin có thông tin · Mô hình đúng 21/22 (nếu cho sẵn loại tin: 21/22)">
+ <div class="nm"><b>Số tầng</b><code>floors</code></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:88.14%"></i></div>
+ <div class="val"><b>88%</b><small>275/312</small></div>
+ <div class="acc"><b>95%</b><small>21/22 tin</small><small class="ex">+1 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Nội thất: 246/312 tin có thông tin · Mô hình đúng 18/19 (nếu cho sẵn loại tin: 18/19)">
+ <div class="nm"><b>Nội thất</b><code>furnishing</code><small>đầy đủ 145 · cơ bản 98 · không có 3 (số tin)</small></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:78.85%"></i></div>
+ <div class="val"><b>79%</b><small>246/312</small></div>
+ <div class="acc"><b>95%</b><small>18/19 tin</small><small class="ex">+2 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Số phòng tắm: 205/312 tin có thông tin · Mô hình đúng 19/19 (nếu cho sẵn loại tin: 19/19)">
+ <div class="nm"><b>Số phòng tắm</b><code>bathrooms</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:65.71%"></i></div>
+ <div class="val"><b>66%</b><small>205/312</small></div>
+ <div class="acc"><b>100%</b><small>19/19 tin</small><small class="ex">+2 tự điền</small></div>
+</div></section><section class="grp"><h3>Có / không<span>chỉ hiện bằng icon, không nói thì icon mờ kèm dấu “?”</span></h3><div class="row" tabindex="0" data-tip="Nội thất: có 243 · không 3 · chưa nói 66 (trên 312 tin) · Mô hình đúng 19/19 (nếu cho sẵn loại tin: 19/19)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 12a2 2 0 0 1 2 2v1h14v-1a2 2 0 1 1 2 2v2H3v-4M6 18v2M18 18v2"/></svg><span><b>Nội thất</b><code>furnishing</code><small>icon chỉ có trên thẻ</small></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:77.88%"></i><i class="no" style="width:0.96%"></i></div>
+ <div class="val"><b>79%</b><small>có 78% · không &lt;1%</small></div>
+ <div class="acc"><b>100%</b><small>19/19 tin</small><small class="ex">+2 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Ô tô: có 108 · không 0 · chưa nói 204 (trên 312 tin) · Mô hình đúng 10/10 (nếu cho sẵn loại tin: 10/10)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5"/></svg><span><b>Ô tô</b><code>car_access</code><small>vào nhà 13 · đỗ cửa 57 · đỗ gần 38 (số tin)</small></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:34.62%"></i></div>
+ <div class="val"><b>35%</b><small>có 35% · không 0%</small></div>
+ <div class="acc"><b>100%</b><small>10/10 tin</small><small class="ex">+2 tự điền</small></div>
+</div><div class="row" tabindex="0" data-tip="Chỗ để xe máy: có 32 · không 0 · chưa nói 280 (trên 312 tin) · Mô hình đúng 1/1 (nếu cho sẵn loại tin: 1/1)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M16 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M7.5 14h5l4 -4h-10.5m1.5 4l4 -4M13 6h2l1.5 3l2 4"/></svg><span><b>Chỗ để xe máy</b><code>motorbike_parking</code></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:10.26%"></i></div>
+ <div class="val"><b>10%</b><small>có 10% · không 0%</small></div>
+ <div class="acc few"><b>100%</b><small>1/1 tin · ít mẫu</small></div>
+</div><div class="row" tabindex="0" data-tip="Thang máy: có 28 · không 1 · chưa nói 283 (trên 312 tin)">
+ <div class="nm has-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -14M10 10l2 -2l2 2M10 14l2 2l2 -2"/></svg><span><b>Thang máy</b><code>elevator</code></span></div>
+ <div class="wh"><span class="tag on">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:8.97%"></i><i class="no" style="width:0.32%"></i></div>
+ <div class="val"><b>9%</b><small>có 9% · không &lt;1%</small></div>
+ <div class="acc few"><b>–</b><small>không có mẫu</small></div>
+</div></section><section class="grp"><h3>Liên hệ và bài gốc<span></span></h3><div class="row" tabindex="0" data-tip="Số điện thoại: 297/312 tin có thông tin · Mô hình đúng 23/23 (nếu cho sẵn loại tin: 23/23)">
+ <div class="nm"><b>Số điện thoại</b><code>phone</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:95.19%"></i></div>
+ <div class="val"><b>95%</b><small>297/312</small></div>
+ <div class="acc"><b>100%</b><small>23/23 tin</small><small>tách bằng code</small></div>
+</div><div class="row" tabindex="0" data-tip="Ngày đăng: 312/312 tin có thông tin · Chép thẳng từ bài, không qua mô hình">
+ <div class="nm"><b>Ngày đăng</b><code>posted</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:100.00%"></i></div>
+ <div class="val"><b>100%</b><small>312/312</small></div>
+ <div class="acc"><b>100%</b><small>chép từ bài</small></div>
+</div><div class="row" tabindex="0" data-tip="Nội dung bài gốc: 312/312 tin có thông tin · Chép thẳng từ bài, không qua mô hình">
+ <div class="nm"><b>Nội dung bài gốc</b><code>text</code></div>
+ <div class="wh"><span class="tag">Thẻ</span><span class="tag on">Chi tiết</span></div>
+ <div class="track"><i class="yes" style="width:100.00%"></i></div>
+ <div class="val"><b>100%</b><small>312/312</small></div>
+ <div class="acc"><b>100%</b><small>chép từ bài</small></div>
+</div></section>
+<details class="drop"><summary>Trường đã bỏ, không nằm trong schema cuối (9)</summary><ul><li><span>Ngày vào ở<code>available</code></span><span><small>đúng 10/10, +1 tự điền</small><b>40%</b></span></li><li><span>Ban công / sân<code>balcony_or_yard</code></span><span><small>đúng 4/4, +2 tự điền</small><b>27%</b></span></li><li><span>Kinh doanh<code>business_use</code></span><span><small>đúng 7/7</small><b>26%</b></span></li><li><span>Điện nước giá dân<code>state_price</code></span><span><small>đúng 5/5</small><b>13%</b></span></li><li><span>Đóng mấy tháng<code>pay_months</code></span><span><small>đúng 5/5</small><b>10%</b></span></li><li><span>Cọc mấy tháng<code>deposit_months</code></span><span><small>đúng 5/5</small><b>10%</b></span></li><li><span>Đối tượng thuê<code>tenants</code></span><span><small>không có mẫu</small><b>4%</b></span></li><li><span>Người nước ngoài<code>foreigners</code></span><span><small>đúng 1/1</small><b>2%</b></span></li><li><span>Giá cao nhất<code>price_to</code></span><span><small>không có mẫu</small><b>&lt;1%</b></span></li></ul></details>
+</div>
+
+<div class="box"><h2>Trường hệ thống, không đo từ bài đăng</h2><ul>
+<li><code>id</code>, <code>type</code>: hệ thống tự gán, luôn có.</li>
+<li><code>ll</code>, <code>match</code>: toạ độ trên bản đồ và mức chính xác (ngõ, đường, quận, chưa rõ). Chưa đo độ phủ vì chưa chạy định vị cho các tin này.</li>
+<li><code>images</code>: ảnh của tin. Số ở trên chỉ cho biết bài gốc có ảnh, chưa phải ảnh đã tải về được.</li>
+</ul></div>
+
+<div class="box"><h2>Cách tính và giới hạn</h2><ul>
+<li>Nguồn: <code>extractor/labels/posts-852.json</code>, gồm các tin đã gán nhãn (cả tập huấn luyện và kiểm tra) của bài đăng Facebook thu thập quanh ngày 23 và 24/12/2026.</li>
+<li>Một bài có nhiều phòng hoặc nhiều địa chỉ được tính thành nhiều tin. Chưa lọc các tin đăng lại có chữ hơi khác nhau.</li>
+<li>Cột “Mô hình đúng” chấm LFM3 1.7B đã huấn luyện lại sau khi gộp căn hộ vào phòng (25/12), trên 100 bài thử tách riêng khỏi phần huấn luyện (có 1 bài nhà gần giống một bài đã học): 70 bài phòng (92 tin) và 24 bài nhà (24 tin). Mô hình tự chọn loại tin như khi chạy thật; chọn sai loại thì mọi trường của bài đó tính là sai.</li>
+<li>Địa chỉ được tính đúng khi khớp gần hết, không cần trùng từng chữ. Số này tính theo từng tin nên hơi khác số tính theo từng bài đã báo trước đây. Tin thử ít, nhất là nhà, nên một tin đã làm lệch vài phần trăm; ô mờ là dưới 10 mẫu.</li>
+<li>Schema cuối lấy theo mã nguồn web hiện tại (<code>web/src/search/rooms.js</code>, <code>houses.js</code>). Dữ liệu đang hiện trên web vẫn là tin mẫu tự đặt ra.</li>
+<li>Bộ lọc có thể hiện “Thú cưng”, “Sân vườn” cho nhà khi gõ từ trang đầu, nhưng schema nhà không có hai trường này.</li>
+</ul></div>
+</main><div id="tip" hidden></div>
+<script>
+document.body.classList.add('js');
+const tabs=[...document.querySelectorAll('.tabs button')];
+function show(id){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.p===id));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===id))}
+tabs.forEach(b=>b.onclick=()=>{show(b.dataset.p);history.replaceState(null,'','#'+b.dataset.p.slice(2))});
+show(location.hash==='#house'?'p-house':'p-room');
+const tip=document.getElementById('tip');
+document.querySelectorAll('.row').forEach(r=>{
+ const at=(x,y)=>{tip.textContent=r.dataset.tip;tip.hidden=false;tip.style.left=Math.min(x+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(y+14,innerHeight-tip.offsetHeight-8)+'px'};
+ r.onpointermove=e=>at(e.clientX,e.clientY);r.onpointerleave=r.onblur=()=>tip.hidden=true;
+ r.onfocus=()=>{const b=r.getBoundingClientRect();at(b.left+20,b.bottom-10)};
+});
+addEventListener('scroll',()=>tip.hidden=true,{passive:true});
+</script></body></html>
