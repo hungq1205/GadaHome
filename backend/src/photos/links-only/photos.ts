@@ -18,5 +18,6 @@ export async function addPhotos(db: pg.ClientBase, rawPostId: string, photos: Ph
 }
 
 /** SQL for the links that still work, for a query where the listing is `l`. Newest post first, at most 8. */
-export const LIVE_LINKS = `ARRAY(SELECT m.url FROM listing_sources s JOIN media m USING (raw_post_id)
-  WHERE s.listing_id = l.id AND (m.expires_at IS NULL OR m.expires_at > now()) ORDER BY s.raw_post_id DESC, m.position LIMIT 8)`;
+export const LIVE_LINKS = `ARRAY(SELECT m.url FROM listing_sources s JOIN media m USING (raw_post_id) JOIN raw_posts r ON r.id = s.raw_post_id
+  WHERE s.listing_id = l.id AND (m.expires_at IS NULL OR m.expires_at > now())
+  ORDER BY r.posted_at DESC NULLS LAST, r.id DESC, m.position LIMIT 8)`;

@@ -30,10 +30,16 @@ flowchart LR
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
 | PIN-R1 | Put every home given in exactly one group | PIN-M1 | — | — | 🟡 |
-| PIN-R2 | Put homes closer than 44 px on screen under one pin, so no two pins are closer than that | PIN-M1 | — | PIN-D2 | 🟡 |
+| PIN-R2 | Put homes closer than 44 px on screen under one pin, so no two pins are closer than that | PIN-M1 | — | PIN-D2 | ❌ |
 | PIN-R3 | Give the same groups for the same order and places | PIN-M1 | — | — | 🟡 |
 | PIN-R4 | Let a click on a number reach each of its homes | the screens (`map.js`) | — | — | 🟡 |
 | PIN-R5 | Show a home known only to its district as faded | the screens (`map.js`) | — | PIN-D1 | 🟡 |
+
+**Not met yet**
+
+| Rule | What happens now | How often | Smallest fix |
+| --- | --- | --- | --- |
+| PIN-R2 | While a home is hovered or open, the screens draw its group's pin on that home, which can bring two pins closer than 44 px | only while a home is lit | keep the pin on the first home and light it there |
 
 **Limits:** speed while dragging is not measured. No agreed limit. There is no automated test; it was tried in a test browser (215 homes as 30 pins on desktop and 9 on a phone size, numbers adding to 215).
 

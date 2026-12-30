@@ -27,6 +27,8 @@ test('LOC-T5 a far village does not stand in for a street name shared across the
 test('LOC-T6 a village in the city with that name is still used', () => assert.equal(locate('87 Yên Xá', null).match, 'area'));
 test('LOC-T7 only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
 test('PUB-T1 publishing needs a pin and a way to reach someone', () => {
+  assert.equal(publishStatus({ pinned: true, phones: ['09'], posterUrl: null, postUrl: null }), 'published');
+  assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: 'u' }), 'published');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: null }), 'review');
   assert.equal(publishStatus({ pinned: false, phones: ['09'], posterUrl: null, postUrl: null }), 'review');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: 'u', postUrl: null }), 'published');
@@ -39,11 +41,16 @@ test('LST-T1 a hidden price is kept as written, and a phone number never stays i
   assert.equal(r.columns.address, 'ngõ 1 Láng');
 });
 
+test('LOC-T8 the district\'s own name is not taken for a street in it, and an unheard-of district counts as unknown', () => {
+  assert.equal(locate('Cầu Giấy', 'Cầu Giấy').match, 'district');
+  assert.deepEqual(locate('ngõ nhỏ', 'toString'), { lat: null, lon: null, match: 'none', name: null });
+});
+
 test('LST-T2 a phone number is taken out of any text, however it is spelled', () => {
-  const spelled = ['0900 - 000 - 000', '(090) 000 0000', '+84 900.000.000', '(+84) 900-000-000', '0900000000'];
+  const spelled = ['0900/000/000', '0900\u00a0000\u00a0000', '0900 - 000 - 000', '(090) 000 0000', '+84 900.000.000', '(+84) 900-000-000', '0900000000'];
   for (const phone of spelled) {
-    const { columns, details } = toRecord({ type: 'room', address: 'ngõ 10 Trần Vỹ ' + phone, available: 'gọi ' + phone });
-    assert.doesNotMatch(JSON.stringify([columns, details]), /\d{3}[ .)-]*\d{3}/, phone);
+    const { columns, details } = toRecord({ type: 'room', address: 'ngõ 10 Trần Vỹ ' + phone, available: 'gọi ' + phone, budget: [{ note: 'gọi ' + phone }] });
+    assert.doesNotMatch(JSON.stringify([columns, details]), /\d{3}[\s.)\/-]*\d{3}/, phone);
     assert.match(String(columns.address), /^ngõ 10 Trần Vỹ/);
   }
 });

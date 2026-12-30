@@ -62,7 +62,7 @@ export function parse(text, { names = [], kinds = ['house'] } = {}) {
 
   if (take(/\b(thu cung|nuoi meo|nuoi cho|cho meo|meo|cun)\b/)) out.am.pet = true;
   if (take(/\b(noi that|full do|du do)\b/)) out.am.furn = true;
-  if (/sân|vườn/.test(said.toLowerCase()) || /\bsan vuon\b/.test(t)) { out.am.yard = true; take(/\bsan( vuon)?\b|\bvuon\b/); }
+  if (/vườn|sân(?! bay| vận)/.test(said.toLowerCase()) || /\b(san vuon|co vuon|co san(?! bay))\b/.test(t)) { out.am.yard = true; take(/\bsan( vuon)?\b(?! bay)|\bvuon\b/); }
   if (take(/\b(de xe|do xe|dau xe|cho xe|gara|o to|oto)\b/)) out.am.park = true;
 
   out.area = DISTRICTS.find(a => rest.includes(plain(a))) || null;

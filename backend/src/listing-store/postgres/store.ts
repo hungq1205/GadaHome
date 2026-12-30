@@ -7,8 +7,13 @@ export const RENTAL_KINDS = new Set(['house', 'room', 'shared_bed']);
 const COLUMNS = ['address', 'district', 'price_from', 'price_to', 'negotiable', 'area_m2', 'bedrooms', 'bathrooms', 'floors', 'on_floor', 'furnishing',
   'private_bathroom', 'washer', 'elevator', 'balcony_or_yard', 'car_access', 'motorbike_parking', 'landlord_free', 'pets', 'layout', 'building'] as const;
 const NUMBERS = new Set(['price_from', 'price_to', 'area_m2', 'bedrooms', 'bathrooms', 'floors', 'on_floor']);
-const PHONE_LIKE = /(?<!\d)(?:\(?\+?84\)?|\(?0)(?:[ .()\u2013-]*\d){8,10}(?!\d)/g;
-const noPhones = (value: unknown) => (typeof value === 'string' ? value.replace(PHONE_LIKE, '').trim() : value);
+const PHONE_LIKE = /(?<!\d)(?:\(?\+?84\)?|\(?0)(?:[\s.()\/\u2013-]*\d){8,10}(?!\d)/g;
+/** The same value with anything shaped like a phone number taken out, however deep it sits. */
+const noPhones = (value: unknown): unknown =>
+  typeof value === 'string' ? value.replace(PHONE_LIKE, '').trim()
+    : Array.isArray(value) ? value.map(noPhones)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, noPhones(v)]))
+    : value;
 
 export type Unit = Record<string, unknown>;
 
@@ -79,6 +84,7 @@ async function apply(db: pg.Pool | pg.ClientBase, id: string, change: Change) {
 
 /** False when there is no such listing. */
 export async function changeListing(db: pg.Pool | pg.ClientBase, id: string, change: Change) {
+  for (const key of ['address', 'district'] as const) if (change[key]) change = { ...change, [key]: (noPhones(change[key]) as string) || null };
   if (!(await apply(db, id, change))) return false;
   await db.query(
     `INSERT INTO overrides (listing_id, change) VALUES ($1, $2)

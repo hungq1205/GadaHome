@@ -33,7 +33,7 @@ flowchart LR
 
 A **card** has `id` (text), `kind`, the fields of a home except phones (each `null` when unknown), `details`, `place_match`, `posted_at`, `lat`, `lon`, `photos` (links).
 
-A price filter leaves out listings with no price. `priceMin` compares with the upper price, `priceMax` with the lower.
+Answers are ordered newest post first. Unknown parameters are ignored; a value of the wrong form gets 400. `bedrooms` is an exact match, and 0 finds nothing, since no home is stored with 0. A price filter leaves out listings with no price. `priceMin` compares with the upper price, `priceMax` with the lower.
 
 **Example** (made-up):
 
@@ -52,8 +52,8 @@ A price filter leaves out listings with no price. `priceMin` compares with the u
 | SRCH-R1 | Give only published listings | SRCH-M1 | SRCH-T4 | — | ✅ |
 | SRCH-R2 | Never give a phone number, post text or poster link outside one listing's details | SRCH-M1 | SRCH-T1 | — | ✅ |
 | SRCH-R3 | Give the contact and the post text with one listing | send-all | SRCH-T2 | SRCH-D1 | ✅ |
-| SRCH-R4 | Answer bad input with 400 and an unknown or hidden listing with 404 | SRCH-M2 | SRCH-T2 | — | ✅ |
-| SRCH-R5 | Limit details to 40 a minute and 300 a day per visitor, however the address is written | SRCH-M3 | SRCH-T3, SRCH-T5 (with small limits) | SRCH-D2 | ✅ |
+| SRCH-R4 | Answer bad input with 400 and an unknown or hidden listing with 404 | SRCH-M2 | SRCH-T2, SRCH-T4 | — | ✅ |
+| SRCH-R5 | Limit details to 40 a minute and 300 a day per visitor, however the address is written | SRCH-M3 | SRCH-T3, SRCH-T5, SHR-T1 | SRCH-D2 | ✅ |
 | SRCH-R6 | Limit all else to 120 a minute and 5,000 a day per visitor | SRCH-M3 | — | SRCH-D2 | 🟡 |
 | SRCH-R7 | Leave out photo links that have expired | Photos | SRCH-T1 | — | ✅ |
 | SRCH-R8 | Let a browser read answers only from the addresses the owner listed | SRCH-M4 | SRCH-T6 | — | ✅ |

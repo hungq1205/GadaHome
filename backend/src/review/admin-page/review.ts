@@ -25,8 +25,9 @@ export async function queue(db: pg.Pool) {
   const reports = await openReports(db);
   const rows = async (where: string, values: unknown[] = [], order = 'l.posted_at DESC NULLS LAST, l.id') =>
     (await db.query(`SELECT ${LISTING} FROM ${FROM} WHERE ${where} ORDER BY ${order} LIMIT 100`, values)).rows;
-  const reported = reports.length ? await rows('l.id = ANY($1::bigint[])', [[...new Set(reports.map(r => r.listing_id))]]) : [];
-  const hidden = await rows("l.status = 'hidden' AND EXISTS (SELECT 1 FROM overrides o WHERE o.listing_id = l.id)", [], 'l.updated_at DESC');
+  const first = [...new Set(reports.map(r => r.listing_id))].slice(0, 100);       // in the order of the reports: removals first
+  const reported = first.length ? (await rows('l.id = ANY($1::bigint[])', [first])).sort((a, b) => first.indexOf(a.id) - first.indexOf(b.id)) : [];
+  const hidden = await rows("l.status = 'hidden'", [], 'l.updated_at DESC');
   for (const l of hidden) l.blocked = await isBlocked(db, l.phones);
   return {
     reported: reported.map(l => ({ ...l, reports: reports.filter(r => r.listing_id === l.id) })),

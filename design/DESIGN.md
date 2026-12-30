@@ -40,7 +40,7 @@ When two rules clash: correct and safe data comes first, then a fast feel, then 
 
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
-| SYS-R1 | Every part is a module, with design files that match its code | all | SYS-T1 | SYS-D12 | ✅ |
+| SYS-R1 | Every part is a module, with design files that match its code | all | SYS-T1 (folders and Usage only) | SYS-D12 | 🟡 |
 | SYS-R2 | A module is used only through its `index` file and uses only modules or shared code | all | SYS-T2 | SYS-D13 | ✅ |
 | SYS-R3 | Modules never depend on each other in a circle | all | SYS-T3 | SYS-D13 | ✅ |
 | SYS-R4 | Each kind of data has one module that writes it | all | — | — | 🟡 |

@@ -33,3 +33,10 @@ test('SEN-T5 a street is found only when a listing has it', () => {
   assert.equal(read('phòng đẹp thoáng mát yên tĩnh').street, null);
 });
 test('SEN-T6 renting one room is not asking for one bedroom', () => assert.equal(read('cần thuê 1 phòng').room, null));
+
+test('SEN-T7 a yard is read with or without accents, and an airport is not one', () => {
+  assert.equal(read('nha co vuon').am.yard, true);
+  assert.equal(read('nhà có sân').am.yard, true);
+  assert.equal(read('nhà gần sân bay').am.yard, undefined);
+  assert.equal(read('nha gan san bay').am.yard, undefined);
+});

@@ -39,6 +39,8 @@ flowchart LR
 | `area` | a district name | `null` |
 | `street` | the words as typed | `null` |
 
+A bare price is an upper limit. "Around" (`tầm`, `khoảng`) means 1 million each side up to 10 million, else 3. Prices are kept inside the slider of the kind.
+
 **Examples** (checked by the tests; `names` holds the three made-up addresses of the test file):
 
 | Sentence | Comes out |
@@ -57,10 +59,10 @@ flowchart LR
 | SEN-R1 | Name a kind only when the sentence names it, or when its price fits no chosen kind | SEN-M1 | SEN-T3, SEN-T4 | SEN-D1 | ✅ |
 | SEN-R2 | Read a street only when a loaded listing has it | SEN-M3 | SEN-T5 | SEN-D2 | ✅ |
 | SEN-R3 | Read prices as people write them (`3tr5`, `3 triệu rưỡi`, `4 củ`, ranges) | SEN-M2 | SEN-T2 | — | ✅ |
-| SEN-R4 | Work with or without accents | SEN-M1 | SEN-T5 | — | ✅ |
+| SEN-R4 | Work with or without accents | SEN-M1 | SEN-T5, SEN-T7 | — | ✅ |
 | SEN-R5 | Not read "rent one room" as one bedroom | SEN-M1 | SEN-T6 | — | ✅ |
 | SEN-R6 | Read the district and the number of bedrooms | SEN-M1 | SEN-T1, SEN-T3 | — | ✅ |
-| SEN-R7 | Read pets, furniture, yard and parking | SEN-M1 | SEN-T3 (pets and yard) | — | 🟡 |
+| SEN-R7 | Read pets, furniture, yard and parking | SEN-M1 | SEN-T3, SEN-T7 (pets and yard) | — | 🟡 |
 | SEN-R8 | Never guess what was not said | word-rules | — | — | 🟡 |
 
 **Limits:** only the wording the rules know. It does not say which words it did not understand. Căn hộ and ở ghép have no listings, so they are not read.
