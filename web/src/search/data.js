@@ -1,6 +1,8 @@
 // Listings (houses from houses.js, rooms from rooms.js). Coordinates are approximate.
 import { HOUSES } from './houses.js';
 import { ROOMS } from './rooms.js';
+import { RANGE, rangeOf } from '../lib/ranges.js';
+export { RANGE, rangeOf };
 export const DATA = HOUSES;
 export const ITEMS = [...DATA, ...ROOMS];
 /** Swaps the samples for real listings. Called once, before the first drawing. */
@@ -17,15 +19,6 @@ export const cost = d => parseFloat(d.price.replace(',', '.'));
 export const money = n => String(n).replace('.', ',') + ' triệu';
 const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
-// the price slider of each kind of home, in triệu: how far it goes, and where it starts
-export const RANGE = { house: { min: 10, max: 40, lo: 10, hi: 25 }, room: { min: 1, max: 15, lo: 1, hi: 15 } };
-/** The range for the kinds ticked (none ticked means all). Two kinds share one wide open range, so neither hides the other. */
-export function rangeOf(types = []) {
-  const of = (types.length ? types : Object.keys(RANGE)).map(t => RANGE[t]).filter(Boolean);
-  if (of.length < 2) return of[0] || RANGE.house;
-  const min = Math.min(...of.map(r => r.min)), max = Math.max(...of.map(r => r.max));
-  return { min, max, lo: min, hi: max };
-}
 export const DEFAULT_FILTERS = { types: ['house'], room: null, am: {}, lo: RANGE.house.lo, hi: RANGE.house.hi, q: '' };
 
 // Amenities are ticked per kind of home ("room:washer"), so a tick only narrows its own kind.

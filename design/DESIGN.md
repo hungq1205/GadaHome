@@ -115,3 +115,9 @@ Passed over: files beside the code; separate decision files; one report per modu
 Why: the promise, the inside and the reasons each have one place
 Who: the owner chose it
 Look again when: the two trees drift apart often
+
+### 2026-12-30 Boundaries are tested, a fresh reviewer checks each module, and each stage ends with a cleanup
+Passed over: a short note of intent for each feature, one command for all checks, an AI review on each pull request
+Why: keeps modules apart and the files true as the code grows; each module takes a bit longer
+Who: the owner chose it
+Look again when: the reviews stop finding anything
