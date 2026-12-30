@@ -43,8 +43,8 @@ When two rules clash: correct and safe data comes first, then a fast feel, then 
 | SYS-R1 | Every part is a module, with design files that match its code | all | SYS-T1 (folders and Usage only) | SYS-D12 | 🟡 |
 | SYS-R2 | A module is used only through its `index` file and uses only modules or shared code | all | SYS-T2 | SYS-D13 | ✅ |
 | SYS-R3 | Modules never depend on each other in a circle | all | SYS-T3 | SYS-D13 | ✅ |
-| SYS-R4 | Each kind of data has one module that writes it | all | — | — | 🟡 |
-| SYS-R5 | Keep the original post | pipeline | — | — | 🟡 |
+| SYS-R4 | Each kind of data has one module that writes it | all | SYS-T7 | — | ✅ |
+| SYS-R5 | Keep the original post | pipeline | PIPE-T1 | — | ✅ |
 | SYS-R6 | Running a step twice does no harm | pipeline, runner | IMP-T1, RUN-T1 | — | ✅ |
 | SYS-R7 | In doubt, a person decides | publish-rule, reports | PUB-T1, REP-T1 | — | ✅ |
 | SYS-R8 | Look first; sign in only to post or comment | web | — | SYS-D5 | 🟡 |
@@ -53,7 +53,7 @@ When two rules clash: correct and safe data comes first, then a fast feel, then 
 | SYS-R11 | Be honest about what is uncertain: approximate pins, unclear prices, age of a listing | web, locator | — | — | 🟡 |
 | SYS-R12 | Design for the phone first | web | — | — | 🟡 |
 | SYS-R13 | Share no more personal data than the task needs | listings-search | SRCH-T1 | — | ✅ |
-| SYS-R14 | Nothing is public by accident: the server listens only on this computer unless told otherwise | the start-up file | — | SYS-D10 | 🟡 |
+| SYS-R14 | Nothing is public by accident: the server listens only on this computer unless told otherwise | the start-up file | SYS-T8 | SYS-D10 | ✅ |
 
 ## What is it made of?
 

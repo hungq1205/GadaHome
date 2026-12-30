@@ -41,8 +41,8 @@ flowchart LR
 
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
-| PIPE-R1 | Keep the post as collected, and what was read from it | PIPE-M1 | — | — | 🟡 |
-| PIPE-R2 | Store all of one post or none of it | PIPE-M2 | — | PIPE-D2 | 🟡 |
+| PIPE-R1 | Keep the post as collected, and what was read from it | PIPE-M1 | PIPE-T1 | — | ✅ |
+| PIPE-R2 | Store all of one post or none of it | PIPE-M2 | PIPE-T2 | PIPE-D2 | ✅ |
 | PIPE-R3 | Do nothing for a post already in | PIPE-M1 | IMP-T1 | — | ✅ |
 | PIPE-R4 | Join a word-for-word repeat to the first listing and renew its date | PIPE-M3 | IMP-T1 | PIPE-D3 | ✅ |
 | PIPE-R5 | Store only houses, rooms and shared beds as listings | PIPE-M4 | — | — | 🟡 |

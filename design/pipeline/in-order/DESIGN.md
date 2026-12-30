@@ -26,7 +26,7 @@ flowchart LR
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
 | PIPE-M1 | A post is known by `source` and `sourceId`; inserting it again changes nothing | `pipeline.ts` | IMP-T1 | — | ✅ |
-| PIPE-M2 | Everything for one post runs between `BEGIN` and `COMMIT` | `pipeline.ts` | — | — | 🟡 |
+| PIPE-M2 | Everything for one post runs between `BEGIN` and `COMMIT` | `pipeline.ts` | PIPE-T2 | — | ✅ |
 | PIPE-M3 | Same words = same SHA-256 after lower case and single spaces | `pipeline.ts` | IMP-T1 | — | ✅ |
 | PIPE-M4 | For each home: locate, ask if a number is blocked, apply the publish rule, store, link to the post | `pipeline.ts` | REP-T3 | — | ✅ |
 

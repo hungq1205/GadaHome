@@ -27,7 +27,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | RUN-M1 | `(kind, key)` is unique in the table | `002_jobs.sql` | RUN-T1 | — | ✅ |
 | RUN-M2 | Wait tries × tries minutes after a failure; fail at the fifth | `queue.ts` | RUN-T1 | — | ✅ |
-| RUN-M3 | A taken job is held for 5 minutes, then may be taken again | `queue.ts` | — | — | 🟡 |
+| RUN-M3 | A taken job is held for 5 minutes, then may be taken again | `queue.ts` | RUN-T2 | — | ✅ |
 | RUN-M4 | The daily key is today's date in Hanoi | `queue.ts` | — | — | 🟡 |
 
 **Limits:** one job at a time. A job longer than 5 minutes could run twice. Done jobs are never cleared, about one a day now. Two servers at once are not tried.

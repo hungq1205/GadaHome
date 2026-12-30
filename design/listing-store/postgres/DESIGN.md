@@ -32,7 +32,7 @@ flowchart LR
 | LST-M2 | Remove anything shaped like a Vietnamese phone number from text at any depth, and from addresses typed by hand | `store.ts` | LST-T2 | — | ✅ |
 | LST-M3 | Number = first 13 hex digits of SHA-256 of source, post id and position | `store.ts` | LST-T3 | — | ✅ |
 | LST-M4 | Keep changes in `overrides`, newest value wins, and apply them after an insert | `store.ts` | REV-T2 | — | ✅ |
-| LST-M5 | Let the table itself refuse other statuses and kinds | `001_init.sql` | — | — | 🟡 |
+| LST-M5 | Let the table itself refuse other statuses and kinds | `001_init.sql` | LST-T5 | — | ✅ |
 | LST-M6 | Change `expired` to `published` on a repost, leave other statuses | `store.ts` | EXP-T1 | — | ✅ |
 
 **Limits:** 13 hex digits keep a number exact in a browser; two homes getting the same one is possible in theory and would be refused.

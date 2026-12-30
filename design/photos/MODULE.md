@@ -34,7 +34,7 @@ flowchart LR
 
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
-| PHO-R1 | Be the only code that writes `media` | links-only | — | — | 🟡 |
+| PHO-R1 | Be the only code that writes `media` | links-only | SYS-T7 | — | ✅ |
 | PHO-R2 | Never give a link after its end | PHO-M2 | SRCH-T1 | — | ✅ |
 | PHO-R3 | Give at most 8 links for a listing, the newest post by date first | PHO-M2 | — | — | 🟡 |
 | PHO-R4 | Skip a photo that has no image link | PHO-M1 | — | — | 🟡 |

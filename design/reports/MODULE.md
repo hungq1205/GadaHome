@@ -48,7 +48,7 @@ flowchart LR
 | REP-R5 | On block, hide every listing with the same numbers, and store later ones hidden | REP-M3 | REP-T3 | REP-D2 | ✅ |
 | REP-R6 | Treat the same number written differently as one | REP-M3 | REP-T3 | REP-D3 | ✅ |
 | REP-R7 | Lift the block when the owner puts the listing back | Review | REP-T3 | — | ✅ |
-| REP-R8 | Be the only code that writes reports and blocked numbers | owner-queue | — | — | 🟡 |
+| REP-R8 | Be the only code that writes reports and blocked numbers | owner-queue | SYS-T7 | — | ✅ |
 
 **Limits:** removal hides a listing; the collected post, with its number, stays in the database. Erasing it is not built. A blocked poster whose post has no number is not caught.
 

@@ -39,8 +39,8 @@ flowchart LR
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
 | SHR-R1 | Use only shared code | all of `shared/` | SYS-T2 | — | ✅ |
-| SHR-R2 | Run each migration once, whole or not at all | `migrate.ts` | — | SHR-D1 | 🟡 |
-| SHR-R3 | Not let a dropped database connection end the server | `db.ts` | — | — | 🟡 |
+| SHR-R2 | Run each migration once, whole or not at all | `migrate.ts` | SHR-T2 | SHR-D1 | ✅ |
+| SHR-R3 | Not let a dropped database connection end the server | `db.ts` | SHR-T3 | — | ✅ |
 | SHR-R4 | Count per key over a minute and a day | `limit.ts` | SHR-T1 | — | ✅ |
 | SHR-R5 | Hold no business rules | all of `shared/` | — | — | 🟡 |
 
