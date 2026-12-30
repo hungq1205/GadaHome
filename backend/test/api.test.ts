@@ -1,0 +1,68 @@
+// Needs an empty PostGIS database in TEST_DATABASE_URL. Skipped without it.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { connect } from '../src/shared/db.ts';
+import { importPosts } from '../src/importer/index.ts';
+import { migrate } from '../src/shared/migrate.ts';
+import { createServer } from '../src/listings-search/index.ts';
+import { listingId } from '../src/listing-store/index.ts';
+
+const url = process.env.TEST_DATABASE_URL;
+const map = { streets: { 'Phố Trần Vỹ': [[21.04, 105.775] as [number, number]] }, buildings: {}, places: {} };
+const room = { type: 'room', address: 'Trần Vỹ', price_from: 3000000, phones: ['0900000000'] };
+const post = (row: number, text: string, posted: string) => ({ source: 'test', source_row: row, kind: 'room', text, posted_at: posted, listings: [room] });
+const photo = 'https://example.com/a.jpg?oe=';
+
+describe();
+function describe() {
+  if (!url) return void test('database tests', { skip: 'TEST_DATABASE_URL is not set' }, () => {});
+  const db = connect(url), app = createServer(db);
+  before(async () => {
+    await db.query('DROP TABLE IF EXISTS media, listing_sources, listings, extractions, raw_posts, migrations CASCADE');
+    await migrate(db);
+  });
+  after(async () => { await app.close(); await db.end(); });
+
+  const posts = [post(1, 'Cho thuê phòng 0900000000', '2026-12-01T00:00:00Z'), post(2, 'cho thuê  phòng 0900000000', '2026-12-05T00:00:00Z')];
+  const collected = [{ source: 'test', source_row: 1, photos: [{ image: photo + '10000000' }, { image: photo + 'f0000000' }] }];
+
+  test('a repeated post joins the first listing, and a second run adds nothing', async () => {
+    assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, published: 1, review: 0 });
+    assert.equal((await importPosts(db, posts, collected, map)).skipped, 2);
+    const { rows } = await db.query('SELECT count(*)::int AS n, max(posted_at) AS at FROM listings');
+    assert.equal(rows[0].n, 1);
+    assert.equal(rows[0].at.toISOString(), '2026-12-05T00:00:00.000Z');
+  });
+  test('cards and search carry no contact or post text', async () => {
+    for (const path of ['/cards', '/search?kinds=room&priceMax=4000000&bbox=105.7,21,105.8,21.1']) {
+      const res = await app.inject(path);
+      assert.equal(res.statusCode, 200);
+      assert.doesNotMatch(res.body, /0900000000|phones|poster|"text"/);
+    }
+    const card = (await app.inject('/cards')).json().cards[0];
+    assert.deepEqual(card.photos, [photo + 'f0000000']);        // the expired link is left out
+  });
+  test('details give the contact; unknown and malformed ids do not', async () => {
+    const id = (await app.inject('/search')).json().listings[0].id;
+    assert.deepEqual((await app.inject('/listings/' + id)).json().contact.phones, ['0900000000']);
+    assert.equal((await app.inject('/listings/999999')).statusCode, 404);
+    assert.equal((await app.inject('/listings/1;drop')).statusCode, 400);
+    assert.equal((await app.inject('/search?bbox=a')).statusCode, 400);
+  });
+  test('a listing number comes from its source post, so a rebuild gives the same one', async () => {
+    const { rows } = await db.query('SELECT id::text FROM listings');
+    assert.equal(rows[0].id, listingId('test', '1', 0));
+  });
+  test('details are refused after too many in a minute, while cards still load', async () => {
+    const strict = createServer(db, { limits: { details: { minute: 2, day: 9 }, rest: { minute: 100, day: 100 } } });
+    const id = listingId('test', '1', 0), codes = [];
+    for (let i = 0; i < 3; i++) codes.push((await strict.inject('/listings/' + id)).statusCode);
+    assert.deepEqual(codes, [200, 200, 429]);
+    assert.equal((await strict.inject('/cards')).statusCode, 200);
+    await strict.close();
+  });
+  test('a listing under review is not shown', async () => {
+    await db.query("UPDATE listings SET status = 'review'");
+    assert.equal((await app.inject('/cards')).json().cards.length, 0);
+  });
+}

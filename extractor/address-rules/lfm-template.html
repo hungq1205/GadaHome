@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LFM3 1.7B on whole addresses</title>
+<meta name="claude:search" content="Compares several ways of pulling street addresses out of Vietnamese rental posts. Pick a method tab to read how it works, see its scores, and browse what it extracted from every post, with filters and search.">
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--ink:#1d1f1e;--soft:#62675f;--line:#e0e1da;--accent:#176b52;--good:#dff1e6;--goodink:#14533b;--bad:#fbe3dd;--badink:#8c2f17;--none:#ecede8;--mark:#fdecaa}
+@media (prefers-color-scheme:dark){:root{--bg:#141615;--card:#1c1f1d;--ink:#e8eae5;--soft:#9aa096;--line:#313531;--accent:#6fd0ac;--good:#163a2a;--goodink:#a7e6c6;--bad:#45201a;--badink:#ffc2b1;--none:#2a2e2b;--mark:#6a5510}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 16px}
+nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+nav button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+#about{margin:6px 0 12px}
+h2{font-size:17px;margin:22px 0 8px}
+h3{font-size:13px;margin:0 0 6px;color:var(--soft);font-weight:600}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.unit{display:inline-flex;flex-direction:column;align-items:flex-start;max-width:100%}
+.unit .chip{background:var(--good);color:var(--goodink);white-space:pre-wrap}
+.unit.x .chip{background:var(--none);color:var(--soft)}
+.unit small{color:var(--soft);font-size:11.5px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+.flow i{color:var(--soft);font-style:normal}
+dl{margin:0;display:grid;grid-template-columns:70px 1fr;gap:3px 10px}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:13px;color:var(--soft);white-space:normal;vertical-align:bottom}
+td small{color:var(--soft);display:block;font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px;align-items:center}
+.filters select,.filters input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.filters input{flex:1;min-width:160px}
+#count{color:var(--soft);font-size:13px;width:100%}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin:8px 0}
+.head{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.no{color:var(--soft);font-size:13px;margin-right:4px}
+.chip{border-radius:6px;padding:1px 8px;font-weight:600;overflow-wrap:anywhere;background:var(--none)}
+.chip.y{background:var(--good);color:var(--goodink)}
+.chip.n{background:var(--bad);color:var(--badink)}
+.empty{color:var(--soft);font-style:italic}
+.label{font-size:13px;color:var(--soft);margin-top:4px;overflow-wrap:anywhere}
+.label b{color:var(--badink);font-weight:600}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-size:14px;max-height:4.7em;overflow:hidden;cursor:pointer}
+.text.open{max-height:none}
+mark{background:var(--mark);color:inherit;border-radius:3px}
+a.map{font-size:12.5px;color:var(--accent)}
+.key{font-size:13px;color:var(--soft);margin:10px 0 0}
+#more{font:inherit;display:block;margin:16px auto;padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip.p{background:var(--mark)}
+</style>
+</head>
+<body>
+<main>
+<h1>LFM3 1.7B on whole addresses</h1>
+<p class="sub">The labels now hold the whole address as written, with ward, district and city. Tested on the 231 new posts.</p>
+<nav id="tabs" role="tablist"></nav>
+<section id="overview">
+  <h2>Scores</h2>
+  <p><b>Exactly right</b> means the whole address matches, ignoring accents, capitals and punctuation. <b>Part right</b> means one text is inside the other, so a piece is missing or extra.</p>
+  <div class="scroll"><table id="all"></table></div>
+  <p class="key" id="step1"></p>
+  <h2>How it was asked</h2>
+  <ul id="ways"></ul>
+  <h2>The instruction</h2>
+  <pre id="system"></pre>
+  <h2>Some of the 32 fixed examples</h2>
+  <div id="shots"></div>
+  <p class="key">Labels were written by Claude and are not checked. Phone numbers are hidden. LFM3 is not fine-tuned here: it only sees examples, taken from the 621 older posts.</p>
+</section>
+<div id="detail">
+<p id="about"></p>
+<div class="scroll"><table id="scores"></table></div>
+<p class="key"><span class="chip y">exactly right</span> <span class="chip p">part right</span> <span class="chip n">wrong</span></p>
+<h2>Every post</h2>
+<div class="filters">
+  <select id="set" aria-label="Which posts"><option value="">231 posts</option><option value="validation">100 validation posts</option><option value="unlabelled">other 131 posts</option></select>
+  <select id="show" aria-label="Which results"><option value="">Every result</option><option value="bad">Has a mistake</option><option value="part">Has a part-right answer</option><option value="miss">Has a missed address</option></select>
+  <input id="find" type="search" placeholder="Search posts and addresses">
+  <span id="count"></span>
+</div>
+<div id="list"></div>
+<button id="more">Show more</button>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+let D, method, matches = [], shown = 50;
+const cell = (x, y) => { const td = el('td', null, y ? (100 * x / y).toFixed(1) + '%' : '–'); if (y) td.append(el('small', null, `${x} of ${y}`)); return td; };
+function table(t, first, rows) {
+  const head = el('tr');
+  [first, 'Exactly right', 'Part right', 'Missed', 'Answers that are exactly right', 'Posts with everything right'].forEach(h => head.append(el('th', null, h)));
+  t.replaceChildren(head);
+  for (const [name, s] of rows) {
+    const tr = el('tr'); tr.append(el('td', null, name), cell(s.exact, s.labels), cell(s.part, s.labels), cell(s.labels - s.exact - s.part, s.labels), cell(s.exact, s.given), cell(s.full, s.posts)); t.append(tr);
+  }
+}
+function card(p) {
+  const row = method.rows[p.n], a = el('article'), head = el('div', 'head');
+  head.append(el('span', 'no', `#${p.n}`));
+  if (!row.a.length) head.append(el('span', 'empty', 'nothing extracted'));
+  for (const [text, k] of row.a) head.append(el('span', 'chip ' + { 2: 'y', 1: 'p', 0: 'n' }[k], text));
+  const line = el('div', 'label', 'My label: ');
+  if (!p.labels.length) line.append('no address in this post');
+  p.labels.forEach((l, i) => { if (i) line.append('  |  '); line.append(row.m.includes(i) ? el('b', null, l + ' (missed)') : l); });
+  a.append(head, line);
+  if (method.twostep) a.append(el('div', 'label', 'Passed to LFM3: ' + (p.f ? p.f.split('\n').join('  ⏎  ') : 'nothing')));
+  const box = el('div', 'text', p.text); box.addEventListener('click', () => { if (!String(getSelection())) box.classList.toggle('open'); }); a.append(box);
+  return a;
+}
+function draw() { $('list').replaceChildren(...matches.slice(0, shown).map(card)); $('more').hidden = shown >= matches.length; $('count').textContent = `${matches.length} posts`; }
+function filter() {
+  const set = $('set').value, show = $('show').value, q = fold($('find').value.trim());
+  matches = D.posts.filter(p => {
+    const row = method.rows[p.n];
+    if (set && p.set !== set) return false;
+    const part = row.a.some(x => x[1] === 1), wrong = row.a.some(x => x[1] === 0);
+    if (show === 'bad' && !(part || wrong || row.m.length)) return false;
+    if (show === 'part' && !part) return false;
+    if (show === 'miss' && !row.m.length) return false;
+    return !q || fold(p.text + ' ' + row.a.map(x => x[0]).join(' ')).includes(q) || q === '#' + p.n;
+  });
+  shown = 50; draw();
+}
+function pick(key) {
+  method = D.methods.find(m => m.key === key);
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.key === (method ? key : 'overview'));
+  $('overview').hidden = !!method; $('detail').hidden = !method;
+  if (!method) return;
+  $('about').textContent = method.how;
+  table($('scores'), 'Scored on', D.sets.map(([k, name]) => [name, method.scores[k]]));
+  filter();
+}
+fetch('data.json').then(r => r.json()).then(data => {
+  D = data;
+  for (const m of [{ key: 'overview', name: 'Summary' }, ...D.methods]) {
+    const b = el('button', null, m.name); b.dataset.key = m.key; b.setAttribute('role', 'tab');
+    b.addEventListener('click', () => { history.replaceState(null, '', '#' + m.key); pick(m.key); });
+    $('tabs').append(b);
+  }
+  table($('all'), 'On the 231 posts', D.methods.map(m => [m.name, m.scores.all]));
+  $('step1').textContent = D.step1;
+  $('system').textContent = D.system;
+  $('ways').replaceChildren(...D.methods.map(m => el('li', null, m.name + ': ' + m.how)));
+  $('shots').replaceChildren(...D.shots.map(([u, a]) => { const d = el('div', 'step'); d.append(el('pre', null, u), el('pre', null, '→ ' + a)); return d; }));
+  for (const id of ['set', 'show']) $(id).addEventListener('change', filter);
+  $('find').addEventListener('input', filter);
+  $('more').addEventListener('click', () => { shown += 100; draw(); });
+  addEventListener('hashchange', () => pick(location.hash.slice(1)));
+  pick(location.hash.slice(1));
+}).catch(e => { $('about').textContent = 'Could not load the data: ' + e.message; });
+</script>
+</body>
+</html>

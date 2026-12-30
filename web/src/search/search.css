@@ -1,0 +1,202 @@
+/* The search page: a map that fills the page, with the front page's sidebar and floating white cards on it.
+   Everything here is kept inside .finder, so none of it can reach the front page. The page also carries .home,
+   which gives it the front page's sidebar, chips, round buttons and slider (home.css). */
+
+/* the map, in the paper's own greys */
+:where(.finder) .mapbox{position:absolute;inset:0;overflow:hidden;background:#E9E8E4}
+:where(.finder) .map{position:absolute;inset:0;z-index:0}.finder .leaflet-container{background:#E9E8E4;font:inherit}
+:where(.finder) .osm{position:absolute;z-index:6;right:20px;bottom:6px;font-size:10px;line-height:14px;padding:0 7px;border-radius:7px;background:rgba(255,255,255,.78);color:#6F6F6B}
+:where(.finder) .mk{position:absolute;left:0;top:0;width:0;height:0}:where(.finder) .pw{position:absolute;left:0;bottom:-3px;transform:translateX(-50%)}
+:where(.finder) .hs-pin{position:relative;display:block;width:46px;height:58px}
+:where(.finder) .hs-pin-head{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#1B1B1A;border:2.5px solid #fff;box-shadow:0 14px 26px -8px rgba(30,30,25,.5);transition:background-color 200ms}
+:where(.finder) .hs-pin-icon{position:absolute;left:0;top:0;width:46px;height:46px;display:grid;place-items:center;color:#fff}
+:where(.finder) .hs-pin-shadow{position:absolute;left:50%;bottom:-5px;width:24px;height:7px;margin-left:-12px;border-radius:50%;background:rgba(30,30,25,.3);filter:blur(2px)}
+:where(.finder) .mk.on .hs-pin-head{background:#FF4A0D}
+.finder .pp{display:block;transform-origin:50% 100%;pointer-events:auto}:where(.finder) .pp .hs-pin{scale:.86;transform-origin:50% 100%;transition:scale 200ms var(--out)}:where(.finder) .pp:hover .hs-pin,:where(.finder) .mk.on .hs-pin{scale:1}
+:where(.finder) .tagp{position:absolute;left:0;bottom:66px;transform:translateX(-50%);transform-origin:50% 100%;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:17px;background:#fff;box-shadow:var(--lift);font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none;color:#6F6F6B}
+:where(.finder) .tagp b{font-weight:600;color:#1B1B1A}
+:where(.finder) .tagp.photo{padding:8px 12px 8px 8px;gap:12px;border-radius:24px;pointer-events:auto}:where(.finder) .tagp.photo>i{width:84px;height:72px;border-radius:17px;background:center/cover}:where(.finder) .tagp.photo>span{display:grid;gap:1px;font-size:13px}:where(.finder) .tagp small{font-size:11.5px;color:#6F6F6B;font-weight:400}.finder .tagp .arrow{background:#FF4A0D;color:#fff;box-shadow:none;margin-left:4px}
+/* round buttons and the map's tools */
+.finder .rnd{flex:none;width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:var(--lift);display:grid;place-items:center;transition:scale 240ms var(--spring),background-color 140ms}
+.finder .rnd:hover{scale:1.07 1.03}.finder .rnd:active{scale:1.1 .86;transition-duration:80ms}.finder .rnd.dark{background:var(--k);color:#fff}
+:where(.finder) .tools{position:absolute;z-index:6;right:20px;bottom:30px;display:grid;gap:8px;justify-items:center}
+:where(.finder) .zm{display:grid;padding:3px;border-radius:21px;background:#fff;box-shadow:var(--lift)}.finder .zm button{width:36px;height:34px;display:grid;place-items:center;border-radius:17px;transition:background-color 140ms}.finder .zm button:hover{background:var(--soft)}
+/* menu bar */
+:where(.finder) .bar{position:absolute;z-index:18;display:flex;align-items:center;height:50px;padding:4px;border-radius:25px;background:#fff;box-shadow:var(--lift);font-size:13px;font-weight:500}
+:where(.finder) .links{position:relative;display:flex;isolation:isolate}
+.finder .links button,.finder .login{height:42px;padding:0 16px;border-radius:21px;white-space:nowrap;transition:color 140ms,background-color 140ms}
+.finder .links button{color:#565652}.finder .links button:hover{color:var(--k)}.finder .links button.on{color:#fff}:where(.finder) .links button span{display:block}
+:where(.finder) .lthumb{position:absolute;left:0;top:0;height:42px;border-radius:21px;background:var(--k);z-index:-1}
+.finder .login{margin-left:6px;background:var(--soft)}.finder .login:hover{background:#ECECE9}
+:where(.finder) .fold{position:relative;display:none}.finder .foldbtn{height:42px;padding:0 13px 0 16px;border-radius:21px;background:var(--k);color:#fff;display:flex;align-items:center;gap:8px}
+:where(.finder) .foldbtn svg{transition:transform 300ms var(--spring)}:where(.finder) .foldbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+:where(.finder) .foldlist{position:absolute;right:0;top:52px;width:160px;padding:6px;border-radius:24px;background:#fff;box-shadow:var(--deep);transform-origin:80% 0;display:grid;gap:2px}
+.finder .foldlist button{height:38px;padding:0 14px;border-radius:19px;text-align:left}.finder .foldlist button:hover{background:var(--soft)}.finder .foldlist .on{color:var(--or)}
+/* filters */
+:where(.finder) .ft-hd{display:flex;align-items:center;gap:10px;font-size:15px}:where(.finder) .ft-hd b{font-weight:600;flex:1}.finder .ft-hd .arrow{background:var(--soft);box-shadow:none;margin:0}.finder .ft-hd .arrow svg{transform:rotate(180deg)}
+:where(.finder) .ft{display:grid;gap:9px;margin-top:20px}:where(.finder) .lb{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:500;color:#565652}:where(.finder) .lb small{font-size:12px;color:var(--k);font-variant-numeric:tabular-nums}
+:where(.finder) .seg{position:relative;isolation:isolate}:where(.finder) .th{position:absolute;left:0;top:0;border-radius:18px;background:var(--k);z-index:-1;opacity:0}
+:where(.finder) .types{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:24px;background:var(--soft);font-size:12px;font-weight:500}
+.finder .types button{height:58px;display:grid;place-content:center;justify-items:center;gap:5px;border-radius:20px;transition:color 140ms,background-color 140ms}
+/* amenities: each kind's own, drawn like the icons on its cards */
+.finder .ams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.finder .ams button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;padding:9px 2px 7px;border-radius:18px;background:var(--in);font-size:11px;font-weight:500;line-height:13px;text-align:center;text-wrap:balance;transition:color 140ms,background-color 140ms}
+.finder .ams button:not(.on):hover{background:color-mix(in srgb,var(--panel-t) 9%,var(--in))}
+:where(.finder) .rooms{display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border-radius:20px;background:var(--soft);font-size:13px;font-weight:500}.finder .rooms button{height:34px;border-radius:17px;transition:color 140ms,background-color 140ms}
+.finder .types button:not(.on):hover,.finder .rooms button:not(.lit):hover{background:rgba(30,30,25,.05)}.finder .seg .lit{color:#fff}
+.finder .area{display:flex;align-items:center;gap:9px;height:40px;padding:0 14px;border-radius:20px;background:var(--soft);font-size:12.5px;font-weight:500;text-align:left}:where(.finder) .area span{flex:1}
+:where(.finder) .ft .rng{margin:-4px 0 -6px}
+/* a home */
+:where(.finder) .list h1{white-space:nowrap;margin:0;font-size:19px;font-weight:500;letter-spacing:-.025em;line-height:26px;text-align:left}:where(.finder) .list h1 .dim{margin:0;display:inline;color:#7C7C78}:where(.finder) .list h1 .cnt{margin:0;display:inline-block}
+:where(.finder) .hc{position:relative;background:#fff;box-shadow:var(--hair),0 1px 3px rgba(30,30,25,.04);transition:translate 280ms var(--spring),box-shadow 260ms}
+.finder .hc .hit{position:absolute;inset:0;z-index:1;border-radius:inherit}
+:where(.finder) .hc .im{position:relative;display:block;overflow:hidden;background:#ddd}:where(.finder) .hc .im i{position:absolute;inset:0;background:center/cover;transition:transform 600ms var(--out)}
+:where(.finder) .hc .im em{position:absolute;left:7px;top:7px;display:flex;align-items:center;gap:4px;height:22px;padding:0 9px 0 7px;border-radius:11px;background:#fff;font-style:normal;font-size:11px;font-weight:500}:where(.finder) .hc .im em svg{color:var(--or)}
+:where(.finder) .hc .t{display:flex;flex-direction:column;min-width:0}:where(.finder) .hc .nm{font-size:14.5px;font-weight:600;letter-spacing:-.015em;line-height:20px}:where(.finder) .hc small{font-size:12px;line-height:17px;color:#6F6F6B}
+:where(.finder) .hc .pr{display:flex;align-items:baseline;gap:5px}:where(.finder) .hc .pr b{font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:24px}
+:where(.finder) .hc .sp{display:flex;align-items:center;gap:5px;white-space:nowrap}:where(.finder) .sp i{width:2px;height:2px;border-radius:1px;background:currentColor;margin:0 1px}
+.finder .hrt{position:absolute;z-index:2;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;transition:background-color 140ms}:where(.finder) .hrt svg{overflow:visible}.finder .hrt.on{color:var(--or)}:where(.finder) .hrt.on svg{fill:currentColor}
+:where(.finder) .hc:hover,:where(.finder) .hc.lit{translate:0 -2px;box-shadow:var(--hair),0 18px 30px -16px rgba(30,30,25,.32)}:where(.finder) .hc:hover .im i,:where(.finder) .hc.lit .im i{transform:scale(1.06)}
+:where(.finder) .tall{padding:8px;border-radius:30px}:where(.finder) .tall .im{height:158px;border-radius:23px}:where(.finder) .tall .t{display:grid;grid-template-columns:1fr auto;padding:10px 9px 6px;gap:1px 10px}:where(.finder) .tall .pr{justify-self:end}:where(.finder) .tall .sp{justify-self:end;align-self:center}:where(.finder) .tall .nm{align-self:center}:where(.finder) .tall .t .pr{grid-area:1/2}:where(.finder) .tall .t .ad{grid-area:2/1}:where(.finder) .tall .t .sp{grid-area:2/2}.finder .tall .hrt{right:15px;top:15px;background:#fff}
+:where(.finder) .none{padding:22px 24px;border-radius:26px;background:#fff;box-shadow:var(--hair);font-size:13px;line-height:20px}:where(.finder) .none b{font-weight:600;font-size:14.5px}:where(.finder) .none p{margin:4px 0 14px;color:#6F6F6B}
+/* details */
+:where(.finder) .sheet{position:absolute;z-index:16;overflow:hidden;background:#fff;border-radius:36px;box-shadow:var(--deep);display:flex;flex-direction:column}
+:where(.finder) .gal{flex:none;display:flex;gap:8px;padding:10px 10px 0}:where(.finder) .big{position:relative;flex:1;overflow:hidden;border-radius:27px;background:#ddd}:where(.finder) .big i{position:absolute;inset:0;background:center/cover}:where(.finder) .big .shot{opacity:0;scale:1.04;transition:opacity 280ms,scale 420ms var(--out)}:where(.finder) .big .shot.on{opacity:1;scale:1}
+:where(.finder) .minis{display:flex;gap:8px}.finder .minis button{position:relative;flex:1;border-radius:20px;background:center/cover;overflow:hidden;transition:box-shadow 180ms}.finder .minis button.on{box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--or)}
+:where(.finder) .minis span{position:absolute;left:7px;bottom:7px;padding:0 8px;height:20px;border-radius:10px;background:rgba(255,255,255,.92);font-size:10.5px;font-weight:500;line-height:20px}
+:where(.finder) .dt{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;padding:22px 28px 24px;overflow:hidden auto;scrollbar-width:none}:where(.finder) .dt>*{flex:none}
+:where(.finder) .dhd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}:where(.finder) .dhd h2{margin:0 0 4px;font-size:25px;font-weight:500;letter-spacing:-.03em;line-height:31px}:where(.finder) .dhd .ad{display:flex;align-items:center;gap:6px;font-size:13px;color:#6F6F6B}
+:where(.finder) .dhd .pr{white-space:nowrap}:where(.finder) .dhd .pr b{font-size:25px;font-weight:600;letter-spacing:-.03em}:where(.finder) .dhd .pr small{margin-left:5px;font-size:12.5px;color:#6F6F6B}
+:where(.finder) .fx{display:flex;list-style:none;margin:0;padding:12px 0;border-radius:24px;background:var(--soft)}:where(.finder) .fx li{flex:1;text-align:center;font-size:11.5px;color:#6F6F6B;white-space:nowrap}:where(.finder) .fx li+li{box-shadow:-1px 0 rgba(30,30,25,.07)}:where(.finder) .fx b{display:block;font-size:15.5px;font-weight:600;color:var(--k);line-height:22px}
+:where(.finder) .dt p{margin:0;max-width:66ch;font-size:14px;line-height:1.7;color:#4B4A46;text-wrap:pretty}:where(.finder) .dt .tags{display:flex;flex-wrap:wrap;gap:6px}:where(.finder) .tags span{padding:0 12px;height:28px;line-height:28px;border-radius:14px;background:var(--soft);font-size:12px;color:#565652}
+:where(.finder) .own{position:sticky;bottom:-24px;margin:auto 0 -24px;display:flex;align-items:center;gap:10px;padding:14px 0 24px;background:linear-gradient(rgba(255,255,255,0),#fff 14px)}:where(.finder) .own>div{flex:1;min-width:0}:where(.finder) .own b{display:block;font-size:14px;font-weight:600}:where(.finder) .own small{display:flex;align-items:center;gap:4px;font-size:12px;color:#6F6F6B;white-space:nowrap}:where(.finder) .own small svg{color:var(--or)}
+:where(.finder) .ini{flex:none;width:46px;height:46px;border-radius:50%;background:#FCE3D8;color:#B83A0C;display:grid;place-items:center;font-size:17px;font-weight:600}.finder .own .rnd{width:46px;height:46px;background:var(--soft);box-shadow:none}
+.finder .call{height:46px;min-width:138px;padding:0 20px;border-radius:23px;background:var(--or);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;transition:scale 240ms var(--spring),background-color 200ms}.finder .call:hover{scale:1.03 1.01;background:#F23F03}.finder .call:active{scale:1.05 .9}.finder .call.done{background:var(--k)}:where(.finder) .call span{display:flex;align-items:center;justify-content:center;gap:9px}
+:where(.finder) .spin{animation:spin 800ms linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+:where(.finder) .dnav{position:absolute;right:20px;top:20px;display:flex;gap:6px}.finder .dnav .rnd{width:38px;height:38px}
+/* the front page's text box in one line */
+:where(.finder) .slim{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 48px 0 16px;border-radius:22px;background:var(--soft);cursor:text}
+:where(.finder) .slim .spark{display:grid;flex:none;transition:color 140ms}:where(.finder) .slim:focus-within .spark{color:var(--or)}
+:where(.finder) .q{flex:1;min-width:0;width:100%;height:24px;border:0;padding:0;outline:none!important;background:none;font:inherit;font-size:13.5px;letter-spacing:-.01em;color:var(--k);caret-color:var(--or);text-overflow:ellipsis}:where(.finder) .q::placeholder{color:#8A8A85;opacity:1}
+.finder .slim .send{right:4px;bottom:4px;width:36px;height:36px}
+.finder>.slim{position:absolute;z-index:9;height:54px;padding:0 60px 0 20px;border-radius:27px;background:#fff;box-shadow:var(--lift);transition:width 380ms var(--settle)}.finder>.slim .q{font-size:14.5px}.finder>.slim .send{right:5px;bottom:5px;width:44px;height:44px}
+/* ---- where the parts stand. --f filter, --l list, --m map: left edge; --fw, --lw widths; --t top ---- */
+:where(.finder) .fcard{position:absolute;z-index:8;left:var(--f);top:var(--t);bottom:20px;width:var(--fw);border-radius:32px;background:#fff;box-shadow:var(--lift);overflow:hidden;transition:translate 340ms var(--settle),opacity 200ms,visibility 0s}
+:where(.finder) .fin{height:100%;padding:20px 18px;overflow:hidden auto;scrollbar-width:none}
+:where(.finder) .list{position:absolute;z-index:7;left:var(--l);top:var(--t);bottom:0;width:var(--lw);padding:4px 10px 24px;overflow:hidden auto;scrollbar-width:none;transition:left 380ms var(--settle),top 380ms var(--settle);-webkit-mask:linear-gradient(#000 calc(100% - 40px),transparent);mask:linear-gradient(#000 calc(100% - 40px),transparent)}
+:where(.finder) .lhd{display:flex;align-items:center;gap:12px;min-height:38px;padding:0 8px;margin-bottom:8px}:where(.finder) .cards{display:grid;gap:10px;position:relative}
+:where(.finder) .fopen{display:none!important;font-size:12.5px;font-weight:500}.finder .chip.solo.fopen{background:var(--k);color:#fff;box-shadow:0 4px 12px -4px rgba(30,30,25,.45)}.finder .chip.solo.fopen:hover{background:#000}:where(.finder).nofilter .fopen{display:inline-flex!important}
+:where(.finder).nofilter .fcard{translate:-40px 0;opacity:0;visibility:hidden;transition:translate 260ms var(--heavy),opacity 180ms,visibility 0s 240ms}
+:where(.finder) .gal{height:44%;min-height:220px}:where(.finder) .minis{width:24%;flex-direction:column}:where(.finder) .dnav{right:calc(24% + 26px)}
+.finder .sheet{left:calc(var(--l) + var(--lw) + var(--gap,6px));top:84px;bottom:20px;width:min(500px,100% - var(--l) - var(--lw) - 26px)}
+.finder .gal{flex-direction:column;height:46%;min-height:250px}.finder .minis{width:auto;height:74px;flex:none;flex-direction:row}.finder .dnav{right:20px}
+/* 2. floating on the map */
+.finder{--t:86px;--f:96px;--fw:252px;--l:350px;--lw:366px}.finder.nofilter{--l:86px}
+.finder .bar{right:20px;top:18px}
+.finder>.slim{left:96px;top:16px;width:610px}.finder.nofilter>.slim{width:346px}
+.finder .veil{position:absolute;inset:0 auto 0 0;width:790px;pointer-events:none;background:linear-gradient(90deg,rgba(var(--pap),.94) 30%,rgba(var(--pap),.74) 74%,rgba(var(--pap),0));transition:translate 380ms var(--settle)}.finder.nofilter .veil{translate:-264px 0}
+.finder .cards{gap:12px}
+@media (max-width:1320px){.finder{--fw:236px;--l:334px;--lw:340px}.finder>.slim{width:568px}.finder .veil{width:748px}}
+/* narrower: the filter opens over the list */
+@media (max-width:1180px) and (min-width:761px){
+  .finder .fcard{--t:86px;z-index:12;bottom:20px;border-radius:32px;background:#fff;box-shadow:var(--deep)}.finder:not(.nofilter) .list{opacity:.4}.finder .links{display:none}.finder .fold{display:block}
+.finder.finder{--l:86px;--lw:372px}.finder.finder>.slim{width:352px}.finder .veil{translate:-264px 0}
+}
+@media (max-width:760px){
+  
+  .finder .hlogo{z-index:19}:where(.finder) .side .hlogo .word{font-size:14px}.finder .side{z-index:17}
+  .finder .bar{left:auto;right:12px;top:12px;height:44px;padding:3px;gap:0;border-radius:22px}.finder .links,.finder .login{display:none}.finder .fold{display:block}.finder .foldbtn{height:38px!important;border-radius:19px!important}
+  .finder .slim{position:fixed!important;left:12px!important;right:12px;top:64px!important;width:auto!important;max-width:none;height:48px!important;padding:0 54px 0 17px;border-radius:24px;background:#fff!important;box-shadow:var(--lift)!important;color:var(--k)}.finder .slim .q{font-size:14px;color:var(--k)}.finder .slim .send{right:5px!important;bottom:5px!important;width:38px!important;height:38px!important}
+  .finder .tools .rnd{display:grid}.finder .zm{display:none}
+  .finder .fcard{left:12px;right:12px;top:64px;bottom:80px;width:auto;z-index:19;background:#fff;border-radius:32px;box-shadow:var(--deep)}.finder .fcard:after{display:none}.finder.nofilter .fcard{translate:0 40px}
+  .finder .list{left:0;right:0;width:auto;bottom:68px;padding:4px 12px 20px}.finder .lhd h1{font-size:17px}
+  .finder .list{top:56%;padding-top:12px}.finder .veil{inset:auto 0 0;width:auto;height:54%;background:linear-gradient(0deg,rgb(var(--pap)) 72%,rgba(var(--pap),0));translate:none!important}
+  .finder .mapbox:after{content:"";position:absolute;inset:0 0 auto;height:96px;background:linear-gradient(rgb(var(--pap)) 45%,rgba(var(--pap),0));pointer-events:none;z-index:1}
+  .finder .tools{right:14px;top:124px;bottom:auto}.finder .osm{right:auto;left:14px;top:120px;bottom:auto}
+  .finder .sheet{inset:10px 10px 78px;width:auto;border-radius:32px;z-index:19}.finder .gal{width:auto;height:auto;min-height:0;flex-direction:column;padding:8px 8px 0}.finder .big{flex:none;height:200px;border-radius:25px}.finder .minis{width:auto;height:62px;flex-direction:row}.finder .minis span{display:none}.finder .dnav{right:18px;top:18px}.finder .dt{padding:18px 18px 16px;gap:14px}.finder .own{bottom:-16px;margin-bottom:-16px;padding-bottom:16px}.finder .dt .tags span:nth-child(3){display:none}.finder .dhd h2,.finder .dhd .pr b{font-size:20px}.finder .call{min-width:0;padding:0 16px}.finder .own .rnd{display:none}
+}
+@media (prefers-reduced-motion:reduce){:where(.finder) *{animation:none!important;transition:none!important}}
+
+.finder svg{overflow:visible}
+
+/* ---- colour ----
+   Every part asks for its colour by the job it does, so the colours are one short list of jobs.
+   --act   buttons that do something: search, contact        --sel   what is chosen: menu, page, home type, rooms, extras
+   --mark  small signs: price line, saved heart, count       --pin   a home on the map        --look  the home you are looking at
+   --panel sidebar, menu, text box, filter                    --in    the soft fields inside a panel */
+.finder{--act:var(--k);--act-t:#fff;--sel:var(--k);--sel-t:#fff;--mark:var(--k);--mark-t:#fff;--pin:var(--k);--pin-t:#fff;--pin-b:#fff;--look:var(--or);--look-t:#fff;--ring:transparent;
+  --panel:#fff;--panel-t:var(--k);--panel-m:#6F6F6B;--in:#F4F4F2;--line:#E8E8E5;--pap:242,242,240;--ini:#EDEDEA;--ini-t:var(--k)}
+/* orange means "selected"; the buttons you press are black */
+.finder{--sel:var(--or);--mark:var(--or);--ring:var(--or);--glow:none}
+.finder :is(.lthumb,.blob i,.th,.types button.on,.ams button.on,.foldbtn){box-shadow:var(--glow)}
+
+/* panels */
+.finder{background:rgb(var(--pap))}.finder .mapbox,.finder .leaflet-container{background:rgb(var(--pap))}
+.finder>.slim,.finder .bar,.finder .fcard,.finder .side nav,.finder .side .foot{background:var(--panel);color:var(--panel-t)}
+.finder .slim .q{color:var(--panel-t);caret-color:var(--mark)}.finder .slim .q::placeholder{color:var(--panel-m)}.finder .slim:focus-within .spark{color:var(--mark)}
+.finder .links button,.finder .lb,.finder .fcard .link{color:var(--panel-m)}.finder .links button:hover,.finder .lb small,.finder .fcard .link:hover{color:var(--panel-t)}
+.finder .login,.finder .types,.finder .rooms,.finder .area,.finder .ft-hd .arrow,.finder .side .ava .ic{background:var(--in);color:inherit}
+.finder .login:hover,.finder .area:hover,.finder .types button:not(.on):hover,.finder .rooms button:not(.lit):hover{background:color-mix(in srgb,var(--panel-t) 9%,var(--in))}
+.finder .rng .tr:not(.fill){background:var(--line)}
+/* chosen */
+.finder .lthumb,.finder .blob i,.finder .th,.finder .foldbtn,.finder .types button.on,.finder .ams button.on,.finder .none .chip.on{background:var(--sel)}
+.finder .links button.on,.finder .foldbtn,.finder .side nav .on .ic,.finder .seg .lit,.finder .types button.on,.finder .ams button.on,.finder .none .chip.on{color:var(--sel-t)}
+.finder .none .chip.on{background:var(--act);color:var(--act-t)}
+.finder .foldlist{color:var(--k)}.finder .foldlist .on{color:var(--k);font-weight:600}
+/* buttons */
+.finder .send,.finder .call,.finder .tagp .arrow{background:var(--act);color:var(--act-t)}.finder .send:hover,.finder .call:hover{background:color-mix(in srgb,var(--act) 92%,#000)}
+.finder .call.done{background:var(--soft);color:var(--k)}.finder .rnd.dark{background:#fff;color:var(--k)}
+/* small signs */
+.finder .rng .fill{background:var(--mark)}.finder .side .ic b{background:var(--mark);color:var(--mark-t)}
+.finder .hrt.on,.finder .own small svg,.finder .hc .im em svg{color:var(--heart,var(--mark))}
+.finder .minis button.on{box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--look)}.finder .ini{background:var(--ini);color:var(--ini-t)}
+/* homes on the map, and the one you look at */
+.finder .hs-pin-head{background:var(--pin);border-color:var(--pin-b)}.finder .hs-pin-icon{color:var(--pin-t);transition:color 200ms}.finder .mk.on .hs-pin-head{background:var(--look)}.finder .mk.on .hs-pin-icon{color:var(--look-t)}
+.finder .hc{outline:2px solid transparent;outline-offset:-2px;transition:translate 280ms var(--spring),box-shadow 260ms,outline-color 200ms}.finder .hc.lit{outline-color:var(--ring)}
+@media (max-width:760px){
+  .finder .slim{background:var(--panel)!important}.finder .side{background:var(--panel)}.finder .side nav{background:none;box-shadow:none}.finder .side nav .on .ic{background:var(--sel)}.finder .bar{background:var(--panel)}
+  .finder .side nav .on .ic{box-shadow:var(--glow)}
+}
+
+/* the live map in the page's own warm greys */
+.finder .leaflet-tile-pane{filter:grayscale(1) sepia(.07) contrast(.52) brightness(1.27)}
+
+/* ---- between the two pages ----
+   .waiting  the front page still lies on top: only the map is here, the front page's marker stands in for the found home
+   .over     opened from the sidebar or on its way out: this page lies on top of the front page */
+.finder{z-index:40}.finder.over{z-index:60}
+.finder.waiting>:not(.mapbox,.osm){visibility:hidden}.finder.waiting .mk,.finder.waiting .pl{visibility:hidden}
+.finder .mk.on .hs-pin-head{box-shadow:0 14px 26px -8px rgba(110,30,0,.5)}   /* the same glow as the front page's marker, so nothing blinks when it takes over */
+.finder .mk.now *{transition:none!important}
+/* places around the homes: a small white drop, its tip on the spot */
+.finder .pl{position:absolute;left:0;top:0;width:0;height:0}
+.finder .pl-pin{position:absolute;left:-17px;top:-41px;width:34px;height:34px;display:grid;place-items:center;color:#1B1B1A;pointer-events:auto;transform-origin:50% 120%;transition:scale 200ms var(--out)}
+.finder .pl-pin::before{content:'';position:absolute;inset:0;background:#fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 8px 16px -6px rgba(30,30,25,.45)}
+.finder .pl-pin svg{position:relative;width:18px;height:18px}
+.finder .pl-pin:hover{scale:1.12}
+.finder .far .pl{display:none}
+/* the card on a place */
+.finder .peek{position:absolute;z-index:20;width:0;height:0}
+.finder .tagp.spot{background:#fff;bottom:50px;pointer-events:auto;text-align:left;cursor:pointer;padding-right:14px}.finder .tagp.spot.below{bottom:auto;top:12px;transform-origin:50% 0}
+.finder .kind{flex:none;width:58px;height:58px;border-radius:17px;background:var(--soft);display:grid;place-items:center;color:var(--or)}.finder .kind svg{width:27px;height:27px}
+.finder .tagp.spot .go{display:grid;place-items:center;width:32px;height:32px;margin-left:4px;border-radius:50%;background:var(--act);color:var(--act-t)}
+/* a place's own window, over the page */
+.finder .over-all{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--k);overflow:hidden}.finder .over-all[open]{display:grid;place-items:center}.finder .over-all::backdrop{background:none}
+.finder .over-all .shade{position:absolute;inset:0;background:rgba(30,30,25,.34)}
+.finder .win{position:relative;width:min(460px,100%);max-height:100%;overflow:hidden auto;scrollbar-width:none;padding:24px;border-radius:36px;background:#fff;box-shadow:var(--deep);display:grid;gap:16px}
+.finder .win .whd{display:flex;align-items:center;gap:14px;padding-right:44px}.finder .win .kind{width:64px;height:64px;border-radius:22px}.finder .win .kind svg{width:31px;height:31px}
+.finder .win h2{margin:0 0 3px;font-size:21px;font-weight:500;letter-spacing:-.03em;line-height:26px;text-wrap:balance}.finder .win .ad{font-size:13px;color:#6F6F6B}
+.finder .win .shut{position:absolute;right:18px;top:18px;width:38px;height:38px;background:var(--soft);box-shadow:none}
+.finder .win .fx b{font-size:14.5px}.finder .win p{margin:0;font-size:14px;line-height:1.7;color:#4B4A46;text-wrap:pretty}
+.finder .win .tags{display:flex;flex-wrap:wrap;gap:6px}.finder .win h3{margin:4px 0 0;font-size:14px;font-weight:600}
+.finder .near{display:grid;gap:4px;margin:-6px -8px -8px}.finder .near button{display:flex;align-items:center;gap:12px;padding:8px;border-radius:22px;text-align:left;transition:background-color 140ms}.finder .near button:hover{background:var(--soft)}
+.finder .near i{flex:none;width:56px;height:48px;border-radius:15px;background:center/cover}.finder .near span{flex:1;min-width:0;font-size:13.5px;font-weight:600;line-height:19px}.finder .near small{display:block;font-size:12px;font-weight:400;color:#6F6F6B}.finder .near em{font-style:normal;font-size:12.5px;font-weight:500;white-space:nowrap;padding-right:6px}
+/* one pin for several homes, and the list of those that sit on the same spot */
+.finder .mk .more{position:absolute;top:-6px;right:-10px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#fff;color:#1C1C1A;border:2px solid #1C1C1A;font:700 12px/18px inherit;font-family:inherit;text-align:center}
+.finder .mk .more[hidden]{display:none}
+.finder .mk.rough .pp{opacity:.6}.finder .mk.rough.on .pp{opacity:1}
+.finder .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:240px;max-height:260px;overflow:hidden auto}
+.finder .stack button{display:flex;justify-content:space-between;gap:12px;align-items:center;border:0;border-radius:12px;background:#F2F2EF;padding:10px 12px;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.finder .stack button:hover,.finder .stack button:focus-visible{background:#E6E6E2}
+.finder .stack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.finder .stack b{white-space:nowrap}
+.finder .leaflet-popup-content-wrapper{border-radius:18px}.finder .leaflet-popup-content{margin:10px}

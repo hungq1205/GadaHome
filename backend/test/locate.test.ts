@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createLocator } from '../src/locator/index.ts';
+import { publishStatus } from '../src/publish-rule/index.ts';
+import { toRecord } from '../src/listing-store/index.ts';
+
+const locate = createLocator({
+  streets: {
+    'Phố Trần Vỹ': [[21.04, 105.775]], 'Ngõ 72': [[20.98, 105.84]], 'Đường Láng': [[21.015, 105.81], [21.02, 105.805]],
+    'Phố Cầu Giấy': [[21.033, 105.795]], 'Phố Lê Lợi': [[20.97, 105.775], [21.14, 105.85]], 'Ngõ Yên Xá': [[20.975, 105.795], [21.14, 105.9]], 'Phố Yên Xá': [[20.97, 105.775], [21.14, 105.85]], 'Phố Phú Đô': [[21.012, 105.762]], 'Phố Lê Quang Đạo': [[21.016, 105.768]],
+  },
+  buildings: {}, places: { 'Lê Lợi': [[20.75, 105.5]], 'Yên Xá': [[20.975, 105.795]] },
+});
+
+test('a numbered alley name is ignored in favour of the street', () => assert.equal(locate('Ngõ 999 trần vỹ', null).name, 'Phố Trần Vỹ'));
+test('a one-word street needs a road word before it', () => {
+  assert.equal(locate('1002 đường Láng', 'Đống Đa').name, 'Đường Láng');
+  assert.equal(locate('toà Láng', null).match, 'none');
+});
+test('the road said to be a road wins over an earlier name', () => assert.equal(locate('Phú Đô, đường Lê Quang Đạo', null).name, 'Phố Lê Quang Đạo'));
+test('a shared street name is chosen by district, and left alone without one', () => {
+  assert.equal(locate('Lê Lợi', 'Hà Đông').lat, 20.97);
+  assert.equal(locate('Lê Lợi', 'Đông Anh').lat, 21.14);
+  assert.equal(locate('Lê Lợi', null).match, 'none');
+});
+test('a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
+test('a village in the city with that name is still used', () => assert.equal(locate('87 Yên Xá', null).match, 'area'));
+test('only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
+test('publishing needs a pin and a way to reach someone', () => {
+  assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: null }), 'review');
+  assert.equal(publishStatus({ pinned: false, phones: ['09'], posterUrl: null, postUrl: null }), 'review');
+  assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: 'u', postUrl: null }), 'published');
+});
+test('a hidden price is kept as written, and a phone number never stays in the address', () => {
+  const r = toRecord({ type: 'room', price_from: '5x', address: 'ngõ 1 Láng 0900 000 000', phones: ['0900000000'], deposit_months: 1 });
+  assert.equal(r.columns.price_from, undefined);
+  assert.equal(r.details.price_from_text, '5x');
+  assert.equal(r.details.deposit_months, 1);
+  assert.equal(r.columns.address, 'ngõ 1 Láng');
+});
