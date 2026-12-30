@@ -23,6 +23,8 @@ flowchart LR
 
 **Goes in:** cards from [Listings search](../listings-search/MODULE.md) when `VITE_API_URL` is set (`--mode real`), else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../reports/MODULE.md).
 
+Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/search/room/<id>` for one listing's page. The first view shows houses of 10 to 25 million only, so rooms appear after choosing them.
+
 **Example** (made-up): with a price slider at its top end, a home at 60 triệu still shows.
 
 ## What must be true?

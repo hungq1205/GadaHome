@@ -29,7 +29,7 @@ flowchart LR
 | SRCH-M1 | Select only published listings, and name the card fields one by one | `server.ts` | SRCH-T1, SRCH-T4 | — | ✅ |
 | SRCH-M2 | Check every parameter against a fixed pattern before the query | `server.ts` | SRCH-T2 | — | ✅ |
 | SRCH-M3 | Count per visitor address in memory, and pick the details limit by which address answers | `server.ts`, `shared/limit.ts` | SRCH-T5 | SRCH-D4 | ✅ |
-| SRCH-M4 | Send the allow headers only to origins in `WEB_ORIGINS`, and answer the browser check for a report | `server.ts` | SRCH-T6 | — | ✅ |
+| SRCH-M4 | Send `access-control-allow-origin` only to origins in `WEB_ORIGINS`, and answer the browser check for a report | `server.ts` | SRCH-T6 | — | ✅ |
 
 **Limits:** works for one server only; a restart clears the counts. Behind a proxy without `TRUST_PROXY`, all visitors share one count.
 

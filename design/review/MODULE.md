@@ -26,7 +26,9 @@ flowchart LR
 | --- | --- | --- |
 | `GET /review` | nothing | the page, with no data in it |
 | `GET /review/queue` | the token | `{ reported, held, hidden, waiting }`: listings with post text and contact |
-| `POST /review/listings/:id` | the token; `action`: `save`, `approve`, `reject`, `keep`, `hide`, `block`; `edit` (may be left out): `address`, `district`, `price_from`, `price_to`, `area_m2`, `point` as `"lat, lon"` | `{ result }`; 400 `bad_point`, 404, 409 `needs_point` or `needs_contact` |
+| `POST /review/listings/:id` | the token; `action`: `save`, `approve`, `reject`, `keep`, `hide`, `block`; `edit` (may be left out): `address`, `district`, `price_from`, `price_to`, `area_m2`, `point` as `"lat, lon"` | `{ result }`: `published`, `saved`, `rejected`, or `settled` with `hidden` (how many); 400 `bad_point`, 404 `not_found`, 409 `needs_point` or `needs_contact` |
+
+`reported` lists removal requests first; `hidden` holds the last 100 taken off, by hand or by a blocked number. A typed point is marked `building`. A corrected address is located again.
 
 **Example** (made-up): `{"action":"approve","edit":{"point":"21.03, 105.78"}}` on a held listing with a phone answers `{"result":"published"}`.
 
@@ -40,11 +42,18 @@ flowchart LR
 | REV-R2 | Give or change nothing without the token | REV-M1 | REV-T1 | — | ✅ |
 | REV-R3 | After 10 wrong tokens in a minute or 100 in a day, make even the right one wait | REV-M2 | REV-T1 (the minute limit only) | — | 🟡 |
 | REV-R4 | Never run anything found in a post | REV-M3 | REV-T1 (header only) | — | 🟡 |
-| REV-R5 | Publish only what the Publish rule allows, and say what is missing | REV-M4 | REV-T2 | — | ✅ |
+| REV-R5 | Publish only what the Publish rule allows, and say what is missing | REV-M4 | REV-T2, REV-T3 | — | ✅ |
 | REV-R6 | Keep corrections apart from what was read | Listing store | REV-T2 | — | ✅ |
 | REV-R7 | Accept a typed point only inside Hanoi | REV-M4 | REV-T2 | — | ✅ |
-| REV-R8 | Keep words the owner typed and did not save | REV-M3 | — | — | 🟡 |
-| REV-R9 | Warn before putting back a listing lifts a block on its number | REV-M3 | — | — | 🟡 |
+| REV-R8 | Keep words the owner typed and did not save | `page.js` | — | — | 🟡 |
+| REV-R9 | Warn before putting back a listing lifts a block on its number | `page.js` | — | — | 🟡 |
+| REV-R10 | Never leave a listing pinned at its old place under a corrected address | — | — | — | ❌ |
+
+**Not met yet**
+
+| Rule | What happens now | How often | Smallest fix |
+| --- | --- | --- | --- |
+| REV-R10 | When the Locator cannot find a corrected address, the old point and match level stay | not measured | say so on the page and ask for a typed point |
 
 **Limits:** at most 100 of each list at once. The pin is moved by address or by typing coordinates, not by dragging. The type of home cannot be changed. Online it needs HTTPS, or the token travels readable.
 

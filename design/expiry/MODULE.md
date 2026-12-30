@@ -31,10 +31,10 @@ flowchart LR
 
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
-| EXP-R1 | Within a day, take off the map a listing whose newest post is older than 30 days | EXP-M1 | EXP-T1 | EXP-D1 | ✅ |
+| EXP-R1 | Within a day, take off the map a listing whose newest post is older than 30 days | EXP-M1 | EXP-T1 (the sweep, not the daily run) | EXP-D1 | 🟡 |
 | EXP-R2 | Bring it back when the same words are posted again | Listing store | EXP-T1 | — | ✅ |
 | EXP-R3 | Never bring back a listing the owner removed | Listing store | — | — | 🟡 |
-| EXP-R4 | Count a post with no date from when it was stored | EXP-M1 | — | — | 🟡 |
+| EXP-R4 | Count a post with no date from when it was stored | EXP-M1 | EXP-T1 | — | ✅ |
 
 **Limits:** it cannot tell that a home was rented sooner, or that a post was deleted. The collected posts are mostly from 22 to 24 December, so by about 23 January nearly all would be hidden unless new posts come in.
 

@@ -164,7 +164,7 @@ const Call = ({ r, say }) => {
 };
 const Contact = ({ r, call }) => (
   <div className="r-contact">
-    {r.phone && <a className="r-msg" href={/\d{9}/.test(r.phone) ? 'https://zalo.me/' + r.phone.replace(/\D/g, '') : undefined} target="_blank" rel="noopener noreferrer" onClick={e => squish(e.currentTarget)}>Nhắn Zalo</a>}
+    {r.phone && <a className="r-msg" href={/\d{9}/.test(r.phone.replace(/[ .()-]/g, '')) ? 'https://zalo.me/' + r.phone.replace(/\D/g, '') : undefined} target="_blank" rel="noopener noreferrer" onClick={e => squish(e.currentTarget)}>Nhắn Zalo</a>}
     <Call r={r} say={call} />
   </div>
 );

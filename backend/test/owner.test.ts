@@ -45,8 +45,13 @@ function describe() {
     assert.equal(runs, 1);
     const job = (await db.query("SELECT state, tries, last_error, run_after > now() AS later FROM jobs WHERE kind = 'broken'")).rows[0];
     assert.deepEqual(job, { state: 'waiting', tries: 1, last_error: 'no', later: true });
-    for (let i = 0; i < 4; i++) { await db.query("UPDATE jobs SET run_after = now() WHERE kind = 'broken'"); await workOne(db, handlers); }
-    assert.equal((await db.query("SELECT state FROM jobs WHERE kind = 'broken'")).rows[0].state, 'failed');
+    // it waits tries × tries minutes, and gives up at the fifth
+    for (let tries = 2; tries <= 5; tries++) {
+      await db.query("UPDATE jobs SET run_after = now() WHERE kind = 'broken'");
+      await workOne(db, handlers);
+      const now = (await db.query("SELECT state, tries, round(extract(epoch FROM run_after - now()) / 60)::int AS wait FROM jobs WHERE kind = 'broken'")).rows[0];
+      assert.deepEqual(now, { state: tries < 5 ? 'waiting' : 'failed', tries, wait: tries * tries });
+    }
   });
 
   test('SRCH-T5 the details limit holds however the address is written', async () => {
@@ -64,6 +69,12 @@ function describe() {
     assert.ok(!(await shown()).includes(old));
     await take(post('again', 'phong cu', { phones: ['0900000002'] }));
     assert.equal(await status(old), 'published');
+    // a post with no date counts from when it was stored
+    await take({ ...post('undated', 'phong khong ngay', { phones: ['0900000005'] }), postedAt: null });
+    const undated = listingId('test', 'undated', 0);
+    assert.equal(await sweep(db), 0);
+    await db.query("UPDATE listings SET created_at = now() - interval '40 days' WHERE id = $1", [undated]);
+    assert.equal(await sweep(db), 1);
   });
 
   test('REP-T1 a report changes nothing by itself', async () => {
@@ -73,6 +84,10 @@ function describe() {
     assert.equal((await queue()).reported[0].reports[0].reason, 'rented');
     assert.equal((await app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason: 'nope' } })).statusCode, 400);
     assert.equal((await app.inject({ method: 'POST', url: '/listings/5/report', payload: { reason: 'rented' } })).statusCode, 404);
+    await take(post('gone', 'phong da go', { phones: ['0900000006'] }));
+    const gone = listingId('test', 'gone', 0);
+    await db.query("UPDATE listings SET status = 'hidden' WHERE id = $1", [gone]);
+    assert.equal((await app.inject({ method: 'POST', url: `/listings/${gone}/report`, payload: { reason: 'rented' } })).statusCode, 404);
   });
 
   test('REP-T2 many reports of one kind do not crowd out a removal request', async () => {
@@ -123,6 +138,21 @@ function describe() {
     assert.deepEqual(again, { status: 'published', price_from: 3500000, lat: 21.03 });
   });
 
+  test('REV-T3 a listing with nobody to reach is not approved, a removal request is listed first, and typed numbers are removed', async () => {
+    await take(post('silent', 'phong khong lien he', { phones: [] }));
+    const id = listingId('test', 'silent', 0);
+    assert.equal(await status(id), 'review');
+    assert.equal((await act(id, { action: 'approve' })).json().result, 'needs_contact');
+    await act(id, { action: 'save', edit: { address: 'Trần Vỹ 0900 000 000' } });
+    assert.equal((await db.query('SELECT address FROM listings WHERE id = $1', [id])).rows[0].address, 'Trần Vỹ');
+    const other = listingId('test', 'rebuilt', 0);
+    await db.query("INSERT INTO reports (listing_id, reason, created_at) VALUES ($1, 'rented', now() - interval '1 day'), ($2, 'remove', now())", [other, id]);
+    const order = (await queue()).reported.map((l: { id: string }) => l.id);
+    assert.ok(order.includes(other) && order.indexOf(id) < order.indexOf(other), 'a removal request comes before an older report');
+    await act(id, { action: 'keep' });
+    await act(other, { action: 'keep' });
+  });
+
   test('REP-T3 blocking takes down every listing with the number and hides later ones, and can be undone', async () => {
     await take(post('2', 'phong hai', { phones: ['+84 900 000 001'] }));
     const second = listingId('test', '2', 0);
@@ -131,6 +161,7 @@ function describe() {
     assert.equal((await queue()).reported.length, 0);
     const later = await take(post('3', 'phong ba', { phones: ['0900000001'] }));
     assert.equal(later.blocked, 1);
+    assert.ok((await queue()).hidden.some((l: { id: string }) => l.id === listingId('test', '3', 0)), 'one hidden on arrival can be put back');
     assert.equal((await act(first, { action: 'approve' })).json().result, 'published');
     assert.equal((await take(post('4', 'phong bon', { phones: ['0900000001'] }))).published, 1);
   });

@@ -29,6 +29,9 @@ flowchart LR
 | `POST /listings/:id/report` | `reason`: `rented`, `wrong`, `scam` or `remove`; `note` up to 300 characters, may be left out | 202 `{ ok: true }`; 400, 404 or 429 |
 | `settle(db, id, action)` | `keep`, `hide` or `block` | `{ hidden }` how many, or `null` for no such listing |
 | `isBlocked(db, phones)` | list of numbers | true or false |
+| `unblock(db, phones)` | list of numbers | nothing; used by Review |
+
+`keep`, `hide` and `block` all close the listing's open reports. Past 20 open reports for one reason the answer is still 202 and the report is dropped.
 
 **Example** (made-up): `{"reason":"rented"}` for a shown listing answers 202 and the listing stays shown.
 
@@ -41,7 +44,7 @@ flowchart LR
 | REP-R1 | Change nothing a visitor sees because of a report alone | REP-M1 | REP-T1 | REP-D1 | ✅ |
 | REP-R2 | Refuse an unknown reason with 400 and an unknown or hidden listing with 404 | REP-M1 | REP-T1 | — | ✅ |
 | REP-R3 | Limit each visitor to 5 reports a minute and 20 a day | REP-M2 | — | — | 🟡 |
-| REP-R4 | Never let reports of one kind crowd out a removal request | REP-M2 | REP-T2 | — | ✅ |
+| REP-R4 | Never let reports of one kind crowd out a removal request | REP-M2 | REP-T2, REV-T3 | — | ✅ |
 | REP-R5 | On block, hide every listing with the same numbers, and store later ones hidden | REP-M3 | REP-T3 | REP-D2 | ✅ |
 | REP-R6 | Treat the same number written differently as one | REP-M3 | REP-T3 | REP-D3 | ✅ |
 | REP-R7 | Lift the block when the owner puts the listing back | Review | REP-T3 | — | ✅ |

@@ -35,7 +35,7 @@ flowchart LR
 | LOC-M4 | A one-word name counts only after `đường`, `phố`, `ngõ`, `ngách` or `hẻm`, with an optional number between | `locate.ts` | LOC-T2 | LOC-D4 | ✅ |
 | LOC-M5 | Try in this order: not a district's name, not "near", a road, then first in the address | `locate.ts` | LOC-T3 (road only) | — | 🟡 |
 | LOC-M6 | Same words for several things: building, then street, then area | `locate.ts` | — | — | 🟡 |
-| LOC-M7 | District known: keep the points within that district's radius and skip district names | `locate.ts`, `districts.ts` | LOC-T4 | — | ✅ |
+| LOC-M7 | District known: keep the points within that district's radius and skip district names | `locate.ts`, `districts.ts` | LOC-T4, LOC-T8 | — | ✅ |
 | LOC-M8 | District unknown: take a name only if all its points are within 1.5 km of the most central one | `locate.ts` | LOC-T4 | LOC-D3 | ✅ |
 | LOC-M9 | District unknown: after a name failed LOC-M8, the same words more than 12 km from (21.02, 105.82) are not used | `locate.ts` | LOC-T5, LOC-T6 | LOC-D5 | ✅ |
 | LOC-M10 | The pin is the point of the name closest to all its other points | `locate.ts` | — | LOC-D2 | 🟡 |

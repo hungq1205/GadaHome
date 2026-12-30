@@ -42,7 +42,7 @@ flowchart LR
 | IMP-R1 | Send every labelled post through the Pipeline and only reshape the data | IMP-M1 | IMP-T1 | — | ✅ |
 | IMP-R2 | Be safe to run again: posts already in are skipped | Pipeline | IMP-T1 | — | ✅ |
 | IMP-R3 | Send posts oldest first, counting an undated post as oldest | IMP-M2 | — | — | 🟡 |
-| IMP-R4 | Use the app's own post id when there is one, else the label's source and row | IMP-M1 | — | — | 🟡 |
+| IMP-R4 | When the collected post has the app's own id, use it with source `facebook`; else the label's source and row | IMP-M1 | — | — | 🟡 |
 | IMP-R5 | After a run, take listings older than 30 days off the map at once | IMP-M3 | — | — | 🟡 |
 
 ## What is it made of?

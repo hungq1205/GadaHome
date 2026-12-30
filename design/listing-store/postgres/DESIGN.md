@@ -29,7 +29,7 @@ flowchart LR
 | Rule | Must | Done by | Checked by | Why | Status |
 | --- | --- | --- | --- | --- | --- |
 | LST-M1 | Put a field in its column only when it is known and, for numbers, above 0; else keep the words in `details` | `store.ts` | LST-T1 | LST-D6 | ✅ |
-| LST-M2 | Remove anything shaped like a Vietnamese phone number from text values | `store.ts` | LST-T2 | — | ✅ |
+| LST-M2 | Remove anything shaped like a Vietnamese phone number from text at any depth, and from addresses typed by hand | `store.ts` | LST-T2 | — | ✅ |
 | LST-M3 | Number = first 13 hex digits of SHA-256 of source, post id and position | `store.ts` | LST-T3 | — | ✅ |
 | LST-M4 | Keep changes in `overrides`, newest value wins, and apply them after an insert | `store.ts` | REV-T2 | — | ✅ |
 | LST-M5 | Let the table itself refuse other statuses and kinds | `001_init.sql` | — | — | 🟡 |
