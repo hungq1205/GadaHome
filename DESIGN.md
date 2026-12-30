@@ -1,6 +1,6 @@
 # GadaHome: the system
 
-A Hanoi map of homes to rent, fed by posts from Facebook groups and later other apps. **Nothing is online yet.**
+A Hanoi map of homes to rent, fed by posts from Facebook groups and later other apps. **Online today: the web app with sample listings, on GitHub Pages. The backend is not online.**
 
 ## Principles
 
