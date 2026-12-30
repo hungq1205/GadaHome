@@ -6,7 +6,7 @@ One `listings` table with a column for each fact people filter on, and one flexi
 
 ## Steps
 
-Split the home into columns, phones and the rest. Make the number. Insert with the point. A repost only moves the date forward.
+Split the home into columns, phones and the rest. Make the number. Insert with the point. A repost moves the date forward and brings an expired listing back. Phone numbers are taken out of every text a visitor can see.
 
 ## Libraries, data, services and cost
 

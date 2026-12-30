@@ -1,7 +1,7 @@
 // Real listings from the backend, used when VITE_API_URL is set (npm run dev -- --mode real). Without it the site shows the samples.
 // Cards carry no phone number or post text. Those are asked for only when a listing is opened.
 import { useEffect, useState } from 'react';
-import { bedsOf, mil } from './rooms.js';
+import { bedsOf, priceText } from './rooms.js';
 
 export const API = import.meta.env.VITE_API_URL || '';
 export const REAL = !!API;
@@ -15,7 +15,7 @@ export function toItem(c) {
   const item = {
     id: c.id, type: c.kind, ll: [c.lat, c.lon], name, street: name, addr: c.district || 'Hà Nội', district: c.district || 'Chưa rõ quận', match: c.place_match,
     price_from: c.price_from, price_to: c.price_to, negotiable: c.negotiable, ask: c.price_from == null,
-    price: c.price_from == null ? 'Liên hệ giá' : (c.price_to ? `${mil(c.price_from)} – ${mil(c.price_to)}` : mil(c.price_from)) + ' triệu',
+    price: priceText(c),
     area_m2: c.area_m2, m2: c.area_m2, bedrooms: c.bedrooms, layout: c.layout, bathrooms: c.bathrooms, floors: c.floors, floor: c.on_floor,
     furnishing: c.furnishing, building: c.building, car_access: c.car_access, motorbike_parking: c.motorbike_parking, elevator: c.elevator,
     private_bathroom: c.private_bathroom, landlord_free: c.landlord_free, pets: c.pets, yard: c.balcony_or_yard,

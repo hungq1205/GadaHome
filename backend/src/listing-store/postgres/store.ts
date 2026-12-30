@@ -7,21 +7,26 @@ export const RENTAL_KINDS = new Set(['house', 'room', 'shared_bed']);
 const COLUMNS = ['address', 'district', 'price_from', 'price_to', 'negotiable', 'area_m2', 'bedrooms', 'bathrooms', 'floors', 'on_floor', 'furnishing',
   'private_bathroom', 'washer', 'elevator', 'balcony_or_yard', 'car_access', 'motorbike_parking', 'landlord_free', 'pets', 'layout', 'building'] as const;
 const NUMBERS = new Set(['price_from', 'price_to', 'area_m2', 'bedrooms', 'bathrooms', 'floors', 'on_floor']);
-const PHONE_LIKE = /(?:\+?84|0)(?:[ .-]?\d){8,10}/g;
+const PHONE_LIKE = /(?<!\d)(?:\(?\+?84\)?|\(?0)(?:[ .()\u2013-]*\d){8,10}(?!\d)/g;
+const noPhones = (value: unknown) => (typeof value === 'string' ? value.replace(PHONE_LIKE, '').trim() : value);
 
 export type Unit = Record<string, unknown>;
+
+/** SQL for the newest post a listing came from (`id` is a column or a $ mark). */
+export const newestPost = (id: string) => `SELECT r.body, r.url, r.poster_url FROM listing_sources s JOIN raw_posts r ON r.id = s.raw_post_id
+  WHERE s.listing_id = ${id} ORDER BY r.posted_at DESC NULLS LAST, r.id DESC LIMIT 1`;
 
 /** Splits one read home into columns, contact and the rest. A hidden price ("5x") stays in details as written. */
 export function toRecord(unit: Unit) {
   const columns: Unit = {}, details: Unit = {};
-  for (const [key, value] of Object.entries(unit)) {
-    if (key === 'type' || key === 'phones' || value === null || value === undefined) continue;
+  for (const [key, raw] of Object.entries(unit)) {
+    const value = noPhones(raw);
+    if (key === 'type' || key === 'phones' || value === null || value === undefined || value === '') continue;
     const known = (COLUMNS as readonly string[]).includes(key);
     if (known && NUMBERS.has(key) && !(typeof value === 'number' && value > 0)) details[key + '_text'] = value;
     else if (known) columns[key] = value;
     else details[key] = value;
   }
-  if (typeof columns.address === 'string') columns.address = columns.address.replace(PHONE_LIKE, '').trim() || undefined;
   const phones = Array.isArray(unit.phones) ? unit.phones.map(String) : [];
   return { columns, details, phones };
 }

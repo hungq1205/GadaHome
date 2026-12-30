@@ -6,7 +6,7 @@ import { createLimiter } from '../../shared/limit.ts';
 
 export const REASONS = ['rented', 'wrong', 'scam', 'remove'] as const;
 export const REPORT_LIMIT = { minute: 5, day: 20 };        // per visitor
-const MOST_OPEN = 20;                                        // per listing, so nobody can flood the queue
+const MOST_OPEN = 20;                                        // per listing and reason: nobody can flood the queue or crowd out a removal request
 
 /** One spelling of a number: digits only, starting with 0. */
 export const plainPhone = (phone: string) => phone.replace(/\D/g, '').replace(/^84(?=\d{9,10}$)/, '0');
@@ -71,7 +71,7 @@ export function reportRoutes(app: FastifyInstance, db: pg.Pool, limit = REPORT_L
       return reply.code(404).send({ error: 'not_found' });
     await db.query(
       `INSERT INTO reports (listing_id, reason, note) SELECT $1, $2, $3
-       WHERE (SELECT count(*) FROM reports WHERE listing_id = $1 AND open) < ${MOST_OPEN}`, [id, reason, note?.trim() || null]);
+       WHERE (SELECT count(*) FROM reports WHERE listing_id = $1 AND reason = $2 AND open) < ${MOST_OPEN}`, [id, reason, note?.trim() || null]);
     return reply.code(202).send({ ok: true });
   });
 }

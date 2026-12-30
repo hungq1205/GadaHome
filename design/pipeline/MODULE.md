@@ -1,6 +1,6 @@
 # Pipeline
 
-Job: hold the order of the steps for one post. Each step is its own module; the Pipeline does none of their work.
+Job: hold the order of the steps for one post. Locating, the publish rule, photos, blocking and writing listings are their own modules. The Pipeline itself keeps the post and what was read, and joins word-for-word repeats.
 
 ## Takes and gives
 

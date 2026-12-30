@@ -2,6 +2,7 @@
 import { HOUSES } from './houses.js';
 import { ROOMS } from './rooms.js';
 import { RANGE, rangeOf } from '../lib/ranges.js';
+import { plain } from '../lib/plain.js';
 export { RANGE, rangeOf };
 export const DATA = HOUSES;
 export const ITEMS = [...DATA, ...ROOMS];
@@ -15,9 +16,6 @@ const furnished = d => d.furnishing === 'full' || d.furnishing === 'basic';
 const parks = d => !!d.motorbike_parking || (!!d.car_access && d.car_access !== 'none');
 
 export const img = h => (!h ? 'none' : h.startsWith('http') ? `url("${h}")` : `url(./assets/${h}.jpg)`);
-export const cost = d => parseFloat(d.price.replace(',', '.'));
-export const money = n => String(n).replace('.', ',') + ' triệu';
-const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
 export const DEFAULT_FILTERS = { types: ['house'], room: null, am: {}, lo: RANGE.house.lo, hi: RANGE.house.hi, q: '' };
 

@@ -45,10 +45,13 @@ export function bedsOf(r) {
   return n ? { n, short: String(n), long: n + ' phòng ngủ' } : null;
 }
 
+/** The price of a home as the cards say it. */
+export const priceText = r => r.price_from == null ? 'Liên hệ giá' : (r.price_to ? `${mil(r.price_from)} – ${mil(r.price_to)}` : mil(r.price_from)) + ' triệu';
+
 // what the list, the map and the places need under the same names as a house
 export const ROOMS = LISTINGS.map(r => ({
   ...r, type: 'room', name: r.street, addr: r.district, img: r.images[0] || null, ask: r.price_from == null,
-  price: r.price_from == null ? 'Liên hệ giá' : (r.price_to ? `${mil(r.price_from)} – ${mil(r.price_to)}` : mil(r.price_from)) + ' triệu',
+  price: priceText(r),
   n: bedsOf(r)?.n ?? null
 }));
 

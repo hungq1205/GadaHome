@@ -17,7 +17,8 @@ export async function importPosts(db: pg.Pool, extractions: Extraction[], collec
   const extra = new Map(collected.map(p => [`${p.source}:${p.source_row}`, p]));
   const count = { posts: 0, skipped: 0, reposts: 0, published: 0, review: 0, blocked: 0 };
   // oldest first, so the first post of a repeated text owns the listing
-  const ordered = [...extractions].sort((a, b) => Date.parse(date(a.posted_at) ?? '') - Date.parse(date(b.posted_at) ?? '') || 0);
+  const when = (p: Extraction) => Date.parse(date(p.posted_at ?? extra.get(`${p.source}:${p.source_row}`)?.posted_at) ?? '') || 0;   // undated counts as oldest
+  const ordered = [...extractions].sort((a, b) => when(a) - when(b));
   for (const post of ordered) {
     const more = extra.get(`${post.source}:${post.source_row}`);
     const done = await take({

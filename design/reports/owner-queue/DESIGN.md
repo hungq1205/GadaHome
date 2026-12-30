@@ -6,7 +6,7 @@ A table of reports and a table of blocked numbers. The web has a button for each
 
 ## Limits and makeshift parts
 
-5 reports a minute and 20 a day per visitor, at most 20 open per listing. Removal hides a listing; the collected post, with its number, stays in the database. Erasing it for good is not built. A blocked poster with no number in the post is not caught.
+5 reports a minute and 20 a day per visitor, at most 20 open for each reason on a listing. Removal hides a listing; the collected post, with its number, stays in the database. Erasing it for good is not built. A blocked poster with no number in the post is not caught.
 
 ## Decisions
 

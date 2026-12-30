@@ -23,11 +23,12 @@ const link = (href, words) => /^https:\/\//.test(href ?? '') ? el('a', { href, t
 const FIELDS = [['address', 'Địa chỉ'], ['district', 'Quận'], ['price_from', 'Giá từ (đồng/tháng)'], ['price_to', 'Giá đến'], ['area_m2', 'Diện tích (m²)'], ['point', 'Toạ độ mới (vĩ độ, kinh độ)']];
 const NUMBERS = new Set(['price_from', 'price_to', 'area_m2']);
 
-function card(l, buttons, editable) {
+function card(l, buttons, editable, typed) {
   const inputs = {};
   const form = editable ? FIELDS.map(([key, words]) => el('label', {}, [words, inputs[key] = el('input', {
-    value: l[key] ?? '', inputMode: NUMBERS.has(key) ? 'numeric' : 'text',
+    name: l.id + ':' + key, defaultValue: l[key] ?? '', inputMode: NUMBERS.has(key) ? 'numeric' : 'text',
   })])) : [];
+  for (const input of Object.values(inputs)) if (typed.has(input.name)) input.value = typed.get(input.name);
   // only what was changed is sent, so approving does not turn every value into a hand edit
   const edit = () => Object.fromEntries(Object.entries(inputs).filter(([key, input]) => input.value !== String(l[key] ?? ''))
     .map(([key, input]) => [key, !NUMBERS.has(key) ? input.value : !input.value.trim() ? null : Number.isFinite(Number(input.value)) ? Number(input.value) : input.value]));
@@ -35,6 +36,8 @@ function card(l, buttons, editable) {
     el('strong', { textContent: [l.kind, l.address ?? 'chưa có địa chỉ', l.district].filter(Boolean).join(' · ') }),
     ...(l.reports ?? []).map(r => el('p', { className: 'note', textContent: (REASONS[r.reason] ?? r.reason) + (r.note ? ': ' + r.note : '') })),
     el('p', { textContent: (l.lat === null ? 'Chưa có vị trí. ' : 'Vị trí theo ' + l.place_match + '. ') + 'SĐT: ' + (l.phones.join(', ') || 'không có') }),
+    el('p', { textContent: l.posted_at ? 'Đăng ngày ' + new Date(l.posted_at).toLocaleDateString('vi-VN') : 'Không rõ ngày đăng' }),
+    ...(Date.now() - Date.parse(l.posted_at) > 30 * 86400000 ? [el('p', { className: 'note', textContent: 'Quá 30 ngày nên sẽ không hiện trên bản đồ.' })] : []),
     el('p', {}, [link(l.post_url, 'Bài đăng'), ' ', link(l.poster_url, 'Người đăng'), ' ',
       link(l.lat === null ? '' : `https://www.openstreetmap.org/?mlat=${l.lat}&mlon=${l.lon}#map=17/${l.lat}/${l.lon}`, 'Xem vị trí')]),
     el('pre', { textContent: l.text ?? '' }),
@@ -43,9 +46,10 @@ function card(l, buttons, editable) {
       textContent: words, className: main ? 'main' : '',
       onclick: async () => {
         if (action === 'block' && !confirm('Gỡ mọi tin có số này và chặn số?')) return;
+        if (action === 'approve' && l.blocked && !confirm('Số này đang bị chặn. Đăng lại sẽ bỏ chặn số. Đăng?')) return;
         const { ok, data } = await call('/review/listings/' + l.id, { action, ...(editable && { edit: edit() }) });
         $('say').textContent = SAID[data.result ?? data.error] ?? 'Không làm được.';
-        if (ok) await load();          // on a refusal the typed words stay
+        if (ok) await load();          // on a refusal the typed words stay; load() keeps them too
       },
     })),
   ]);
@@ -55,7 +59,9 @@ async function load() {
   const { ok, data } = await call('/review/queue');
   if (!ok) { $('say').textContent = SAID[data.error] ?? 'Không tải được.'; $('enter').hidden = false; return; }
   $('enter').hidden = true;
-  const part = (title, list, buttons, editable) => list.length ? [el('h2', { textContent: title }), ...list.map(l => card(l, buttons, editable))] : [];
+  // words typed and not yet saved stay when the lists are drawn again
+  const typed = new Map([...document.querySelectorAll('article input')].filter(i => i.value !== i.defaultValue).map(i => [i.name, i.value]));
+  const part = (title, list, buttons, editable) => list.length ? [el('h2', { textContent: title }), ...list.map(l => card(l, buttons, editable, typed))] : [];
   $('queue').replaceChildren(
     ...part(`Bị báo cáo (${data.reported.length})`, data.reported, [['keep', 'Giữ tin'], ['hide', 'Gỡ tin', true], ['block', 'Gỡ và chặn số']], false),
     ...part(`Chờ duyệt (${data.waiting})`, data.held, [['approve', 'Đăng', true], ['save', 'Lưu'], ['reject', 'Bỏ']], true),
