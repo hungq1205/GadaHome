@@ -306,3 +306,11 @@ Posts SHALL be filterable by when they were collected or posted: the last hour, 
 - **GIVEN** 300 posts collected yesterday
 - **WHEN** the owner filters on yesterday, selects all matching and deletes
 - **THEN** it asks with the number 300, and one restore brings the 300 back
+
+### Requirement: DSH-35 Only a specific place is a location
+The dashboard SHALL take a place as a listing's location only when it is more than a district. A district, or its name alone, SHALL leave the point not detected, in every version of the address search. Where no place has exactly the asked name, a landmark whose name holds it SHALL be taken only when every such landmark is in one spot; otherwise the point SHALL be left for the owner to choose.
+
+#### Scenario: Only the district is found
+- **GIVEN** an address of which only the district is known
+- **WHEN** it is looked up
+- **THEN** the listing has no point and waits in Review

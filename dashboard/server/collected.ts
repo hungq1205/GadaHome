@@ -8,6 +8,7 @@ import { basename, join, resolve } from "node:path";
 import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import { programs } from "./programs.ts";
 import { stateFile } from "./state.ts";
+import { onlyDistrict } from "./map-engine.ts";
 import { createEngineLocator, engineProblem } from "./map-engine.ts";
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import type { Given, GivenPost } from "../src/collected.ts";
@@ -22,6 +23,14 @@ const hanoi = (s: string): [string, string] => { const t = new Date(Date.parse(s
 const known = (s?: string | null) => (s && !Number.isNaN(Date.parse(s)) ? s : null);
 
 /** One post for each label. The day it was collected is in the name of its source when the post itself does not say. */
+/** For the owner a district is no location: what map names would put at its centre is not detected. */
+export const specific = (find: ReturnType<typeof createLocator>): ReturnType<typeof createLocator> => (address, district, note, all) => {
+  const spot = find(address, district, note, all);
+  if (spot.match !== "district" && !onlyDistrict(spot.name, address)) return spot;
+  note?.("District", "a district alone is not a location");
+  for (const c of all ?? []) if (c.taken && onlyDistrict(c.name, address)) Object.assign(c, { taken: false, why: `${c.why}. The district only, not a location` });
+  return { lat: null, lon: null, match: "none", name: null };
+};
 export function joined(posts: Collected[], labels: Label[], locate: Locate, groups: { name: string; url: string }[] = []): Given {
   const key = (r: Row) => `${r.source}:${r.source_row}`, of = new Map(posts.map((p) => [key(p), p]));
   return {
@@ -59,7 +68,7 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
   let locate: Locate | undefined, made = "", body = "";
-  const locator = () => (locate ??= createLocator(read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap));
+  const locator = () => (locate ??= specific(createLocator(read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap)));
   const byEngine = createEngineLocator(engine);
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = new URL(req.url ?? "/", "http://localhost");
