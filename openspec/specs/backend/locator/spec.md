@@ -28,8 +28,8 @@ stateDiagram-v2
     known --> spread : [no district]
     inside --> Point : [places inside the district]
     inside --> more : [none inside]
-    spread --> Point : [one place]
-    spread --> more : [spread out]
+    spread --> Point : [within 1.5 km]
+    spread --> more : [spread out, or a far village]
     more --> left : [no name left]
     left --> Centre : [district known]
     left --> Nothing : [no district]
@@ -60,7 +60,7 @@ stateDiagram-v2
 | `ngõ 72`, `số 5` | no | a number is not a name |
 | `Hà Nội`, `chung cư` | no | a general word |
 | `đường Sen`, `ngõ 5 Sen` | yes | one word, after a road word |
-| `toà Sen` | no | one word, no road word |
+| `toà Sen`, when only `Đường Sen` is on the map | no | `toà` is not a road word, so `Sen` stands alone |
 | `Cầu Giấy`, district known | no | a district's name, no road word |
 | `phố Cầu Giấy` | yes | a road word comes first |
 
@@ -73,7 +73,7 @@ stateDiagram-v2
 | 3 | after `gần`, `sát` or `cạnh` | `gần phố Hoa Sữa` |
 | 4 | a district's name with no road word, only when the district is unknown | `Cầu Giấy` |
 
-Inside one row, the name written first is tried first. In row 3, one given as a road goes before the others. One name shared by several kinds is tried as a building, then a street, then an area.
+Inside one row the name written first is tried first, except that in row 3 a name given as a road goes first, and in row 4 a name after `gần`, `sát` or `cạnh` goes last. One name shared by several kinds is tried as a building, then a street, then an area.
 
 **Decision table** (for each name in that order, the first row that fits)
 
@@ -82,7 +82,7 @@ Inside one row, the name written first is tried first. In row 3, one given as a 
 | 1 | known | yes | some inside the district | the middle of those inside |
 | 2 | known | yes | none inside | next name |
 | 3 | known | no | | district centre |
-| 4 | unknown | yes | same words already found spread out, and these are over 12 km from the city centre | next name |
+| 4 | unknown | yes | same words already found spread out, and the middle of these is over 12 km from the city centre | next name |
 | 5 | unknown | yes | all within 1.5 km of the most central one | the middle |
 | 6 | unknown | yes | spread wider | next name |
 | 7 | unknown | no | | no point |
@@ -97,7 +97,7 @@ Every answer SHALL hold `lat`, `lon` (degrees, WGS 84), `match` and `name`, even
 - **THEN** the answer holds `lat`, `lon`, `match` and `name`
 
 ### Requirement: Match says what was found
-`match` SHALL say what the point stands for: `building`, `street`, `area`, `district` or `none`.
+`match` SHALL be the kind of name found (`building`, `street` or `area`), `district` for a district centre and `none` otherwise.
 
 #### Scenario: Each kind of answer
 - **WHEN** addresses name a building, a street, an area, only a district, and nothing
@@ -258,7 +258,7 @@ Only these names, spelled so, SHALL count as a district:
 - **THEN** `match` is `none`
 
 ### Requirement: A point stays in its district
-With a district known, a named point SHALL lie within that district's radius of its centre.
+With a district known, a point found by name SHALL lie within that district's radius of its centre.
 
 #### Scenario: The district picks between two streets
 - **GIVEN** a street name used in Hà Đông and in Đông Anh
