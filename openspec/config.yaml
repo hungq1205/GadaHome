@@ -38,7 +38,8 @@ rules:
     - A spec holds only what works today. What is wanted but not built is a change under openspec/changes/.
     - 'Show before telling. Cases and values go in a table. Flow is a UML activity diagram, calls between modules a sequence diagram and a life cycle a state diagram, all in Mermaid with the neutral theme. Draw a sketch only when neither shows it, such as places on a map.'
     - 'One idea for each drawing, and at most one diagram and one sketch in a spec. A sketch is an SVG file beside spec.md, with a white background, black and grey only, dashed lines for limits, 14px text and a solid pin for the result.'
-    - Drawings and overview tables go in Purpose. The requirements stay the rules, and a requirement is one short sentence.
+    - Number each requirement with a short code for its spec at the start of the name, such as LOC-01. A number is never reused or moved, so a new requirement takes the next one.
+    - 'Purpose is the big picture: what the module is for, its drawings and a table of steps, each pointing to requirement numbers. Detail is written in the requirements only, once. A requirement is one short sentence.'
   design:
     - Say what was chosen, why, and what was passed over. When the change is archived, carry that into the module's note.
   tasks:
