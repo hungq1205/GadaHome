@@ -1,6 +1,6 @@
 --- a/python_server/server.py
 +++ b/python_server/server.py
-@@ -458,6 +458,39 @@
+@@ -458,6 +458,77 @@
      }
  
  
@@ -12,6 +12,44 @@
 +    """Words without roads, and without the "truong" (school) that goes before "dai hoc"."""
 +    w = [t for t in re.findall(r"[a-z0-9]+", text) if t not in ROADS]
 +    return w[1:] if w[:2] == ["truong", "dai"] else w
++
++
++ALLEYS = {"ngo", "ngach", "hem", "kiet"}
++
++
++def near_number(conn: sqlite3.Connection, tokens: list[str]) -> tuple | None:
++    """For "211 Thuy Khue" where the map has no 211: the alley of that number on the street, else the closest
++    house number on the same side, at most 10 away."""
++    for i, number in enumerate(tokens):
++        if not re.fullmatch(r"\d{1,4}[a-z]?", number) or (i and (tokens[i - 1] in ALLEYS or tokens[i - 1].isdigit())):
++            continue
++        rest = [w for w in tokens[i + 1:] if w not in ROADS]
++        for size in (4, 3, 2):
++            street = rest[:size]
++            if len(street) < size:
++                continue
++            rows = conn.execute("SELECT p.* FROM places_fts f JOIN places p ON p.id = f.rowid WHERE places_fts MATCH ?", ('"' + " ".join(street) + '"',)).fetchall()
++            alley = [r for r in rows if plain_words(r[2]) == ["ngo", number, *street]]
++            if alley:
++                return alley[0]
++            wanted = int(re.match(r"\d+", number).group())
++            houses = []
++            for r in rows:
++                found = re.fullmatch(r"(\d+)[A-Za-z]?", r[4] or "")
++                if found and plain_words(strip(r[3])) == street:
++                    there = int(found.group(1))
++                    if abs(there - wanted) <= 10 and there % 2 == wanted % 2:
++                        houses.append((abs(there - wanted), r))
++            if houses:
++                r = min(houses, key=lambda x: x[0])[1]
++                return r if int(re.match(r"\d+", r[4]).group()) == wanted else (r[0], f"Gần số {r[4]} {r[3]}", *r[2:])
++    return None
++
++
++def strip(text: str) -> str:
++    """Lower case without Vietnamese marks."""
++    plain = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
++    return "".join(c for c in plain if not unicodedata.combining(c))
 +
 +
 +def places_in(conn: sqlite3.Connection, tokens: list[str]) -> list[tuple]:
@@ -40,21 +78,27 @@
  @app.get("/geocode/api")
  def forward_geocode(
      q: str = Query(..., min_length=1),
-@@ -496,6 +529,8 @@
+@@ -496,6 +567,9 @@
              """,
              (fts_query, q_ascii, f"{q_ascii}%", f"%{q_ascii}%", max(limit * 10, 60)),
          ).fetchall()
 +        # An address has more in it than one place's name, so the places written in it are found too and go first.
 +        named = places_in(conn, tokens)[:12]
++        near = near_number(conn, tokens)
      finally:
          conn.close()
  
-@@ -527,6 +562,8 @@
+@@ -527,7 +601,13 @@
  
          rows.sort(key=rank_key)
  
 +    seen = {r[0] for r in named}
 +    rows = named + [r for r in rows if r[0] not in seen]
      features = [row_to_photon_feature(r) for r in rows[:limit]]
++    if near:
++        feature = row_to_photon_feature(near)
++        feature["properties"]["near"] = True
++        features = [feature] + features[: limit - 1]
      return JSONResponse(
          content={"type": "FeatureCollection", "features": features},
+         media_type="application/json; charset=utf-8",
