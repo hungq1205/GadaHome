@@ -4,7 +4,7 @@ import { Button as AriaButton, Dialog, DialogTrigger, Popover, Radio, RadioGroup
 import { Button } from "@/components/base/buttons/button";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
-import type { Post } from "./data";
+import { db, type Post } from "./data";
 import { collectedIn, dateOf, EXPORTERS, type Format, toExport } from "./export";
 import { Hint } from "./marks";
 import { Seg } from "./ui";
@@ -15,7 +15,7 @@ const SPANS = ["All time", "From – to"] as const;
 /** Exports the posts the page is showing, narrowed by when they were collected. */
 export function ExportPosts({ posts, ids }: { posts: Post[]; ids: Set<number> | null }) {
   const [open, setOpen] = useState(false), [to, setTo] = useState(EXPORTERS.find((e) => e.ready)!.id), [format, setFormat] = useState<Format>("CSV");
-  const [when, setWhen] = useState<(typeof SPANS)[number]>("All time"), [from, setFrom] = useState(dateOf(6)), [until, setUntil] = useState(dateOf(0));
+  const [when, setWhen] = useState<(typeof SPANS)[number]>("All time"), [from, setFrom] = useState(dateOf(db.real ? 13 : 6)), [until, setUntil] = useState(dateOf(0));
   const [busy, setBusy] = useState(false);
   const all = when === "All time", exporter = EXPORTERS.find((e) => e.id === to)!, valid = all || (!!from && !!until && from <= until);
   const chosen = valid ? collectedIn(posts, all ? null : { from, to: until }, ids) : [];

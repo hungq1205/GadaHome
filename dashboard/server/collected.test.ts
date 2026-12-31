@@ -1,0 +1,82 @@
+/** Joining the collected posts with what was read from them, on made-up ones. */
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { createServer, request } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { createLocator } from "../../backend/src/modules/locator/index.ts";
+import { keepChanges, putCollected } from "../src/collected.ts";
+import { collected, db, parsePoint, queueOf } from "../src/data.ts";
+import { collectedIn, toCSV, toExport } from "../src/export.ts";
+import { type Collected, joined, type Label, serveCollected } from "./collected.ts";
+
+const locate = createLocator({ streets: { "Phố Trần Vỹ": [[21.04, 105.775]] }, buildings: {}, places: {} });
+const room = { type: "room", address: "Trần Vỹ", price_from: 3000000, phones: ["0900000001"] };
+const posts: Collected[] = [
+  { source: "crawl-2026-12-23-group1", source_row: 1, group: "Nhóm mẫu A", text: "a", photo_count: 3 },
+  { source: "extension-2026-12-24", source_row: 1, group: "Nhóm mẫu B", poster: "Người Mẫu", url: "https://www.facebook.com/groups/123456/posts/9/", collected_at: "2026-12-24T03:21:53.642Z", photos: [{}, {}], more_photos: 1, text: "b" },
+];
+const labels: Label[] = [
+  { source: "crawl-2026-12-23-group1", source_row: 1, kind: "room", posted_at: "2026-12-22T23:30:00+07:00", text: "Phòng ở Trần Vỹ, 0900000001", listings: [room, { ...room, price_from: "5x" }, { ...room, address: null }] },
+  { source: "extension-2026-12-24", source_row: 1, kind: "wanted", text: "Cần tìm phòng", listings: [{ type: "wanted", budget: { to: 3000000 }, phones: [] }] },
+  { source: "crawl-2026-12-24-group1", source_row: 7, kind: "house", posted_at: "2026-11-09T17:31:00+07:00", text: "Nhà cũ", listings: [{ ...room, type: "house", phones: [] }] },
+];
+const load = () => putCollected(joined(posts, labels, locate), ["2026-12-31", "15:00"]);
+const by = (text: string) => db.posts.find((p) => p.text.startsWith(text))!;
+
+test("each post gets its readings, its group, its days and a place on the map", () => {
+  load();
+  assert.equal(db.posts.length, 3);
+  const p = by("Phòng");
+  assert.deepEqual([p.day, p.time, p.posted, p.photos], [8, "", { day: 9, time: "23:30" }, 3]);
+  assert.deepEqual(p.listings.map((l) => [l.status, l.match, l.f.price_from.raw]), [["Published", "Street", undefined], ["Review", "Street", "5x"], ["Review", "None", undefined]]);
+  assert.deepEqual(p.listings[0].at, parsePoint("21.04, 105.775"));
+  assert.equal(p.segs.map((s) => s.t).join(""), p.text);
+  assert.deepEqual(p.segs.filter((s) => s.key).map((s) => [s.key, s.t]), [["address", "Trần Vỹ"], ["phone", "0900000001"]]);
+  const w = by("Cần");
+  assert.deepEqual([w.day, w.time, w.photos, w.listings.length, w.read], [7, "10:21", 3, 0, [{ budget: { to: 3000000 }, phones: [] }]]);
+  assert.equal(db.groups.find((g) => g.name === "Nhóm mẫu B")!.fid, "123456");
+  assert.equal(db.accounts.length, 0);
+  assert.equal(by("Nhà").listings[0].status, "Expired", "written more than 30 days ago");
+  assert.equal(collected(14).total, 3);
+});
+test("they can be exported, by the day they were collected", () => {
+  load();
+  assert.equal(collectedIn(db.posts, { from: "2026-12-23", to: "2026-12-23" }).length, 1);
+  const csv = toCSV(db.posts.map(toExport));
+  assert.match(csv, /2026-12-22 23:30/); assert.match(csv, /0900 000 001/); assert.match(csv, /Người Mẫu/);
+  assert.equal(csv.trim().split("\r\n").length, 1 + 3 + 1 + 1);
+});
+test("what a person changed is there again after the page is closed", () => {
+  const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  load();
+  const save = keepChanges(store), l = by("Phòng").listings[1];
+  l.f.price_from = { v: 5500000, by: true }; l.status = "Published"; db.blocked.add("0900000009"); save();
+  assert.equal(Object.keys(JSON.parse([...kept.values()][0]).posts).length, 1, "only what was changed");
+  load(); assert.equal(queueOf(by("Phòng").listings[1]), "Doubtful");
+  keepChanges(store);
+  assert.deepEqual([by("Phòng").listings[1].f.price_from.v, by("Phòng").listings[1].status, db.blocked.has("0900000009")], [5500000, "Published", true]);
+  // the same for groups and folders, but never which account
+  const g = db.groups.find((x) => x.key === "Nhóm mẫu B")!, again = keepChanges(store);
+  Object.assign(g, { name: "Tên mới", folder: 1, owner: 5 }); db.folders = [{ id: 1, name: "Thư mục mẫu" }]; db.groups.push({ id: 9, name: "Thêm tay", link: "them.tay", fid: "", on: true, owner: null, folder: null }); again();
+  load(); keepChanges(store);
+  assert.deepEqual(db.groups.filter((x) => x.name === "Tên mới" || x.name === "Thêm tay").map((x) => [x.name, x.folder, x.owner]), [["Tên mới", 1, null], ["Thêm tay", null, null]]);
+  assert.equal(db.folders.length, 1); assert.equal(db.posts.filter((p) => p.group === g.id).length, 1);
+  kept.set("gada-changes", "{broken"); load(); keepChanges(store); assert.equal(db.posts.length, 3);
+});
+test("only a page of this computer gets them, and without the files there are none", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "collected-"));
+  const server = createServer((q, r) => serveCollected(dir)(q, r, () => { r.statusCode = 299; r.end(); })).listen(0, "127.0.0.1");
+  await new Promise((done) => server.once("listening", done));
+  const port = (server.address() as AddressInfo).port;
+  const ask = (path: string, headers = {}) => new Promise<number>((done) => { request({ host: "127.0.0.1", port, path, headers }, (r) => { r.resume(); done(r.statusCode!); }).end(); });
+  assert.equal(await ask("/collected/posts"), 404);
+  writeFileSync(join(dir, "facebook-posts-merged.json"), JSON.stringify(posts)); writeFileSync(join(dir, "extractions-621.json"), JSON.stringify(labels));
+  assert.equal(await ask("/collected/posts"), 200);
+  assert.equal(await ask("/collected/posts", { "sec-fetch-site": "cross-site" }), 403);
+  assert.equal(await ask("/collected/posts", { host: "evil.example" }), 403);
+  assert.equal(await ask("/collected/../package.json"), 299);
+  server.close();
+});

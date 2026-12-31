@@ -148,3 +148,24 @@ The dashboard SHALL open at port 3000 of the owner's computer without the backen
 - **GIVEN** no backend and no database
 - **WHEN** `http://localhost:3000` is opened
 - **THEN** the dashboard is there
+
+### Requirement: DSH-18 Collected posts stay on the computer
+The dashboard SHALL show the collected posts found on its computer, and MUST NOT give them to another computer, another site or the build.
+
+#### Scenario: Another site asks
+- **GIVEN** collected posts on this computer
+- **WHEN** another site open in the same browser asks for them
+- **THEN** it is refused
+
+#### Scenario: No collected posts
+- **GIVEN** a computer without them
+- **WHEN** the dashboard is opened
+- **THEN** it shows made-up posts and says so
+
+### Requirement: DSH-19 Changes outlive the page
+What the owner changes on collected posts, groups and folders SHALL be there when the page is opened again in the same browser.
+
+#### Scenario: A price was typed
+- **GIVEN** a price the owner typed
+- **WHEN** the page is closed and opened
+- **THEN** the price is there
