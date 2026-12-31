@@ -34,7 +34,6 @@
 !/extractor/labels.mjs
 !/extractor/learn-kinds.mjs
 !/extractor/score.mjs
-!/extractor/sets.mjs
 !/extractor/text.mjs
 !/extractor/address-rules/
 /extractor/address-rules/*

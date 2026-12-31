@@ -28,6 +28,7 @@ Instructions and examples are saved in `slots` after the first run, so they cost
 - `extract.mjs`: the prefill loop. `text.mjs`: prices, fees, areas, dates and phones found in a post.
 - A hidden price is stored as written (`"5x"`, `"2,x"`).
 - `kinds.mjs`, `labels.mjs`, `learn-kinds.mjs`: the classifier, its labels, and how to train it again (`node learn-kinds.mjs`, a few seconds).
-- `sets.mjs`, `score.mjs`, `g1.json`, `g2.json`: hand-labelled posts and the scorer. `node score.mjs test15`; add `ORACLE=1` to give it the right kind. The posts contain phone numbers, so keep them private.
+- `score.mjs`: the scorer. `node score.mjs test15`; add `ORACLE=1` to give it the right kind.
+- `sets.mjs`, `g1.json`, `g2.json`: hand-labelled posts. They hold real addresses and phone numbers, so they are not in Git; `score.mjs` and `learn-kinds.mjs` need them.
 
 Saved JSON has no `null`: a field that is missing means null (the post does not say). `false` and `0` are real answers and are kept.

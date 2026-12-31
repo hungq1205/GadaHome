@@ -148,7 +148,7 @@ def elements(toks, mode, common):
             before = next_word(i - 1) if i else ''
             numbered = bool(out) and out[-1][0] in ('lane', 'house') and out[-1][2] == i
             if use_anchors and not numbered and i and toks[i - 1].num and before and next_word(i - 2) not in ('giá', 'tầng', 'p') and j - i > 1:
-                out.append(('house', i - 1, i)); numbered = True                      # "622 Minh Khai"
+                out.append(('house', i - 1, i)); numbered = True                      # "999 Minh Khai"
             after_lane = before in LANE                                               # "ngõ Thổ Quan"
             if mode == 'names' or numbered or after_lane: out.append(('name', i, j))
             else:
@@ -191,7 +191,7 @@ def find(text, mode='all', common=frozenset()):
     found = []
     for chain in chains(toks, elements(toks, mode, common)):
         if mode != 'names':
-            # a district at the end is not part of the address, unless a lane number points at it ("155 Cầu Giấy")
+            # a district at the end is not part of the address, unless a lane number points at it ("999 Cầu Giấy")
             while chain and chain[-1][0] in ('name', 'new') and is_district(toks, chain[-1]) and not (len(chain) > 1 and chain[-2][0] in ('lane', 'house') and chain[-2][2] == chain[-1][1]):
                 chain = chain[:-1]
             while chain and chain[0][0] == 'name' and is_district(toks, chain[0]) and len(chain) == 1: chain = chain[1:]
