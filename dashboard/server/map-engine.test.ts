@@ -17,7 +17,7 @@ test("a house number finds the house, and an alley number does not", async () =>
   assert.deepEqual(await locate("Số 5 Hoa Bằng, Cầu Giấy", null), { lat: 21.031, lon: 105.791, match: "building", name: "5 Phố Hoa Bằng" });
   asked.length = 0;
   assert.equal((await locate("Ngõ 5 Hoa Bằng", null)).match, "street");
-  assert.deepEqual(asked, ["hoa bang"]);
+  assert.deepEqual(asked, ["ngo 5 hoa bang", "hoa bang"]);
 });
 test("a name that only starts the same is not taken", async () => assert.equal((await locate("Phố Hoa Bằng", null)).name, "Phố Hoa Bằng"));
 test("with a district, the same name in another part of the city is passed over", async () => assert.equal((await locate("Nguyễn Trãi", "Thanh Xuân")).lat, 20.995));
@@ -48,4 +48,14 @@ test("DSH-35 The most exact point there is: else the district, a loose name coun
   assert.equal((await find("Bách Khoa", null)).name, "Đại học Bách khoa Hà Nội");
   assert.equal((await find("Mỹ Đình", null)).match, "none");       // two places far apart: left to choose
   assert.equal((await find("đối diện chợ Nhà Xanh", null)).name, "Nhà Xanh");
+});
+test("an alley is found before its street, and a street in the city before a far place of the same name", async () => {
+  const places: Record<string, ReturnType<typeof f>[]> = {
+    "ngo 218 tay son": [f("Ngõ 218 Phố Tây Sơn", "street", 21.009, 105.8232)],
+    "tay son": [f("Tây Sơn", "park", 20.92, 105.564), f("Vườn hoa Tây Sơn", "park", 21.027, 105.85), f("Tây Sơn", "street", 21.003, 105.82)],
+  };
+  const find = createEngineLocator("", async (q) => places[q] ?? []);
+  assert.equal((await find("Ngõ 218 Phố Tây Sơn", null)).name, "Ngõ 218 Phố Tây Sơn");
+  assert.equal((await find("Ngõ 999 Tây Sơn", null)).lat, 21.003);
+  assert.equal((await find("Tây Sơn", null)).lat, 21.003);
 });
