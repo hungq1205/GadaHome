@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" width="640" height="330" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#222">
+<rect x="0.5" y="0.5" width="639" height="329" rx="6" fill="#fff" stroke="#ccc"/>
+<circle cx="200" cy="150" r="132" fill="none" stroke="#777" stroke-dasharray="5 4"/>
+<circle cx="440" cy="150" r="132" fill="none" stroke="#777" stroke-dasharray="5 4"/>
+<line x1="200" y1="150" x2="440" y2="150" stroke="#ddd"/>
+<circle cx="200" cy="150" r="7" fill="#222"/>
+<circle cx="320" cy="150" r="7" fill="#222"/>
+<circle cx="440" cy="150" r="7" fill="#222"/>
+<path d="M200 138 l-9 -18 a10 10 0 1 1 18 0 z" fill="#222"/><circle cx="200" cy="115" r="3.5" fill="#fff"/>
+<path d="M440 138 l-9 -18 a10 10 0 1 1 18 0 z" fill="#222"/><circle cx="440" cy="115" r="3.5" fill="#fff"/>
+<text x="200" y="176" text-anchor="middle">1st in the list</text>
+<text x="320" y="176" text-anchor="middle">2nd, 40 px: joins</text>
+<text x="440" y="176" text-anchor="middle">3rd, 80 px: new</text>
+<text x="200" y="92" text-anchor="middle">pin 1, two homes</text>
+<text x="440" y="92" text-anchor="middle">pin 2</text>
+<text x="320" y="306" text-anchor="middle">Dashed circle: 44 px around the first home of a group. Only that home counts.</text>
+</svg>

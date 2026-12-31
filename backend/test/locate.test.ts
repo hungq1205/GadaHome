@@ -26,16 +26,16 @@ test('LOC-17 A point stays in its district: a shared street name is chosen by di
 test('LOC-21 A far village does not stand in: a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
 test('LOC-21 A far village does not stand in: a village in the city with that name is still used', () => assert.equal(locate('999 Yên Xá', null).match, 'area'));
 test('LOC-18 District as a fallback: only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
-// also: Held for review
-test('When a listing is shown: publishing needs a pin and a way to reach someone', () => {
+// also: LIS-12 Held for review
+test('LIS-11 When a listing is shown: publishing needs a pin and a way to reach someone', () => {
   assert.equal(publishStatus({ pinned: true, phones: ['09'], posterUrl: null, postUrl: null }), 'published');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: 'u' }), 'published');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: null }), 'review');
   assert.equal(publishStatus({ pinned: false, phones: ['09'], posterUrl: null, postUrl: null }), 'review');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: 'u', postUrl: null }), 'published');
 });
-// also: No phone numbers in card text
-test('Hidden price kept as written: a hidden price is kept as written, and a phone number never stays in the address', () => {
+// also: LIS-05 No phone numbers in card text
+test('LIS-03 Hidden price kept as written: a hidden price is kept as written, and a phone number never stays in the address', () => {
   const r = toRecord({ type: 'room', price_from: '5x', address: 'ngõ 1 Láng 0900 000 000', phones: ['0900000000'], deposit_months: 1 });
   assert.equal(r.columns.price_from, undefined);
   assert.equal(r.details.price_from_text, '5x');
@@ -49,7 +49,7 @@ test('LOC-19 A district name is not a street: the district\'s own name is not ta
   assert.deepEqual(locate('ngõ nhỏ', 'toString'), { lat: null, lon: null, match: 'none', name: null });
 });
 
-test('No phone numbers in card text: a phone number is taken out of any text, however it is spelled', () => {
+test('LIS-05 No phone numbers in card text: a phone number is taken out of any text, however it is spelled', () => {
   const spelled = ['0900/000/000', '0900\u00a0000\u00a0000', '0900 - 000 - 000', '(090) 000 0000', '+84 900.000.000', '(+84) 900-000-000', '0900000000',
     '0900,000,000', '0900_000_000', '0900\u2014000\u2014000', '0900, 000, 000', '0900*000*000', '0900|000|000', '0900\u00b7000\u00b7000', '0900~000~000', '+84,900,000,000', '0900\u2026000..000', '0900\u2764\uFE0F000\u2764\uFE0F000', '0900\u2212000\u2212000'];
   for (const phone of spelled) {

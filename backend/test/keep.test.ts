@@ -19,7 +19,7 @@ const post = (id: string, text: string, units: Record<string, unknown>[], posted
 });
 const room = (more: Record<string, unknown> = {}) => ({ type: 'room', address: 'Trần Vỹ', phones: ['0900000001'], ...more });
 
-test('Database away: a database that is away does not end the loop', async () => {
+test('SHA-12 Database away: a database that is away does not end the loop', async () => {
   let asked = 0;
   const away = { query: async () => { asked++; throw new Error('away'); } };
   const logged: unknown[] = [];
@@ -29,7 +29,7 @@ test('Database away: a database that is away does not end the loop', async () =>
   assert.ok(asked > 1 && logged.length > 1, 'it asked again after the first failure');
 });
 
-test('A dropped connection is survived: a dropped database connection is not an unhandled error', async () => {
+test('SHA-04 A dropped connection is survived: a dropped database connection is not an unhandled error', async () => {
   const db = connect('postgres://nobody:none@127.0.0.1:1/none');
   const say = console.error;
   console.error = () => {};
@@ -46,7 +46,7 @@ function describe() {
   before(() => fresh(db));
   after(() => db.end());
 
-  test('Original post kept: the post as collected and what was read from it stay, whatever happens to the listing', async () => {
+  test('INT-07 Original post kept: the post as collected and what was read from it stay, whatever happens to the listing', async () => {
     const units = [room({ price_from: 3000000 })];
     await take(post('1', 'Phong  so MOT, goi 0900000001', units, '2020-01-01T00:00:00Z'));
     await changeListing(db, listingId('test', '1', 0), { status: 'hidden', address: 'other', price_from: 1 });
@@ -55,14 +55,14 @@ function describe() {
     assert.deepEqual(kept, [{ body: 'Phong  so MOT, goi 0900000001', output: units }]);
   });
 
-  test('All or nothing: a post that fails half way leaves nothing behind, and can be taken again', async () => {
+  test('INT-08 All or nothing: a post that fails half way leaves nothing behind, and can be taken again', async () => {
     const before = [await count('raw_posts'), await count('extractions'), await count('listings'), await count('listing_sources')];
     await assert.rejects(take(post('2', 'hai phong', [room(), room({ price_from: 1e12 })])));       // too big for the column
     assert.deepEqual([await count('raw_posts'), await count('extractions'), await count('listings'), await count('listing_sources')], before);
     assert.equal((await take(post('2', 'hai phong', [room(), room()]))).published, 2);
   });
 
-  test('Removed stays removed: a listing taken off by hand stays off after a repost and a sweep', async () => {
+  test('LIS-18 Removed stays removed: a listing taken off by hand stays off after a repost and a sweep', async () => {
     const id = listingId('test', '3', 0);
     await take(post('3', 'phong ba', [room()]));
     await changeListing(db, id, { status: 'hidden' });
@@ -71,10 +71,10 @@ function describe() {
     assert.equal(await status(id), 'hidden');
   });
 
-  // also: Only numbers above zero
-  // also: Statuses
-  // also: Kinds
-  test('Unknown stays empty: what a post did not say stays empty, and the table refuses unknown statuses and kinds', async () => {
+  // also: LIS-02 Only numbers above zero
+  // also: LIS-09 Statuses
+  // also: LIS-10 Kinds
+  test('LIS-01 Unknown stays empty: what a post did not say stays empty, and the table refuses unknown statuses and kinds', async () => {
     const id = listingId('test', '4', 0);
     await take(post('4', 'phong bon', [room()]));
     const l = (await db.query('SELECT price_from, price_to, area_m2, bedrooms, furnishing, pets, elevator FROM listings WHERE id = $1', [id])).rows[0];
@@ -86,7 +86,7 @@ function describe() {
     await assert.rejects(db.query("UPDATE listings SET kind = 'office' WHERE id = $1", [id]), /check/);
   });
 
-  test('Stopped workers: a job whose worker stopped is held for its lease, then taken again', async () => {
+  test('SHA-10 Stopped workers: a job whose worker stopped is held for its lease, then taken again', async () => {
     let runs = 0;
     const handlers = { left: async () => { runs++; } };
     await enqueue(db, 'left', 'a');
@@ -97,8 +97,8 @@ function describe() {
     assert.equal(runs, 1);
   });
 
-  // also: A migration applies completely or not at all
-  test('Migrations run once: a migration runs once, and one that fails leaves nothing', async () => {
+  // also: SHA-03 A migration applies completely or not at all
+  test('SHA-01 Migrations run once: a migration runs once, and one that fails leaves nothing', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'migrations-'));
     const at = pathToFileURL(dir + '/');
     await writeFile(join(dir, '901_once.sql'), 'CREATE TABLE IF NOT EXISTS once_only (n int); INSERT INTO once_only VALUES (1);');

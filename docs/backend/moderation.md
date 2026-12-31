@@ -83,12 +83,12 @@ The page keeps the token only in the browser tab (`sessionStorage`). When a requ
 
 No test names these requirements yet.
 
-- Report note
-- Report limits
-- Queue size
-- Owner actions
-- Unsaved words are kept
-- Warning before lifting a block
+- MOD-02 Report note
+- MOD-06 Report limits
+- MOD-13 Queue size
+- MOD-15 Owner actions
+- MOD-20 Warning before lifting a block
+- MOD-28 Unsaved words are kept
 
 ## What it is made of
 

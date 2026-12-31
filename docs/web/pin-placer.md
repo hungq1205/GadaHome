@@ -41,10 +41,10 @@ flowchart LR
 
 No test names these requirements yet.
 
-- Every home has one group
-- Close homes share a group
-- Other homes start a group
-- Steady groups
+- PIN-01 Close homes share a group
+- PIN-02 Other homes start a group
+- PIN-03 Every home has one group
+- PIN-04 Steady groups
 
 ## What it is made of
 

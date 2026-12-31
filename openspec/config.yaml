@@ -36,7 +36,7 @@ rules:
     - Requirement names are unique across all specs.
     - 'Every requirement has a scenario with made-up data. A test names it at the start of its title, as in "<requirement>: <what it shows>", or the note lists it under Not tested.'
     - A spec holds only what works today. What is wanted but not built is a change under openspec/changes/.
-    - 'Show before telling. Cases and values go in a table. Flow is a UML activity diagram, calls between modules a sequence diagram and a life cycle a state diagram, all in Mermaid with the neutral theme. Draw a sketch only when neither shows it, such as places on a map.'
+    - 'Show before telling. Cases and values go in a table. Flow is a UML activity diagram, calls between modules a sequence diagram, a life cycle a state diagram and who uses whom a package diagram, all in Mermaid with the neutral theme. Draw a sketch only when neither shows it, such as places on a map.'
     - 'One idea for each drawing, and at most one diagram and one sketch in a spec. A sketch is an SVG file beside spec.md, with a white background, black and grey only, dashed lines for limits, 14px text and a solid pin for the result.'
     - Number each requirement with a short code for its spec at the start of the name, such as LOC-01. A number is never reused or moved, so a new requirement takes the next one.
     - 'Purpose is the big picture: what the module is for, its drawings and a table of steps, each pointing to requirement numbers. Detail is written in the requirements only, once. A requirement is one short sentence.'
