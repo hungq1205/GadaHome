@@ -9,7 +9,7 @@ import { Toaster, toast } from "@/components/base/toast/toast";
 import { Tooltip, TooltipTrigger } from "@/components/base/tooltip/tooltip";
 import { Button as AriaButton } from "react-aria-components";
 import { cx } from "@/utils/cx";
-import { all, canPublish, change, CHECKS, collected, crawlMinutes, dayName, db, doubts, type Group, groupName, has, inScope, isListing, KINDS, type Listing, liveGroups, plain, type Post, priceOf, process, QUALITY, type Queue, queueOf, reviewedPosts, scopeIds, snapshot, subscribe, when, whyOf } from "./data";
+import { all, canPublish, change, CHECKS, collected, crawlMinutes, dayName, dayOf, db, doubts, type Group, groupName, has, inScope, isListing, KINDS, type Listing, liveGroups, plain, type Post, priceOf, process, QUALITY, type Queue, queueOf, reviewedPosts, scopeIds, snapshot, subscribe, when, whyOf } from "./data";
 import { Configuration } from "./Configuration";
 import { Empty, Head, Panel, ScopeSelect, Seg, Shell } from "./ui";
 import { Thumb } from "./Photos";
@@ -79,7 +79,7 @@ function Overview() {
                     <span className="flex w-full flex-1 flex-col justify-end gap-0.5">
                       {([["hidden", "bg-foreground-icon-tertiary"], ["held", "bg-chart-8"], ["live", "bg-accent-500 group-hover:bg-accent-600"]] as const).map(([k, c]) => d[k] > 0 && <i key={k} className={cx("w-full rounded-sm first:rounded-t-lg last:rounded-b-lg", c)} style={{ height: `${(d[k] / top) * 100}%` }} />)}
                     </span>
-                    <span className={cx("text-caption-1-regular text-text-secondary tabular-nums", d.d % 2 && "max-sm:invisible")}>{31 - d.d}</span>
+                    <span className={cx("text-caption-1-regular text-text-secondary tabular-nums", d.d % 2 && "max-sm:invisible")}>{dayOf(d.d).getDate()}</span>
                   </AriaButton>
                   <Tooltip>{dayName(d.d)}: {d.live} published, {d.held} to review{d.hidden > 0 && `, ${d.hidden} hidden`}</Tooltip>
                 </TooltipTrigger>
@@ -149,7 +149,7 @@ function Compare() {
   const [open, setOpen] = useState<number[]>([]), [what, setWhat] = useState<Measure>("Crawled"), [span, setSpan] = useState<keyof typeof RANGES>("14 days"), [mode, setMode] = useState<(typeof MODES)[number]>("Total");
   const ids = scopeIds(), groups = liveGroups().filter((g) => !ids || ids.has(g.id)), folders = db.folders.filter((f) => groups.some((g) => g.folder === f.id));
   if (groups.length < 2) return null;
-  const tree = folders.length > 1, range = RANGES[span], m = MEASURES[what], rate = !m.now && mode === "/ min", listings = all();
+  const tree = folders.length > 1, range = RANGES[span], m = MEASURES[what], timed = !db.real, rate = timed && !m.now && mode === "/ min", listings = all();
   const measure = (set: Set<number> | null) => {
     const c = collected(range, set), ls = () => listings.filter((x) => inScope(x.post, set));
     const n = what === "Crawled" ? c.total : what === "Duplicates" ? c.copies : what === "Updates" ? c.updates : what === "Reviewed" ? reviewedPosts(set)
@@ -174,7 +174,7 @@ function Compare() {
         <h2 className="text-body-medium text-text-primary">{m.title}</h2>
         <span className="me-auto text-title-2-medium text-text-primary tabular-nums">{say(all14)}{m.share && !rate && <span className="ms-2 text-body-regular text-text-secondary">{all14.n} / {all14.c.total}</span>}</span>
         <Seg label="Count" value={what} options={Object.keys(MEASURES) as Measure[]} marks={Object.fromEntries(Object.entries(MEASURES).map(([k, v]) => [k, v.mark])) as Record<Measure, Mark>} onChange={setWhat} />
-        <Hint label="Per minute of crawling"><Seg label="Total or per minute" off={m.now} value={m.now ? "Total" : mode} options={MODES} onChange={setMode} /></Hint>
+        <Hint label="Per minute of crawling"><Seg label="Total or per minute" off={m.now || !timed} value={m.now || !timed ? "Total" : mode} options={MODES} onChange={setMode} /></Hint>
         <Seg label="Time" off={m.now} value={m.now ? null : span} options={Object.keys(RANGES) as (keyof typeof RANGES)[]} onChange={setSpan} />
       </header>
       <Panel className="divide-y divide-border-button-default">
@@ -378,7 +378,7 @@ export default function App() {
         <div className="flex flex-1 flex-col rounded-3xl border border-border-button-white bg-background-secondary-default p-3 shadow-sidebar">
           <div className="flex h-11 items-center px-2 text-title-3-semibold text-text-primary">Gada</div>
           <nav aria-label="Pages" className="mt-2 flex flex-col gap-1">{items}</nav>
-          <div className="mt-auto flex items-center justify-between ps-2"><span className="text-body-2-regular text-text-secondary">Sample data</span><ThemeToggle appearance="sidebar-segmented" /></div>
+          <div className="mt-auto flex items-center justify-between ps-2"><span className="text-body-2-regular text-text-secondary">{!db.real && "Sample data"}</span><ThemeToggle appearance="sidebar-segmented" /></div>
         </div>
       </aside>
       <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]")}>

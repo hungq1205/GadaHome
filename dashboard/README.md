@@ -2,7 +2,7 @@
 
 The owner's screens for collecting, reading and reviewing posts: Overview, Posts, Review and Configuration.
 
-**It runs on made-up data.** Nothing is saved, nothing is sent to Facebook, and the backend is not connected. How it will be connected is proposed in [openspec/changes/connect-dashboard](../openspec/changes/connect-dashboard/proposal.md).
+**It shows the collected posts when they are on this computer, and made-up ones otherwise.** Nothing is sent to Facebook and the backend is not connected. How it will be connected is proposed in [openspec/changes/connect-dashboard](../openspec/changes/connect-dashboard/proposal.md).
 
 ## Run
 
@@ -14,6 +14,14 @@ The owner's screens for collecting, reading and reviewing posts: Overview, Posts
 
 It is an app of its own beside `web/`, because it uses newer versions of React and Vite and the public site is built from `web/` only.
 
+## Collected posts
+
+Put `facebook-posts-merged.json` (the posts) and `extractions-621.json` (what was read from each; these are labels, not the model's answers) in a folder named `collected` beside this repository, or name another folder in `GADA_COLLECTED`. `npm start` and `npm run dev` hand them to the page on this computer only; they never go into the build. Without them the page says "Sample data".
+
+- Posts and readings are joined by `source` and `source_row`, as the backend's import does, and the backend's locator gives the map points.
+- What you change is kept in the browser. Clearing the browser's data for this address clears it. Accounts are not kept.
+- Photos are only counted. Their links have expired, and opening them would ask Facebook.
+
 ## Parts
 
 | File | What it holds |
@@ -22,6 +30,7 @@ It is an app of its own beside `web/`, because it uses newer versions of React a
 | `src/App.tsx` | Overview, Posts, Review and the menu |
 | `src/Configuration.tsx` | groups, folders, accounts, stop rules and schedule |
 | `src/Detail.tsx`, `src/Photos.tsx` | one post beside what was read from it |
+| `server/collected.ts`, `src/collected.ts` | reading the collected posts from this computer, and putting them in place of the made-up ones |
 | `src/export.ts`, `src/ExportPosts.tsx` | exporting posts: what is exported, the places it can go, and the window for it |
 | `src/marks.tsx`, `src/ui.tsx` | status icons with their hints, and shared pieces |
 | `src/components/`, `src/styles/`, `src/utils/` | [BoardUI](https://www.boardui.com) free components, MIT licence in `src/components/LICENSE` |

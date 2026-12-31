@@ -5,7 +5,7 @@
  * A post is written with its answers inline: {key=value:words in the post}.
  * {2.key=value:words} belongs to the second listing of the post.
  */
-export type Kind = "house" | "room" | "shared_bed" | "business" | "wanted" | "other";
+export type Kind = "house" | "room" | "shared_bed" | "business" | "wanted" | "roommate" | "other";
 export type Status = "Published" | "Review" | "Hidden" | "Expired";
 export type Match = "Building" | "Street" | "Area" | "District" | "None";
 export type Value = string | number | boolean | null;
@@ -29,12 +29,14 @@ export type Post = {
   id: number; day: number; time: string; group: number; photos: number;
   /** Every time it was crawled, newest first. The last one is when it was new. */
   seen: Seen[];
+  /** Only on collected posts. `posted` is when it was written, `read` what was read from a post that offers no home. */
+  key?: string; url?: string | null; poster?: string | null; posted?: { day: number; time: string } | null; read?: Record<string, unknown>[];
   kind: Kind; waiting?: boolean; failed?: boolean; segs: Seg[]; text: string; listings: Listing[];
 };
 
 const NAMES = ["Nhóm mẫu Hoa Sen", "Nhóm mẫu Cây Bàng", "Nhóm mẫu Sông Xanh", "Nhóm mẫu Mái Ngói", "Nhóm mẫu Gió Mùa", "Nhóm mẫu Đèn Lồng", "Nhóm mẫu Cầu Vồng"];
 export const KINDS: Record<Kind, string> = {
-  room: "Room", house: "House", shared_bed: "Shared bed", business: "Business", wanted: "Wanted", other: "Other",
+  room: "Room", house: "House", shared_bed: "Shared bed", business: "Business", wanted: "Wanted", roommate: "Roommate", other: "Other",
 };
 export const isListing = (k: Kind) => k === "room" || k === "house" || k === "shared_bed";
 export const MATCHES: Match[] = ["Building", "Street", "Area", "District", "None"];
@@ -61,15 +63,24 @@ const D: Record<string, Def> = Object.fromEntries(([
   { key: "electricity", label: "Electricity", unit: "₫/kWh", type: "money" },
   { key: "water", label: "Water", unit: "₫", type: "money" },
   { key: "internet", label: "Internet", unit: "₫/month", type: "money" },
+  { key: "service", label: "Service fee", unit: "₫", type: "money" },
+  { key: "water_per", label: "Water per", type: "pick", options: [["m3", "m³"], ["person", "Person"], ["room", "Room"]] },
+  { key: "service_per", label: "Service per", type: "pick", options: [["person", "Person"], ["room", "Room"], ["m2", "m²"]] },
+  { key: "deposit_months", label: "Deposit", unit: "months", type: "num" },
+  { key: "pay_months", label: "Paid every", unit: "months", type: "num" },
+  { key: "available", label: "Free from", type: "text" },
+  { key: "layout", label: "Layout", type: "text" },
+  { key: "tenants", label: "Only for", type: "pick", options: [["family_only", "Families"], ["female_only", "Women"], ["male_only", "Men"]] },
+  yes("balcony_or_yard", "Balcony or yard"), yes("free_hours", "Free hours"), yes("foreigners", "Foreigners"), yes("electric_bikes", "Electric bikes"), yes("business_use", "Business use"), yes("state_price", "State prices"),
   yes("private_bathroom", "Private bathroom"), yes("landlord_free", "No shared landlord"), yes("pets", "Pets"),
   yes("loft", "Loft"), yes("negotiable", "Negotiable"), yes("elevator", "Elevator"), yes("motorbike_parking", "Motorbike parking"),
 ] as Def[]).map((d) => [d.key, d]));
 const pick = (s: string) => s.split(" ").map((k) => D[k]);
-const room = pick("price_from price_to address district phone area_m2 bedrooms bathrooms furnishing building on_floor max_people washer private_bathroom landlord_free pets loft negotiable electricity water internet");
+const room = pick("price_from price_to address district phone area_m2 bedrooms bathrooms furnishing building on_floor max_people washer private_bathroom landlord_free pets loft negotiable electricity water internet layout balcony_or_yard elevator motorbike_parking free_hours electric_bikes foreigners tenants water_per service service_per state_price deposit_months pay_months available");
 export const FIELDS: Record<Kind, Def[]> = {
   room, shared_bed: room.filter((d) => !["bedrooms", "loft", "building"].includes(d.key)),
-  house: pick("price_from address district phone area_m2 floors bedrooms bathrooms furnishing car_access motorbike_parking elevator negotiable"),
-  business: [], wanted: [], other: [],
+  house: pick("price_from address district phone area_m2 floors bedrooms bathrooms furnishing car_access motorbike_parking elevator negotiable price_to on_floor layout balcony_or_yard business_use tenants washer private_bathroom landlord_free pets electric_bikes foreigners free_hours max_people building electricity water water_per internet service service_per state_price deposit_months pay_months available"),
+  business: [], wanted: [], roommate: [], other: [],
 };
 
 /** Measured on the labelled posts: [field, listings that state it %, right, of]. */
@@ -192,7 +203,7 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 export type Account = { id: number; name: string; on: boolean; user: string };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */
-export type Group = { id: number; name: string; link: string; /** Facebook's number for the group. The crawler skips a group without it. */ fid: string; on: boolean; owner: number | null; folder: number | null; gone?: boolean };
+export type Group = { /** Only on a group of collected posts: how they name it. */ key?: string; id: number; name: string; link: string; /** Facebook's number for the group. The crawler skips a group without it. */ fid: string; on: boolean; owner: number | null; folder: number | null; gone?: boolean };
 
 export const groupName = (id: number) => db.groups.find((g) => g.id === id)?.name ?? "";
 export const liveGroups = () => db.groups.filter((g) => !g.gone);
@@ -319,6 +330,8 @@ export const db = {
   blocked: new Set<string>(["09xx xxx 000"]),
   auto: true,
   collecting: false,
+  /** The posts are collected ones, not made up. */
+  real: false,
   /** Reason the review queue is narrowed to. Empty shows all. */
   why: "",
   strategy: "Assigned" as "Single" | "Round robin" | "Assigned",
@@ -343,8 +356,8 @@ function take(p: Post) {
 /** Published listings expire, counted from their newest post. Hidden ones never come back by themselves. */
 export function age() {
   for (const p of db.posts) for (const l of p.listings) {
-    if (l.status === "Published" && p.day > db.expire) l.status = "Expired";
-    else if (l.status === "Expired" && p.day <= db.expire) l.status = doubts(l).length ? "Review" : "Published";
+    if (l.status === "Published" && (p.posted ?? p).day > db.expire) l.status = "Expired";
+    else if (l.status === "Expired" && (p.posted ?? p).day <= db.expire) l.status = doubts(l).length ? "Review" : "Published";
   }
 }
 /** Runs after an edit: a published listing that lost its price or location goes back to review. */
@@ -359,8 +372,11 @@ export function setKind(p: Post, k: Kind) {
 export function addListing(p: Post) {
   p.listings.push({ id: `${p.id}-${p.listings.length}`, f: {}, match: "None", status: "Review" });
 }
-/** The sample's clock. */
-export const NOW = "15:00";
+/** The clock. Days count back from here. The sample's stands still. */
+export let NOW = "15:00";
+let today = new Date(2026, 11, 31);
+export const setToday = (day: string, time: string) => { const [y, m, d] = day.split("-").map(Number); today = new Date(y, m - 1, d); NOW = time; };
+export const dayOf = (d: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - d);
 /** The last days, or 0 for the last three hours. */
 export type Range = 0 | 1 | 7 | 14;
 export const inRange = (s: { day: number; time: string }, r: Range) => (r ? s.day < r : s.day === 0 && s.time >= `${String(+NOW.slice(0, 2) - 3).padStart(2, "0")}:00`);
@@ -409,8 +425,8 @@ export const snapshot = () => version;
 export const change = (f: () => void) => { f(); version++; subs.forEach((s) => s()); };
 export const all = () => db.posts.flatMap((post) => (post.waiting || post.failed ? [] : post.listings.map((l) => ({ post, l }))));
 export const process = () => change(() => db.posts.forEach((p) => { p.waiting = false; }));
-export const dayName = (d: number) => new Date(2026, 11, 31 - d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-export const when = (p: Post) => (p.day ? dayName(p.day) : p.time);
+export const dayName = (d: number) => dayOf(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+export const when = (p: { day: number; time: string }) => (p.day ? dayName(p.day) : p.time || dayName(0));
 export const money = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1000 ? `${+(n / 1000).toFixed(1)}K` : `${n}`);
 export const priceOf = (l: Listing) => { const a = l.f.price_from, b = l.f.price_to; return a?.raw && a.v === null ? a.raw : a?.v != null ? money(a.v as number) + (b?.v ? `–${money(b.v as number)}` : "") : null; };
 /** "4tr5", "4.5" and "4,500,000" all mean 4500000. Fees such as "3k8" too. */

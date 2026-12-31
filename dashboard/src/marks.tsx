@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   RiAlarmWarningFill, RiCalendarCloseLine, RiCheckboxCircleFill, RiCheckDoubleLine, RiDoorOpenLine, RiErrorWarningFill, RiEyeOffLine, RiFlagFill, RiHome4Line, RiHotelBedLine,
-  RiHourglassLine, RiMapPinLine, RiMoreLine, RiPriceTag3Line, RiProhibitedLine, RiQuestionFill, RiStore2Line, RiSubtractLine, RiSparklingLine, RiRefreshLine, RiFileCopyLine, RiUserSearchLine,
+  RiHourglassLine, RiMapPinLine, RiMoreLine, RiPriceTag3Line, RiProhibitedLine, RiQuestionFill, RiStore2Line, RiSubtractLine, RiSparklingLine, RiRefreshLine, RiFileCopyLine, RiUserSearchLine, RiGroupLine,
 } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 import { doubts, KINDS, type Kind, type Listing, type Post, queueOf, whyOf } from "./data";
@@ -77,5 +77,5 @@ export const MarkIcon = ({ m, className = "size-5" }: { m: Mark; className?: str
 );
 export const Marks = ({ marks, className }: { marks: Mark[]; className?: string }) => <span className="inline-flex items-center gap-1">{marks.map((m) => <MarkIcon key={m.label} m={m} className={className} />)}</span>;
 
-const KIND_ICON: Record<Kind, Icon> = { room: RiDoorOpenLine, house: RiHome4Line, shared_bed: RiHotelBedLine, business: RiStore2Line, wanted: RiUserSearchLine, other: RiMoreLine };
+const KIND_ICON: Record<Kind, Icon> = { room: RiDoorOpenLine, house: RiHome4Line, shared_bed: RiHotelBedLine, business: RiStore2Line, wanted: RiUserSearchLine, roommate: RiGroupLine, other: RiMoreLine };
 export const KindIcon = ({ kind }: { kind: Kind }) => <MarkIcon m={{ label: KINDS[kind], icon: KIND_ICON[kind], tone: "text-foreground-icon-secondary" }} />;

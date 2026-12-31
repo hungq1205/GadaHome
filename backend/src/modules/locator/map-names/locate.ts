@@ -30,7 +30,7 @@ export function createLocator(map: NameMap) {
   const index = new Map<string, Entry[]>();
   for (const [group, match, rank] of GROUPS) {
     for (const [name, points] of Object.entries(map[group])) {
-      let tokens = words(name);
+      let tokens: string[] = words(name);
       if (tokens.length > 1 && (tokens[0] === 'duong' || tokens[0] === 'pho')) tokens = tokens.slice(1);
       const key = tokens.join(' ');
       if (key.length < 3 || GENERIC.has(key) || NUMBERED.test(key)) continue;

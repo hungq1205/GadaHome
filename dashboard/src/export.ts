@@ -2,13 +2,13 @@
  * Exporting posts. What is exported is the same for every place it can go; an exporter only says how it gets there.
  * To add a place, write an Exporter and put it in EXPORTERS: the page lists what is there.
  */
-import { doubts, groupName, type Listing, type Post, type Value } from "./data.ts";
+import { dayOf, doubts, groupName, type Listing, type Post, type Value } from "./data.ts";
 
 export type Format = "CSV" | "JSON";
 /** Days as 2026-12-31, both included. Null means all time. */
 export type Span = { from: string; to: string } | null;
 export type ExportRoom = { room: number; status: string; missing: string[]; lat: number | null; lon: number | null; place_match: string; fields: Record<string, Value> };
-export type ExportPost = { post_id: number; kind: string; group: string; first_collected: string; last_collected: string; photos: number; text: string; rooms: ExportRoom[] };
+export type ExportPost = { post_id: number; kind: string; group: string; first_collected: string; last_collected: string; posted: string; poster: string; url: string; photos: number; text: string; rooms: ExportRoom[]; /** What was read from a post that offers no home. Only in JSON. */ read: Record<string, unknown>[] };
 export interface Exporter {
   id: string;
   label: string;
@@ -20,8 +20,8 @@ export interface Exporter {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-/** The date of a sample day, which counts back from 31 December 2026. */
-export const dateOf = (day: number) => { const d = new Date(2026, 11, 31 - day); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+/** The date of a day, counted back from today. */
+export const dateOf = (day: number) => { const d = dayOf(day); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 /** Posts collected at least once in the time given, in the groups given. */
 export const collectedIn = (posts: Post[], span: Span, ids: Set<number> | null = null) =>
@@ -36,8 +36,8 @@ const room = (l: Listing, i: number): ExportRoom => {
   return { room: i + 1, status: l.status, missing: doubts(l).map((d) => d.reason.replace("No ", "")), lat: l.at?.[0] ?? null, lon: l.at?.[1] ?? null, place_match: l.match, fields };
 };
 export const toExport = (p: Post): ExportPost => {
-  const at = (s: Post["seen"][number]) => `${dateOf(s.day)} ${s.time}`;
-  return { post_id: p.id, kind: p.kind, group: groupName(p.group), first_collected: at(p.seen.at(-1)!), last_collected: at(p.seen[0]), photos: p.photos, text: p.text, rooms: p.waiting || p.failed ? [] : p.listings.map(room) };
+  const at = (s: { day: number; time: string }) => `${dateOf(s.day)} ${s.time}`.trim();
+  return { post_id: p.id, kind: p.kind, group: groupName(p.group), first_collected: at(p.seen.at(-1)!), last_collected: at(p.seen[0]), posted: p.posted ? at(p.posted) : "", poster: p.poster ?? "", url: p.url ?? "", photos: p.photos, text: p.text, rooms: p.waiting || p.failed ? [] : p.listings.map(room), read: p.read ?? [] };
 };
 
 /** A sheet runs text that starts like a formula, and post text comes from strangers. */
@@ -47,14 +47,14 @@ const cell = (v: unknown) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 /** Spaces keep a sheet from reading a phone number as a number and dropping its first 0. */
-const phone = (v: Value) => (typeof v === "string" ? v.replace(/^(0\d{3})(\d{3})(\d{3})$/, "$1 $2 $3") : v);
+const phone = (v: Value) => (typeof v === "string" ? v.replace(/\b(0\d{3})(\d{3})(\d{3})\b/g, "$1 $2 $3") : v);
 
 /** One line for each room, with its post repeated. A post without a room has one line. */
 export function toCSV(posts: ExportPost[]) {
   const keys = [...new Set(posts.flatMap((p) => p.rooms.flatMap((r) => Object.keys(r.fields))))];
-  const head = ["post_id", "room", "kind", "status", "missing", "group", "first_collected", "last_collected", ...keys, "lat", "lon", "place_match", "photos", "text"];
+  const head = ["post_id", "room", "kind", "status", "missing", "group", "first_collected", "last_collected", "posted", "poster", "url", ...keys, "lat", "lon", "place_match", "photos", "text"];
   const lines = posts.flatMap((p) => (p.rooms.length ? p.rooms : [null]).map((r) => [
-    p.post_id, r?.room, p.kind, r?.status, r?.missing.join(", "), p.group, p.first_collected, p.last_collected,
+    p.post_id, r?.room, p.kind, r?.status, r?.missing.join(", "), p.group, p.first_collected, p.last_collected, p.posted, p.poster, p.url,
     ...keys.map((k) => (k === "phone" ? phone(r?.fields[k] ?? null) : r?.fields[k])), r?.lat, r?.lon, r?.place_match, p.photos, p.text,
   ]));
   // the mark at the start tells Excel the letters are UTF-8, so Vietnamese opens right

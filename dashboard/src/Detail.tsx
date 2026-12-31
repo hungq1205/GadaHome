@@ -6,7 +6,8 @@ import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
 import { Hint, listingMarks, MarkIcon, Marks, MARKS, postMarks } from "./marks";
 import { Photos } from "./Photos";
-import { before, change, dayName, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, locate, parseMoney, parsePoint, recheck, setKind, addListing, type Kind, type Post, type Value, when } from "./data";
+import { findSpot } from "./collected";
+import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, locate, parseMoney, parsePoint, recheck, setKind, addListing, type Kind, type Post, type Value, when } from "./data";
 
 export const fieldClass = "bg-background-secondary-default";
 
@@ -14,9 +15,18 @@ function setField(l: Listing, d: Def, v: Value) {
   change(() => {
     if (v === null) delete l.f[d.key];
     else l.f[d.key] = { v, by: true };
-    if (d.key === "address") { l.at = v ? locate(String(v)) : undefined; l.match = l.at ? "Street" : "None"; }
-    recheck(l);
+    if (d.key === "address" && !db.real) { l.at = v ? locate(String(v)) : undefined; l.match = l.at ? "Street" : "None"; }
+    if (!db.real || !["address", "district"].includes(d.key)) recheck(l);
   });
+  // A corrected place moves the point. The newest answer wins, and with none the listing is not on the map.
+  if (db.real && (d.key === "address" || d.key === "district")) {
+    const of = () => [l.f.address?.v ?? null, l.f.district?.v ?? null] as [string | null, string | null], asked = String(of());
+    void findSpot(...of()).then((s) => {
+      if (asked !== String(of())) return;
+      if (!s) return void toast("The address could not be looked up", { status: "error" });
+      change(() => { l.at = s.lat !== null && s.lon !== null ? [s.lat, s.lon] : undefined; l.match = (s.match[0].toUpperCase() + s.match.slice(1)) as Listing["match"]; recheck(l); });
+    });
+  }
 }
 
 function Row({ d, l, old, doubt, hot, setHot }: { d: Def; old?: Value; l: Listing; doubt: boolean; hot: boolean; setHot: (k: string | null) => void }) {
@@ -74,7 +84,9 @@ export function PostText({ post, i, l, hot, setHot }: { post: Post; i: number; l
         })}
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-2-regular text-text-secondary">
-        <span>{when(post)}{post.day ? `, ${post.time}` : ""}</span><span>{groupName(post.group)}</span>
+        <span>{when(post)}{post.day && post.time ? `, ${post.time}` : ""}</span><span>{groupName(post.group)}</span>
+        {post.posted && <span>Posted {dayName(post.posted.day)}, {post.posted.time}</span>}
+        {post.url && <Hint label="Open the post"><a href={post.url} target="_blank" rel="noreferrer" aria-label="Open the post" className="rounded-sm text-foreground-icon-secondary outline-none hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiExternalLinkLine className="size-4" /></a></Hint>}
       </div>
       {post.seen.length > 1 && <ul className="flex flex-col gap-1.5 border-t border-separator-border pt-3 text-body-2-regular text-text-secondary">
         {post.seen.map((s, n) => (
@@ -93,7 +105,7 @@ function PointRow({ l, doubt }: { l: Listing; doubt: boolean }) {
   const show = l.at ? l.at.join(", ") : "";
   const address = l.f.address?.v as string | undefined;
   const [text, setText] = useState(show), [bad, setBad] = useState(false);
-  const note = bad ? "Not in Hanoi" : !l.at && address && !locate(address) ? "Address not found" : "";
+  const note = bad ? "Not in Hanoi" : !l.at && address && (db.real || !locate(address)) ? "Address not found" : "";
   const save = () => {
     if (text === show) return setBad(false);
     const at = parsePoint(text);

@@ -64,6 +64,9 @@ Configuration uses no other module, so there is no circle. Intake keeps the grou
 
 Passed over: counting from `raw_posts` alone. It has one row for each post, so a post seen five times would count once.
 
+### Real posts come from files while the database is off
+The dashboard's own small server reads the collected posts and their readings from a folder outside the repository, and gives them only to a page of the same computer. Changes by hand are kept in the browser. Passed over: putting the posts in the build, because a copy of the build would carry names and phone numbers.
+
 ### Two rules instead of one
 Listings gets a rule for publishing by itself (point, price, contact) and one for what the owner may publish (point, contact). Passed over: one rule with a flag, which hides which case is meant.
 
@@ -101,7 +104,6 @@ It uses React 19, Vite 8 and Tailwind 4, and `web/` uses React 18 and Vite 5. Pa
 Each step has one migration that only adds. To go back, start the earlier version; the added columns and tables do no harm. The old review page goes in the same step that connects Review, not before.
 
 ## Open Questions
-- Where does the dashboard get real posts while the database is off? Most likely it reads the collector's own files on this computer. That needs those files, and what was read from each post beside them; neither is on this computer now.
 - What takes the data in for the database: the backend itself or a small program of its own?
 
 ## Assumed, for the owner to confirm
