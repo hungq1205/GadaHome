@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RiDeleteBinLine, RiArrowGoBackLine, RiMapPinAddLine, RiAddLine, RiFocus3Line, RiMapPin2Line, RiExternalLinkLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiArrowGoBackLine, RiMapPinAddLine, RiAddLine, RiFocus3Line, RiExternalLinkLine } from "@remixicon/react";
 import { InputBase, TextField } from "@/components/base/input/input";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { toast } from "@/components/base/toast/toast";
@@ -7,6 +7,7 @@ import { cx } from "@/utils/cx";
 import { Hint, listingMarks, MarkIcon, Marks, MARKS, postMarks } from "./marks";
 import { Photos } from "./Photos";
 import { MapPicker } from "./MapPicker";
+import { Precision } from "./Precision";
 import { detailOf, find, hasPlace, search } from "./place";
 import { DetailsButton } from "./ErrorDetail";
 import { detail, showDetail } from "./errors";
@@ -123,7 +124,7 @@ function PointRow({ l, doubt }: { l: Listing; doubt: boolean }) {
           <Hint label="Find the address"><button type="button" aria-label="Find the address" disabled={busy || !hasPlace(l)} onClick={locateIt} className={small}><RiFocus3Line className="size-4.5" /></button></Hint>
           <Hint label="Pick on the map">
             <button type="button" aria-label={`Pick on the map, now ${l.at ? (l.picked ? "picked" : l.match) : "not detected"}`} onClick={() => setOpen(true)} className="flex h-9 w-40 cursor-pointer items-center gap-2 rounded-2lg border border-border-button-default bg-background-secondary-default px-2.5 text-body-regular text-text-primary outline-none hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-              {l.at ? <RiMapPin2Line className="size-4.5 shrink-0 text-accent-500" aria-hidden /> : <RiMapPinAddLine className="size-4.5 shrink-0 text-chart-8" aria-hidden />}<span className="truncate">{l.at ? (l.picked ? "Picked" : l.match) : "Not detected"}</span>
+              {l.at ? <Precision match={l.picked ? "Picked" : l.match} /> : <RiMapPinAddLine className="size-4.5 shrink-0 text-chart-8" aria-hidden />}<span className="truncate">{l.at ? (l.picked ? "Picked" : l.match) : "Not detected"}</span>
             </button>
           </Hint>
         </div>
