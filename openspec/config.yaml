@@ -22,6 +22,10 @@ context: |
   Before the owner sees a module, a reviewer that did not write it checks it against its spec. After each stage, remove code
   written twice or unused, and text that is no longer true.
 
+  Where records live: OpenSpec wins over other skills. A skill that says to write docs/adr/ writes under Decisions in the module's
+  note instead, and a glossary goes in docs/glossary.md. A decision is added, not deleted: say what it replaces.
+  Use sub-agents only when the owner asks, also where a skill suggests them.
+
   Writing: plain words and short sentences. Say what was checked and what was not. Name a makeshift part as makeshift.
   The repository is public: no real names, phone numbers, post text or secrets in specs, notes, examples or tests.
 
