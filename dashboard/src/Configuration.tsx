@@ -13,9 +13,9 @@ import { accountProblem, addFolder, age, between, change, collected, db, type Fo
 import { Hint } from "./marks";
 import { fieldClass } from "./Detail";
 import { loadCollected } from "./collected";
-import { Programs } from "./Programs";
+import { Program, useProgramStates } from "./Programs";
 import { problem } from "./problem";
-import { checkModules, choose, chosen, missing, MODULES } from "./modules";
+import { canChoose, choose, chosen, missing, MODULES } from "./modules";
 import { Head, Panel, Seg, Shell } from "./ui";
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -286,9 +286,10 @@ function Accounts() {
 /** Which version of each module does the work, in the order a post goes through them. */
 function Modules() {
   const [busy, setBusy] = useState(false);
-  useEffect(() => { const again = () => void checkModules(); again(); addEventListener("focus", again); return () => removeEventListener("focus", again); }, []);
+  useProgramStates();
   const set = async (id: string, version: string) => {
-    if (version === chosen(id) || !choose(id, version)) return;
+    const was = chosen(id);
+    if (!choose(id, version) || chosen(id) === was) return;
     if (id !== "locator" || !db.real) return;
     setBusy(true);
     const ok = await loadCollected();
@@ -299,17 +300,18 @@ function Modules() {
   return (
     <Shell title="Modules"><Panel className="grid gap-px bg-separator-border sm:grid-cols-2 xl:grid-cols-5">
       {MODULES.map((m) => {
-        const gone = missing(m);
+        const gone = missing(m), mine = m.versions.find((v) => v.id === db.modules[m.id] && canChoose(v))?.id ?? chosen(m.id);
         return (
           <div key={m.id} className="flex min-w-0 flex-col gap-2 bg-background-primary-default p-4 sm:max-xl:last:col-span-2">
             <span className="flex h-5 items-center gap-1.5 text-body-regular text-text-secondary">{m.label}
               {gone && <Hint label={`${gone.label}: ${gone.why?.toLowerCase()}`}><RiPauseCircleFill role="img" aria-label={`${gone.label}: ${gone.why?.toLowerCase()}`} className="size-4.5 text-chart-8" /></Hint>}
-              <Programs module={m.id} />
               {busy && m.id === "locator" && <RiLoader4Line role="img" aria-label="Looking up every address" className="size-4.5 animate-spin text-foreground-icon-tertiary" />}
             </span>
-            <Select aria-label={m.label} className="w-full" isDisabled={busy} selectedKey={chosen(m.id)} onSelectionChange={(k) => { if (k !== null) void set(m.id, String(k)); }}>
-              {m.versions.map((v) => <SelectItem key={v.id} id={v.id} textValue={v.label} isDisabled={!v.ready}><span className="flex w-full items-center justify-between gap-4"><span className="truncate">{v.label}</span>{!v.ready && <span className="text-body-2-regular">{v.why}</span>}</span></SelectItem>)}
+            <Select aria-label={m.label} className="w-full" isDisabled={busy} selectedKey={mine} onSelectionChange={(k) => { if (k !== null) void set(m.id, String(k)); }}>
+              {m.versions.map((v) => <SelectItem key={v.id} id={v.id} textValue={v.label} isDisabled={!canChoose(v)}><span className="flex w-full items-center justify-between gap-4"><span className="truncate">{v.label}</span>{!v.ready && <span className="text-body-2-regular">{v.why}</span>}</span></SelectItem>)}
             </Select>
+            {gone && canChoose(gone) && <p className="text-body-2-regular text-text-secondary">{m.versions.find((v) => v.id === chosen(m.id))!.label} is used until it runs</p>}
+            {m.versions.filter((v) => v.program).map((v) => <div key={v.id} className="flex items-center justify-between gap-2"><span className="truncate text-body-2-regular text-text-primary">{v.label}</span><Program version={v} /></div>)}
           </div>
         );
       })}

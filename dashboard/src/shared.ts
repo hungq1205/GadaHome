@@ -25,6 +25,7 @@ export let shared = false;
 
 async function call(body?: Patch) {
   const r = await fetch(URL_, body ? { method: "POST", headers: { "content-type": "application/json", "x-gada": "1" }, body: JSON.stringify(body) } : undefined);
+  if (r.status === 401 && typeof location !== "undefined") location.reload();
   const got = (await r.json().catch(() => null)) as { rev?: number; data?: Blob; now?: number; detail?: Detail } | null;
   if (!r.ok || !got?.data) throw new Error(got?.detail?.raw ?? got?.detail?.why ?? `The server answered ${r.status}`);
   if (got.now) db.skew = got.now - Date.now();
