@@ -32,7 +32,7 @@ test("only a hash of the password is kept, readable by the owner only", async ()
   assert.deepEqual([await check(WORD), await check(WORD + "x"), await check("")], [true, false, false]);
   writeFileSync(join(dir, "damaged"), "x"); assert.throws(() => savedPassword(join(dir, "damaged")));
 });
-test("nothing is given before the password, and everything after it, by any name of the computer", async () => {
+test("DSH-25 Other devices need the password: nothing is given before the password, and everything after it, by any name of the computer", async () => {
   const d = await open(savedPassword(file));
   assert.match((await d.ask("/")).text, /type="password"/);
   for (const path of ["/collected/posts", "/collected/spot?address=x", "/collected/modules", "/index.html", "/package.json", "/../package.json", "/%2e%2e/package.json"]) assert.deepEqual([(await d.ask(path)).code, (await d.ask(path)).text], [401, ""], path);

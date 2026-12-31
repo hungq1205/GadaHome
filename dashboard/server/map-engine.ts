@@ -3,7 +3,7 @@
  * answers like Photon. It wants every word of a question in one place's name, so an address is asked in parts.
  * It is here and not in the backend's Locator, which never contacts another program (LOC-25).
  */
-import { DISTRICTS, km, words, type Match, type Spot } from "../../backend/src/modules/locator/index.ts";
+import { type Candidate, DISTRICTS, km, words, type Match, type Spot } from "../../backend/src/modules/locator/index.ts";
 import { type Detail, type Note, rawError } from "../../backend/src/shared/detail.ts";
 
 interface Feature { geometry: { coordinates: [number, number] }; properties: { name?: string; street?: string; housenumber?: string; type?: string } }
@@ -43,11 +43,12 @@ const photon = (base: string): Ask => async (question) => {
 /** Throws when the engine does not answer, so that "not running" is never taken for "no such place". */
 const said = (f: Feature) => `${f.properties.name ?? "no name"} (${f.properties.type ?? "?"})`;
 export function createEngineLocator(base: string, ask: Ask = photon(base)) {
-  return async function locate(address: string | null, district: string | null, note?: Note): Promise<Spot> {
+  return async function locate(address: string | null, district: string | null, note?: Note, all?: Candidate[]): Promise<Spot> {
     const area = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
     const asks = address ? questions(address) : [];
     note?.("District", area ? `${district}, within ${area.km} km of its centre` : district ? `"${district}" is not a known district` : "not given");
     note?.("Questions made from the address", asks.map((q) => (q.number ? `${q.number} ${q.text}` : q.text)).join(", ") || "none");
+    let chosen: Spot | undefined;
     for (const q of asks) {
       const question = q.number ? `${q.number} ${q.text}` : q.text;
       if (area && q.text === words(district!).join(" ")) { note?.(question, "not asked: only the district again"); continue; }
@@ -56,15 +57,22 @@ export function createEngineLocator(base: string, ask: Ask = photon(base)) {
       if (!given.length) note?.(question, "nothing found");
       for (const f of given) {
         const p = f.properties, [lon, lat] = f.geometry.coordinates;
-        if (area && km([lat, lon], [area.lat, area.lon]) > area.km) { note?.(`${question}: ${said(f)}`, `passed over: ${km([lat, lon], [area.lat, area.lon]).toFixed(1)} km from the centre of ${district}`); continue; }
-        let match: Match | null = null;
-        if (q.number) { if (words(p.housenumber ?? "").join(" ") === q.number && bare(p.street ?? "") === q.text) match = "building"; }
+        const far = area ? km([lat, lon], [area.lat, area.lon]) : 0;
+        let match: Match | null = null, passed = "";
+        if (area && far > area.km) passed = `${far.toFixed(1)} km from the centre of ${district}`;          // same name, other part of the city
+        else if (q.number) { if (words(p.housenumber ?? "").join(" ") === q.number && bare(p.street ?? "") === q.text) match = "building"; }
         // the engine also gives names that only start like the question, such as a shop named after the street
         else if (bare(p.name ?? "") === q.text) match = p.type === "street" ? "street" : AREAS.has(p.type ?? "") ? "area" : "building";
-        if (match) { note?.(`${question}: ${said(f)}`, `taken: ${lat}, ${lon}`); return { lat, lon, match, name: p.name ?? null }; }
-        note?.(`${question}: ${said(f)}`, q.number ? "passed over: not that house number on that street" : "passed over: another name");
+        if (!match && !passed) passed = q.number ? "not that house number on that street" : "another name";
+        const taken = !!match && !chosen;
+        if (taken) chosen = { lat, lon, match: match!, name: p.name ?? null };
+        if (!chosen || taken) note?.(`${question}: ${said(f)}`, taken ? `taken: ${lat}, ${lon}` : `passed over: ${passed}`);
+        all?.push({ name: p.name ?? "no name", match: match ?? "none", lat, lon, taken, why: `Asked "${question}". ${passed || (taken ? "First with that name" : "Ranked lower")}` });
+        if (chosen && !all) return chosen;
       }
+      if (chosen && !all) return chosen;
     }
+    if (chosen) return chosen;
     if (area) note?.("Fallback", `the centre of ${district}`);
     return area ? { lat: area.lat, lon: area.lon, match: "district", name: district } : NOWHERE;
   };

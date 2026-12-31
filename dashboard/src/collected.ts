@@ -1,5 +1,6 @@
 /** Puts the collected posts in place of the made-up ones, and keeps what is changed by hand in this browser. */
-import { age, change, db, doubts, type Field, type Folder, type Group, isListing, type Kind, KINDS, type Listing, type Match, type Post, type Seg, setToday, subscribe, type Value } from "./data.ts";
+import { age, change, db, doubts, type Field, type Folder, type Group, isListing, type Kind, KINDS, type Listing, type Match, type Post, type Seg, remember, setToday, subscribe, type Value } from "./data.ts";
+import type { Candidate } from "../../backend/src/modules/locator/map-names/locate.ts";
 import { ask, type Detail, detail, rawError } from "./errors.ts";
 import { chosen } from "./modules.ts";
 
@@ -73,6 +74,7 @@ type Setup = { groups: Group[]; folders: Folder[] };
 const part = (p: Post): Kept => ({ kind: p.kind, listings: p.listings });
 export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   const setup = (): Setup => ({ groups: db.groups.map((g) => ({ ...g, owner: null })), folders: db.folders }), untouched = JSON.stringify(setup());
+  remember();
   const first = new Map(db.posts.map((p) => [p.key!, JSON.stringify(part(p))]));
   try {
     const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup };
@@ -93,11 +95,11 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
 
 const VERSIONS: Record<string, string> = { "map-names": "Map names", "map-engine": "Local map engine" };
 /** Finds an address with the chosen version of the locator, through the local server. The answer says how it got there. */
-export async function findSpot(address: string | null, district: string | null): Promise<{ spot?: Spot; detail: Detail }> {
-  const by = chosen("locator"), q = new URLSearchParams({ by });
+export async function findSpot(address: string | null, district: string | null, by = chosen("locator"), all = false): Promise<{ spot?: Spot & { candidates?: Candidate[] }; detail: Detail }> {
+  const q = new URLSearchParams(all ? { by, all: "1" } : { by });
   if (address) q.set("address", address);
   if (district) q.set("district", district);
-  const r = await ask<Spot & { detail: Detail }>(`/collected/spot?${q}`, detail("Address to map", VERSIONS[by], "Finding an address", "", { input: { address, district } }));
+  const r = await ask<Spot & { detail: Detail; candidates?: Candidate[] }>(`/collected/spot?${q}`, detail("Address to map", VERSIONS[by], "Finding an address", "", { input: { address, district } }));
   return r.ok ? { spot: r.ok, detail: r.ok.detail } : { detail: r.detail };
 }
 

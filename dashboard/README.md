@@ -55,3 +55,8 @@ The map for picking a point comes from OpenStreetMap, which sees the part of the
 | `src/components/`, `src/styles/`, `src/utils/` | [BoardUI](https://www.boardui.com) free components, MIT licence in `src/components/LICENSE` |
 
 This repository is public. An exported file holds names and phone numbers once the posts are real, so never put one here. Keep the data made up: no real posts, group names, phone numbers or cookies.
+
+## Trying a module
+
+Test, in the menu, runs the address search (every version that can run, side by side) or the extractor on one
+input. Extraction has saved labels only until a model is connected. Nothing there changes a post.

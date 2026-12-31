@@ -8,6 +8,8 @@ export type Match = 'building' | 'street' | 'area' | 'district' | 'none';
 export interface Spot { lat: number | null; lon: number | null; match: Match; name: string | null }
 export type NameMap = Record<'streets' | 'buildings' | 'places', Record<string, [number, number][]>>;
 type Point = [number, number];
+/** One thing an address could mean, in the order it was judged. `taken` marks the one that became the point. */
+export interface Candidate { name: string; match: Match; lat: number; lon: number; taken: boolean; why: string }
 interface Entry { name: string; rank: number; match: Match; points: Point[] }
 
 export const words = (s: string) =>
@@ -58,33 +60,41 @@ export function createLocator(map: NameMap) {
     // District names and "near X" come last, a name said to be a road comes first. Otherwise the first name wins,
     // because Vietnamese addresses go from small to large.
     found.sort((a, b) => Number(a.district) - Number(b.district) || Number(a.near) - Number(b.near) || Number(b.road) - Number(a.road) || a.at - b.at);
-    return found.flatMap(f => [...index.get(f.key)!].sort((a, b) => a.rank - b.rank).map(e => ({ ...e, key: f.key, district: f.district })));
+    return found.flatMap(f => [...index.get(f.key)!].sort((a, b) => a.rank - b.rank).map(e => ({ ...e, key: f.key, district: f.district, rank_why: [f.district ? 'only a district name, so last' : '', f.near ? 'said to be near it' : '', f.road ? 'called a road' : ''].filter(Boolean).join(', ') })));
   }
 
-  /** `note` is told every name that was looked at and why it was passed over. */
-  return function locate(address: string | null, district: string | null, note?: Note): Spot {
+  /**
+   * `note` is told every name that was looked at and why it was passed over. With `all`, the names after the chosen one
+   * are judged too and listed there, for testing; the answer is the same.
+   */
+  return function locate(address: string | null, district: string | null, note?: Note, all?: Candidate[]): Spot {
     const area = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
     const unsure = new Set<string>();                            // names that fit several parts of the city
     const names = address ? candidates(address) : [];
     note?.('District', area ? `${district}, within ${area.km} km of its centre` : district ? `"${district}" is not a known district` : 'not given');
     note?.('Words of the address', address ? words(address).join(' ') || 'none' : 'no address');
     if (address) note?.('Map names in those words', names.map(c => `${c.name} (${c.match})`).join(', ') || 'none. A single word counts only after đường, phố, ngõ, ngách or hẻm');
+    let chosen: Spot | undefined;
     for (const c of names) {
+      const inside = area ? c.points.filter(p => km(p, [area.lat, area.lon]) <= area.km) : c.points;
+      const [lat, lon] = middle(inside.length ? inside : c.points);
+      let passed = '';
       if (area) {
-        if (c.district) { note?.(c.name, 'passed over: only the district again'); continue; }   // the district's own name adds nothing to the district
-        const inside = c.points.filter(p => km(p, [area.lat, area.lon]) <= area.km);
-        if (!inside.length) { note?.(c.name, `passed over: not in ${district}, the nearest is ${Math.min(...c.points.map(p => km(p, [area.lat, area.lon]))).toFixed(1)} km from its centre`); continue; }   // same name, other part of the city
-        const [lat, lon] = middle(inside);
-        note?.(c.name, `taken: ${lat}, ${lon}`);
-        return { lat, lon, match: c.match, name: c.name };
-      }
-      const [lat, lon] = middle(c.points);
+        if (c.district) passed = 'only the district again';                        // adds nothing to the district
+        else if (!inside.length) passed = `not in ${district}, the nearest is ${Math.min(...c.points.map(p => km(p, [area.lat, area.lon]))).toFixed(1)} km from its centre`;
       // Streets of this name lie in several places, so a village of the same name is believed only if it is in the city.
-      if (unsure.has(c.key) && km([lat, lon], CENTRE) > CITY_KM) { note?.(`${c.name} (${c.match})`, `passed over: ${km([lat, lon], CENTRE).toFixed(1)} km from the centre, and streets have this name too`); continue; }
-      if (c.points.every(p => km(p, [lat, lon]) <= 1.5)) { note?.(c.name, `taken: ${lat}, ${lon}`); return { lat, lon, match: c.match, name: c.name }; }
-      note?.(`${c.name} (${c.match})`, `passed over: ${c.points.length} places up to ${Math.max(...c.points.map(p => km(p, [lat, lon]))).toFixed(1)} km apart, and no district says which`);
-      unsure.add(c.key);
+      } else if (unsure.has(c.key) && km([lat, lon], CENTRE) > CITY_KM) passed = `${km([lat, lon], CENTRE).toFixed(1)} km from the centre, and streets have this name too`;
+      else if (!c.points.every(p => km(p, [lat, lon]) <= 1.5)) {
+        passed = `${c.points.length} places up to ${Math.max(...c.points.map(p => km(p, [lat, lon]))).toFixed(1)} km apart, and no district says which`;
+        unsure.add(c.key);
+      }
+      const taken = !passed && !chosen;
+      if (taken) chosen = { lat, lon, match: c.match, name: c.name };
+      if (!chosen || taken) note?.(passed ? `${c.name} (${c.match})` : c.name, passed ? `passed over: ${passed}` : `taken: ${lat}, ${lon}`);
+      all?.push({ name: c.name, match: c.match, lat, lon, taken, why: [c.rank_why, passed || (taken ? 'first that leads to one place' : 'ranked lower')].filter(Boolean).join('. ') });
+      if (chosen && !all) return chosen;
     }
+    if (chosen) return chosen;
     if (area) note?.('Fallback', `the centre of ${district}`);
     return area ? { lat: area.lat, lon: area.lon, match: 'district', name: district } : { lat: null, lon: null, match: 'none', name: null };
   };

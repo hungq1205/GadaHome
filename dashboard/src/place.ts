@@ -34,12 +34,14 @@ export async function find(l: Listing, edited = false, by: typeof search = searc
   if (none === "failed") return "failed";
   change(() => {
     if ("none" in found) { if (edited && hasPlace(l)) l.lost = true; }
-    else { Object.assign(l, { at: found.at, match: found.match }); delete l.picked; delete l.lost; }
+    else { Object.assign(l, { at: found.at, match: found.match }); delete l.unset; delete l.picked; delete l.lost; }
     recheck(l);
   });
   return none ? "none" : "moved";
 }
 
 /** A person's own point. */
-export const pick = (l: Listing, [lat, lon]: Point) => change(() => { Object.assign(l, { at: [+lat.toFixed(6), +lon.toFixed(6)], match: "Building", picked: true }); delete l.lost; recheck(l); });
+export const pick = (l: Listing, [lat, lon]: Point) => change(() => { Object.assign(l, { at: [+lat.toFixed(6), +lon.toFixed(6)], match: "Building", picked: true }); delete l.unset; delete l.lost; recheck(l); });
+/** Not detected yet: no point, so the listing waits for a person. */
+export const unpick = (l: Listing) => change(() => { l.at = undefined; l.match = "None"; l.unset = true; delete l.picked; delete l.lost; recheck(l); });
 export const inHanoi = ([lat, lon]: Point) => lat > 20.5 && lat < 21.4 && lon > 105.2 && lon < 106.1;

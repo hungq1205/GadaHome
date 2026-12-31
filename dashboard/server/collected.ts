@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, join, resolve } from "node:path";
-import { createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
+import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import { createEngineLocator, engineProblem } from "./map-engine.ts";
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import type { Given, GivenPost } from "../src/collected.ts";
@@ -68,9 +68,10 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       if (url.pathname === "/collected/spot") {
         const address = url.searchParams.get("address"), district = url.searchParams.get("district");
         Object.assign(detail, { module: "Address to map", version: by === "map-engine" ? "Local map engine" : "Map names", step: "Finding an address", input: { address, district } });
-        const spot = await (by === "map-engine" ? byEngine : locator())(address, district, (what, result) => detail.tried.push({ what, result }));
+        const candidates: Candidate[] | undefined = url.searchParams.has("all") ? [] : undefined;
+        const spot = await (by === "map-engine" ? byEngine : locator())(address, district, (what, result) => detail.tried.push({ what, result }), candidates);
         detail.why = spot.match === "none" ? (address ? "No name in the address leads to one place" : "There is no address and no district") : `Found as ${spot.match}`;
-        return answer(200, JSON.stringify({ ...spot, detail }));
+        return answer(200, JSON.stringify({ ...spot, detail, candidates }));
       }
       if (!files.every((f) => existsSync(f))) return answer(404, "{}");
       if (url.pathname !== "/collected/posts") return answer(404, "{}");

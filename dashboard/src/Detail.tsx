@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RiAddLine, RiFocus3Line, RiMapPin2Line, RiExternalLinkLine } from "@remixicon/react";
+import { RiArrowGoBackLine, RiMapPinAddLine, RiAddLine, RiFocus3Line, RiMapPin2Line, RiExternalLinkLine } from "@remixicon/react";
 import { InputBase, TextField } from "@/components/base/input/input";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { toast } from "@/components/base/toast/toast";
@@ -11,7 +11,7 @@ import { detailOf, find, hasPlace, search } from "./place";
 import { DetailsButton } from "./ErrorDetail";
 import { detail, showDetail } from "./errors";
 import { problem } from "./problem";
-import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, parseMoney, recheck, setKind, addListing, type Kind, type Post, type Value, when } from "./data";
+import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, parseMoney, recheck, setKind, addListing, changed, revert, type Kind, type Post, type Value, when } from "./data";
 
 export const fieldClass = "bg-background-secondary-default";
 
@@ -122,13 +122,13 @@ function PointRow({ l, doubt }: { l: Listing; doubt: boolean }) {
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
           <Hint label="Find the address"><button type="button" aria-label="Find the address" disabled={busy || !hasPlace(l)} onClick={locateIt} className={small}><RiFocus3Line className="size-4.5" /></button></Hint>
           <Hint label="Pick on the map">
-            <button type="button" aria-label={`Pick on the map${l.at ? `, now ${l.picked ? "picked" : l.match}` : ""}`} onClick={() => setOpen(true)} className="flex h-9 w-40 cursor-pointer items-center gap-2 rounded-2lg border border-border-button-default bg-background-secondary-default px-2.5 text-body-regular text-text-primary outline-none hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-              <RiMapPin2Line className={cx("size-4.5 shrink-0", l.at ? "text-accent-500" : "text-foreground-icon-tertiary")} aria-hidden />{l.at ? (l.picked ? "Picked" : l.match) : "–"}
+            <button type="button" aria-label={`Pick on the map, now ${l.at ? (l.picked ? "picked" : l.match) : "not detected"}`} onClick={() => setOpen(true)} className="flex h-9 w-40 cursor-pointer items-center gap-2 rounded-2lg border border-border-button-default bg-background-secondary-default px-2.5 text-body-regular text-text-primary outline-none hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+              {l.at ? <RiMapPin2Line className="size-4.5 shrink-0 text-accent-500" aria-hidden /> : <RiMapPinAddLine className="size-4.5 shrink-0 text-chart-8" aria-hidden />}<span className="truncate">{l.at ? (l.picked ? "Picked" : l.match) : "Not detected"}</span>
             </button>
           </Hint>
         </div>
       </div>
-      {hasPlace(l) && (l.lost || l.match === "None") && (
+      {hasPlace(l) && (l.lost || (l.match === "None" && !l.unset)) && (
         <div className="flex items-center justify-end gap-1 pb-1">
           <p role="alert" className="text-body-2-regular text-text-error-primary">Address not found</p>
           <DetailsButton onPress={why} />
@@ -179,8 +179,11 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
             {post.listings.map((x, i) => <RoomTab key={x.id} l={x} name={many ? String(i + 1) : ""} on={i === listing} onPick={() => onListing(i)} />)}
             <button type="button" title={`Add ${KINDS[post.kind].toLowerCase()}`} aria-label={`Add ${KINDS[post.kind].toLowerCase()}`} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring max-sm:size-10" onClick={() => { change(() => addListing(post)); onListing(post.listings.length - 1); }}><RiAddLine className="size-4.5" /></button>
           </div>}
+          {changed(post) && (
+            <Hint label="Back to the first reading" className="ms-auto"><button type="button" aria-label="Back to the first reading" onClick={() => { const undo = revert(post); onListing(0); toast("Back to the first reading", { status: "success", actions: [{ label: "Undo", onClick: undo }] }); }} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiArrowGoBackLine className="size-4.5" /></button></Hint>
+          )}
           {!post.waiting && !post.failed && (
-            <Select aria-label="Kind" size="sm" className="ms-auto w-28 shrink-0" selectedKey={post.kind} onSelectionChange={(k) => { if (k !== post.kind) move(k as Kind); }}>
+            <Select aria-label="Kind" size="sm" className={cx("w-28 shrink-0", !changed(post) && "ms-auto")} selectedKey={post.kind} onSelectionChange={(k) => { if (k !== post.kind) move(k as Kind); }}>
               {(Object.keys(KINDS) as Kind[]).map((k) => <SelectItem key={k} id={k}>{KINDS[k]}</SelectItem>)}
             </Select>
           )}
