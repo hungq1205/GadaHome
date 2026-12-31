@@ -1,6 +1,6 @@
 --- a/python_server/server.py
 +++ b/python_server/server.py
-@@ -458,6 +458,77 @@
+@@ -458,6 +458,92 @@
      }
  
  
@@ -17,9 +17,9 @@
 +ALLEYS = {"ngo", "ngach", "hem", "kiet"}
 +
 +
-+def near_number(conn: sqlite3.Connection, tokens: list[str]) -> tuple | None:
-+    """For "211 Thuy Khue" where the map has no 211: the alley of that number on the street, else the closest
-+    house number on the same side, at most 10 away."""
++def near_number(conn: sqlite3.Connection, tokens: list[str]) -> list[tuple]:
++    """A house number on a street, in this order: the map's own number, Overture's, the alley of that number,
++    the closest number of the map on the same side (at most 10 away)."""
 +    for i, number in enumerate(tokens):
 +        if not re.fullmatch(r"\d{1,4}[a-z]?", number) or (i and (tokens[i - 1] in ALLEYS or tokens[i - 1].isdigit())):
 +            continue
@@ -29,21 +29,36 @@
 +            if len(street) < size:
 +                continue
 +            rows = conn.execute("SELECT p.* FROM places_fts f JOIN places p ON p.id = f.rowid WHERE places_fts MATCH ?", ('"' + " ".join(street) + '"',)).fetchall()
++            houses = [(int(found.group(1)), r) for r in rows
++                      if (found := re.fullmatch(r"(\d+)[A-Za-z]?", r[4] or "")) and plain_words(strip(r[3])) == street]
++            exact = [r for _, r in houses if r[4].lower() == number]
++            if exact:
++                return exact[:1]
++            other = overture(number, " ".join(street))
++            if other:
++                return other
 +            alley = [r for r in rows if plain_words(r[2]) == ["ngo", number, *street]]
 +            if alley:
-+                return alley[0]
++                return alley[:1]
 +            wanted = int(re.match(r"\d+", number).group())
-+            houses = []
-+            for r in rows:
-+                found = re.fullmatch(r"(\d+)[A-Za-z]?", r[4] or "")
-+                if found and plain_words(strip(r[3])) == street:
-+                    there = int(found.group(1))
-+                    if abs(there - wanted) <= 10 and there % 2 == wanted % 2:
-+                        houses.append((abs(there - wanted), r))
-+            if houses:
-+                r = min(houses, key=lambda x: x[0])[1]
-+                return r if int(re.match(r"\d+", r[4]).group()) == wanted else (r[0], f"Gần số {r[4]} {r[3]}", *r[2:])
-+    return None
++            close = [(abs(there - wanted), r) for there, r in houses if abs(there - wanted) <= 10 and there % 2 == wanted % 2]
++            if close:
++                r = min(close, key=lambda x: x[0])[1]
++                return [(r[0], f"Gần số {r[4]} {r[3]}", *r[2:])]
++    return []
++
++
++def overture(number: str, street: str) -> list[tuple]:
++    """House numbers from Overture Maps (`dashboard/engine/overture_numbers.py` builds the list), shaped like places."""
++    path = DATA_DIR / "geocoder" / "overture_numbers.db"
++    if not path.exists():
++        return []
++    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
++    try:
++        found = db.execute("SELECT number, title, lat, lon FROM numbers WHERE street = ? AND number = ? ORDER BY support DESC", (street, number)).fetchall()
++    finally:
++        db.close()
++    return [(-i - 1, f"Số {n} {title} (Overture)", "", title, n, "", "", "house", 48, lon, lat, "") for i, (n, title, lat, lon) in enumerate(found)]
 +
 +
 +def strip(text: str) -> str:
@@ -78,7 +93,7 @@
  @app.get("/geocode/api")
  def forward_geocode(
      q: str = Query(..., min_length=1),
-@@ -496,6 +567,9 @@
+@@ -496,6 +582,9 @@
              """,
              (fts_query, q_ascii, f"{q_ascii}%", f"%{q_ascii}%", max(limit * 10, 60)),
          ).fetchall()
@@ -88,7 +103,7 @@
      finally:
          conn.close()
  
-@@ -527,7 +601,13 @@
+@@ -527,7 +616,14 @@
  
          rows.sort(key=rank_key)
  
@@ -96,9 +111,10 @@
 +    rows = named + [r for r in rows if r[0] not in seen]
      features = [row_to_photon_feature(r) for r in rows[:limit]]
 +    if near:
-+        feature = row_to_photon_feature(near)
-+        feature["properties"]["near"] = True
-+        features = [feature] + features[: limit - 1]
++        estimates = [row_to_photon_feature(r) for r in near]
++        for feature in estimates:
++            feature["properties"]["near"] = True
++        features = (estimates + features)[:limit]
      return JSONResponse(
          content={"type": "FeatureCollection", "features": features},
          media_type="application/json; charset=utf-8",
