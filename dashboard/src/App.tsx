@@ -1,6 +1,10 @@
 import { RiFlaskLine } from "@remixicon/react";
 import { ErrorDetail } from "./ErrorDetail";
 import { Playground } from "./Playground";
+import { RiDeleteBinLine } from "@remixicon/react";
+import { between, trashPosts } from "./data";
+import { Tick } from "./Tick";
+import { Trash } from "./Trash";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
@@ -213,13 +217,28 @@ const inFilter = (p: Post, f: (typeof FILTERS)[number]) =>
   f === "All" || (f === "Waiting" ? !!p.waiting : f === "Failed" ? !!p.failed : !p.waiting && !p.failed && (f === "No listing" ? !p.listings.length : p.listings.some((l) => (f === "Review" ? ["Doubtful", "Reported"].includes(queueOf(l) ?? "") : l.status === f))));
 const reveal = (e: HTMLElement | null) => { if (matchMedia("(min-width:40rem)").matches) e?.scrollIntoView({ block: "nearest" }); };
 function Posts() {
+  const [sel, setSel] = useState<Set<number>>(new Set()), last = useRef<string | null>(null);
   const [f, setF] = useState<(typeof FILTERS)[number]>("All"), [q, setQ] = useState(""), [open, setOpen] = useState<number | null>(null), [li, setLi] = useState(0), [n, setN] = useState(25);
   const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)));
   const list = base.filter((p) => inFilter(p, f)), waiting = db.posts.filter((p) => p.waiting).length;
   const cols = "sm:grid-cols-[minmax(0,1fr)_1.5rem_7rem_6rem_1.25rem] lg:grid-cols-[minmax(0,1.6fr)_1.5rem_7.5rem_minmax(0,0.8fr)_6rem_1.25rem]";
+  // only what is on screen can be deleted, never a post a filter has since hidden
+  const shown = list.slice(0, n), chosen = shown.filter((p) => sel.has(p.id)).map((p) => p.id);
+  const select = (id: number, shift: boolean) => {
+    const some = shift && last.current ? between(shown.map((p) => ({ key: String(p.id), ids: [p.id] })), last.current, String(id)) : [id], on = shift || !sel.has(id);
+    setSel((s) => { const next = new Set(s); some.forEach((i) => (on ? next.add(i) : next.delete(i))); return next; });
+    last.current = String(id);
+  };
+  const drop = () => {
+    const undo = trashPosts(chosen), many = chosen.length;
+    setSel(new Set()); last.current = null;
+    toast(many > 1 ? `${many} posts moved to the trash` : "Moved to the trash", { status: "success", actions: [{ label: "Undo", onClick: undo }] });
+  };
   return (
     <>
       <Head title="Posts">
+        {sel.size > 0 && <Button size="small" variant="secondary" leadingIcon={RiDeleteBinLine} onClick={() => drop()}>Delete {chosen.length}</Button>}
+        <Hint label="Trash"><Button size="small" variant="secondary" aria-label="Trash" leadingIcon={RiDeleteBinLine} onClick={() => go("posts", "Trash")}>{db.trash.length}</Button></Hint>
         <ExportPosts posts={list} ids={ids} />
         {!db.auto && waiting > 0 && <Button size="small" onClick={process}>Process {waiting}</Button>}
         <Hint label={db.auto ? "New posts are processed by themselves" : "New posts wait for you"} className="gap-2"><RiFlashlightLine className="size-5 text-foreground-icon-secondary" aria-hidden /><Switch aria-label="Process new posts by themselves" isSelected={db.auto} onChange={(v) => change(() => { db.auto = v; })} /></Hint>
@@ -233,12 +252,15 @@ function Posts() {
       </div>
       <Shell>
         <Panel className="divide-y divide-border-button-default">
-          {list.slice(0, n).map((p) => {
+          {shown.length > 0 && <div className="flex items-center gap-2 px-3 py-1"><Tick label="Select all shown" state={chosen.length === shown.length ? true : chosen.length ? "some" : false} onPick={() => { setSel(new Set(chosen.length === shown.length ? [] : shown.map((p) => p.id))); last.current = null; }} /></div>}
+          {shown.map((p) => {
             const l = p.waiting || p.failed ? undefined : p.listings[0], on = open === p.id, more = p.listings.length - 1;
             return (
               <div key={p.id}>
-                <button type="button" aria-expanded={on} onClick={() => { setOpen(on ? null : p.id); setLi(0); }}
-                  className={cx("grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", cols, on && "bg-background-primary-hover")}>
+                <div className="flex items-center ps-3" onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}>
+                <Tick label="Select post" state={sel.has(p.id)} onPick={(shift) => select(p.id, shift)} />
+                <button type="button" aria-expanded={on} onClick={(e) => { if (e.shiftKey) return select(p.id, true); setOpen(on ? null : p.id); setLi(0); }}
+                  className={cx("grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", cols, on && "bg-background-primary-hover")}>
                   <span className="flex min-w-0 items-center gap-3"><Thumb post={p} /><span className="flex min-w-0 flex-col">
                     <span className="truncate text-body-medium text-text-primary" lang="vi">{p.text}</span>
                     <span className="truncate text-body-2-regular text-text-secondary">{when(p)} · {groupName(ids ? p.seen.find((s) => ids.has(s.group))!.group : p.group)}</span>
@@ -249,6 +271,7 @@ function Posts() {
                   <span className="flex items-center gap-1 sm:justify-end">{p.seen.some((s) => s.changed) && <MarkIcon m={MARKS.Updated} className="size-4.5" />}{p.seen.some((s, i) => !s.changed && i < p.seen.length - 1) && <MarkIcon m={MARKS.Duplicate} className="size-4.5" />}<Marks marks={postMarks(p)} /></span>
                   <RiArrowDownSLine className={cx("size-5 text-foreground-icon-tertiary transition-transform max-sm:hidden", on && "rotate-180")} aria-hidden />
                 </button>
+                </div>
                 {on && <div ref={reveal} className="scroll-my-4 bg-background-secondary-default p-2 sm:h-[min(42rem,calc(100dvh-7rem))] sm:min-h-[26rem]"><Detail post={p} listing={li} onListing={setLi} actions={p.failed ? <Button size="small" onClick={() => change(() => { p.failed = false; p.waiting = true; })}>Retry</Button> : l && p.listings[li] && queueOf(p.listings[li]) ? <Button size="small" variant="secondary" onClick={() => { db.why = ""; go("review", `${queueOf(p.listings[li])}/${p.listings[li].id}`); }}>Open in review</Button> : undefined} /></div>}
               </div>
             );
@@ -387,7 +410,7 @@ export default function App() {
       </aside>
       <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]")}>
         <div className="flex items-center justify-between lg:hidden"><span className="text-title-3-semibold text-text-primary">Gada</span><ThemeToggle appearance="segmented" /></div>
-        {page === "overview" ? <Overview /> : page === "posts" ? <Posts /> : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : <Configuration />}
+        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : <Configuration />}
       </main>
       <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-border-button-default bg-background-primary-default p-2 lg:hidden">{items}</nav>
       <ErrorDetail />

@@ -17,6 +17,7 @@
 - [x] 0.13 `docs/dashboard.md`, and a test that every dashboard requirement is tested or listed as not tested
 - [x] 0.14 Settings and changes shared between devices; tests in `dashboard/server/state.test.ts` pass
 - [x] 0.15 Start and stop for programs, the Playground name, and the map first on a phone; tests pass
+- [x] 0.16 A trash for posts; tests for DSH-33 pass
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

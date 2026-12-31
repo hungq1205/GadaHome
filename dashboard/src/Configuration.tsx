@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
-import { CheckboxGlyph } from "@/components/base/checkbox/checkbox-glyph";
+import { Tick } from "./Tick";
 import { InputBase, TextField } from "@/components/base/input/input";
 import { NumberField } from "@/components/base/number-field/number-field";
 import { Select, SelectItem } from "@/components/base/select/select";
@@ -30,13 +30,6 @@ const accountName = (id: number | null) => db.accounts.find((a) => a.id === id)?
 const IconButton = ({ label, icon: Icon, onClick, className }: { label: string; icon: typeof RiAddLine; onClick: () => void; className?: string }) => (
   <Hint label={label} className={className}><button type="button" aria-label={label} onClick={onClick} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-foreground-icon-tertiary outline-none hover:bg-background-secondary-hover hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"><Icon className="size-4.5" aria-hidden /></button></Hint>
 );
-function Tick({ label, state, onPick }: { label: string; state: boolean | "some"; onPick: (shift: boolean) => void }) {
-  return (
-    <button type="button" role="checkbox" aria-label={label} aria-checked={state === "some" ? "mixed" : state} onClick={(e) => onPick(e.shiftKey)} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-      <CheckboxGlyph size="md" state={{ isSelected: state === true, isIndeterminate: state === "some" } as Parameters<typeof CheckboxGlyph>[0]["state"]} />
-    </button>
-  );
-}
 function AccountSelect({ label, value, onPick, placeholder, className }: { label: string; value: number | null; onPick: (id: number) => void; placeholder?: string; className?: string }) {
   return (
     <Select aria-label={label} className={className} selectedKey={value === null ? null : String(value)} placeholder={placeholder ?? "No account"} onSelectionChange={(k) => { if (k !== null) onPick(+k); }}>

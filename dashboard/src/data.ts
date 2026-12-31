@@ -329,6 +329,9 @@ export function undoable(f: () => void) {
 
 export const db = {
   posts: [] as Post[],
+  /** Deleted posts, kept for a week. `skew` is how far this device's clock is from the serving computer's. */
+  trash: [] as { post: Post; at: number }[],
+  skew: 0,
   blocked: new Set<string>(["09xx xxx 000"]),
   auto: true,
   collecting: false,
@@ -450,10 +453,10 @@ export function parseMoney(s: string): number | null {
 }
 
 /* What was first read from each post, to go back to. */
-const firstRead = new Map<number, string>();
+const firstRead = new Map<number, string>(), place = new Map<number, number>();
 const reading = (p: Post) => JSON.stringify({ kind: p.kind, listings: p.listings });
 /** Takes the posts as they are now as what was first read. */
-export const remember = () => { firstRead.clear(); db.posts.forEach((p) => firstRead.set(p.id, reading(p))); };
+export const remember = () => { firstRead.clear(); place.clear(); db.posts.forEach((p, i) => { firstRead.set(p.id, reading(p)); place.set(p.id, i); }); };
 export const firstOf = (p: Post): Pick<Post, "kind" | "listings"> => JSON.parse(firstRead.get(p.id) ?? reading(p));
 export const changed = (p: Post) => firstRead.has(p.id) && firstRead.get(p.id) !== reading(p);
 /** Puts a post back to what was first read, so nothing on it counts as checked. Blocked numbers stay hidden. Returns how to undo it. */
@@ -464,5 +467,26 @@ export function revert(p: Post) {
     for (const l of p.listings) if (db.blocked.has(String(l.f.phone?.v))) Object.assign(l, { status: "Hidden", blocked: true });
   });
   return () => change(() => Object.assign(p, was));
+}
+/** Days a deleted post is kept. After that the computer that serves the page removes it for good. */
+export const KEEP_DAYS = 7;
+export const daysLeft = (at: number) => Math.max(1, Math.ceil((at + KEEP_DAYS * 86400_000 - (Date.now() + db.skew)) / 86400_000));
+/** Takes posts out of everything but the trash. Returns how to undo it. */
+export function trashPosts(ids: number[]) {
+  const gone = db.posts.filter((p) => ids.includes(p.id)), at = Date.now() + db.skew;
+  change(() => {
+    db.posts = db.posts.filter((p) => !ids.includes(p.id));
+    db.trash = [...gone.map((post) => ({ post, at })), ...db.trash];
+  });
+  return () => restorePosts(ids);
+}
+/** A restored post is where and as it was. A number blocked meanwhile stays hidden. */
+export function restorePosts(ids: number[]) {
+  const back = db.trash.filter((t) => ids.includes(t.post.id)).map((t) => t.post);
+  for (const l of back.flatMap((p) => p.listings)) if (db.blocked.has(String(l.f.phone?.v))) Object.assign(l, { status: "Hidden", blocked: true });
+  change(() => {
+    db.trash = db.trash.filter((t) => !ids.includes(t.post.id));
+    db.posts = [...db.posts, ...back].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
+  });
 }
 remember();
