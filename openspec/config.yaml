@@ -1,0 +1,43 @@
+schema: spec-driven
+
+context: |
+  GadaHome is a Hanoi map of homes to rent, fed by posts from Facebook groups and later other apps. People look without signing in.
+  TypeScript on Node 22 with Fastify, PostgreSQL 16 with PostGIS, React with Leaflet.
+
+  Layout: one spec for each module, at the matching path.
+    openspec/specs/backend/<name>  backend/src/modules/<name>, and backend/shared for backend/src/shared
+    openspec/specs/web/<name>      web/src/<name>
+    openspec/specs/architecture    the rules that keep modules apart
+    docs/                          a note for each spec: how it flows, gaps, parts, past decisions
+  A module is a folder used only through its index file. The web screens (home, search) are folders with specs but no index. backend/src/main.ts puts the backend together.
+
+  Principles. When two rules clash: correct and safe data first, then a fast feel, then easy to run, then more features.
+  In doubt, a person decides. Share no more personal data than the task needs.
+  One module has one job. Make a part swappable only where it will really change. Stay simple until a measurement says otherwise.
+  Aimed for in the screens, not all true yet: nobody waits on an action, nothing typed is lost, mistakes can be undone,
+  uncertainty is shown honestly, and the phone comes first.
+
+  Deciding: if a choice is hard to undo (stored data, public addresses, anything sent out or paid for), ask the owner with options
+  and one recommended. Otherwise choose, write it under Decisions in the module's note with what was passed over, and carry on.
+
+  After building, try it in the running app, not only in tests. Before the owner sees a module, a reviewer that did not write it checks it against its spec. After each stage, remove code
+  written twice or unused, and text that is no longer true.
+
+  Where records live: OpenSpec wins over other skills. A skill that says to write docs/adr/ writes under Decisions in the module's
+  note instead, and a glossary goes in docs/glossary.md. A decision is added, not deleted: say what it replaces.
+  Use sub-agents only when the owner asks, also where a skill suggests them.
+
+  Writing: plain words and short sentences. Say what was checked and what was not. Name a makeshift part as makeshift.
+  The repository is public: no real names, phone numbers, post text or secrets in specs, notes, examples or tests.
+
+rules:
+  specs:
+    - A spec says what a module does, in plain short sentences. File names, libraries and methods go in design.md and the note.
+    - Requirement names are unique across all specs.
+    - 'Every requirement has a scenario with made-up data. A test names it at the start of its title, as in "<requirement>: <what it shows>", or the note lists it under Not tested.'
+    - A spec holds only what works today. What is wanted but not built is a change under openspec/changes/.
+  design:
+    - Say what was chosen, why, and what was passed over. When the change is archived, carry that into the module's note.
+  tasks:
+    - Include the tests and the update of the module's note.
+skillsScope: project
