@@ -42,9 +42,10 @@ export function districtEstimate(address: string | null, district: string | null
 /** An address may hold a name or a phone number, so it goes to a program on this computer and nowhere else. */
 /** "osm" leaves Overture's house numbers out, "overture" gives nothing but them. */
 export type Source = "both" | "osm" | "overture";
-const photon = (base: string, source: Source = "both"): Ask => async (question) => {
+// long enough to wait in line behind a whole load of posts: the engine answers one question at a time
+const photon = (base: string, source: Source = "both", wait = 30_000): Ask => async (question) => {
   if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(base).hostname)) throw new Error("The map engine has to run on this computer");
-  const r = await fetch(`${base}/geocode/api?limit=20&q=${encodeURIComponent(question)}${source === "both" ? "" : `&source=${source}`}`, { redirect: "error", signal: AbortSignal.timeout(3000) });
+  const r = await fetch(`${base}/geocode/api?limit=20&q=${encodeURIComponent(question)}${source === "both" ? "" : `&source=${source}`}`, { redirect: "error", signal: AbortSignal.timeout(wait) });
   if (!r.ok) throw new Error(`The map engine answered ${r.status}`);
   return ((await r.json()) as { features: Feature[] }).features;
 };
@@ -105,6 +106,6 @@ export function createEngineLocator(base: string, source: Source = "both", ask: 
 /** Is it there and does it know the city? */
 export async function engineProblem(base: string): Promise<Detail | null> {
   const say = (why: string, result: string, raw?: string): Detail => ({ module: "Address to map", version: "Local map engine", step: "Checking that it runs", input: { address: base }, tried: [{ what: "hoan kiem", result }], why, time: new Date().toISOString(), raw });
-  try { return (await photon(base)("hoan kiem")).length ? null : say("It runs but does not know Hoàn Kiếm, so its data is missing or not Hanoi's", "nothing found"); }
+  try { return (await photon(base, "both", 10_000)("hoan kiem")).length ? null : say("It runs but does not know Hoàn Kiếm, so its data is missing or not Hanoi's", "nothing found"); }
   catch (e) { return say("It does not answer. It is not started, or it runs somewhere else", "no answer", rawError(e)); }
 }
