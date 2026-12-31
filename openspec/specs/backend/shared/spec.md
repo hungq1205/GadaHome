@@ -67,3 +67,11 @@ The runner SHALL keep looking for jobs after the database was away.
 - **GIVEN** the database is away
 - **WHEN** it returns
 - **THEN** jobs run again
+
+### Requirement: Jobs know nothing of listings
+The runner MUST NOT hold business rules. A handler SHALL be safe to run again, because a job may be taken twice.
+
+#### Scenario: Taken again
+- **GIVEN** a job whose worker stopped half way
+- **WHEN** it is taken again
+- **THEN** running it a second time does no harm

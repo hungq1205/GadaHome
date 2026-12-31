@@ -57,7 +57,7 @@ flowchart LR
 
 `reported` lists removal requests first; `hidden` holds the last 100 taken off, by hand or by a blocked number. A typed point is marked `building`. A corrected address is located again. If it cannot be found and no point is typed, the old pin is removed and the listing is held until it has one.
 
-The page keeps the token only in the browser tab (`sessionStorage`). When a request is refused it says why, asks for the token again if that was the reason, and keeps typed words.
+The page keeps the token only in the browser tab (`sessionStorage`). When a request is refused it says why and keeps typed words.
 
 **Example** (made-up): `{"action":"approve","edit":{"point":"21.03, 105.78"}}` on a held listing with a phone answers `{"result":"published"}`.
 

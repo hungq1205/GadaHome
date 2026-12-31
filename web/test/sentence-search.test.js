@@ -43,4 +43,5 @@ test('Amenities: a yard is read with or without accents, and an airport is not o
   assert.equal(read('nhà có sân').am.yard, true);
   assert.equal(read('nhà gần sân bay').am.yard, undefined);
   assert.equal(read('nha gan san bay').am.yard, undefined);
+  assert.deepEqual(read('đủ đồ, có chỗ để xe').am, { furn: true, park: true });
 });

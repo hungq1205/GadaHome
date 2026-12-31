@@ -42,7 +42,7 @@ A street SHALL be read only when a loaded listing has it.
 - **THEN** no street is set
 
 ### Requirement: Accents are optional
-The same wish SHALL be understood with or without accents.
+A wish SHALL be understood with or without accents. A few words, such as a lone `vườn` or `sân` for a yard, are read only with accents.
 
 #### Scenario: No accents
 - **GIVEN** a listing on `Trần Duy Hưng`

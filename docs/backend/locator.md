@@ -100,6 +100,8 @@ A wrong point is worse than no point.
 
 ## Decisions
 
+These were proposed by Claude and not yet agreed by the owner. Map names are from OpenStreetMap (ODbL licence): 20,636 street names, 1,825 buildings and 1,283 places in `geo.json`.
+
 ### Find places by their names in a map file, not with an address service
 
 |  |  |

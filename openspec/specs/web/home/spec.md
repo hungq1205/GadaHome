@@ -26,7 +26,7 @@ Submitting SHALL open the search page with the typed text and the chosen filters
 - **THEN** the search page opens filtered to Tây Hồ up to 20 million
 
 ### Requirement: No empty picture row
-With real listings, the row of homes SHALL show only homes that have a photo, and SHALL be hidden when none has.
+With real listings, the row SHALL show at most 12 houses that have a photo, and SHALL be hidden when no house has one. Rooms are not shown in it.
 
 #### Scenario: No photos
 - **GIVEN** real listings without photos

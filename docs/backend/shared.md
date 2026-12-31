@@ -69,6 +69,7 @@ flowchart LR
 No test names these requirements yet.
 
 - Daily jobs
+- Jobs know nothing of listings
 
 ## What it is made of
 

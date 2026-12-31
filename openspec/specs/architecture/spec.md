@@ -1,12 +1,12 @@
 # Architecture Specification
 
 ## Purpose
-The rules that keep the modules apart and the specifications true. A module is a folder with an index file under `backend/src/modules/` or `web/src/`.
+The rules that keep the modules apart and the specifications true. A module is a folder under `backend/src/modules/`, or a folder under `web/src/` with an index file. The web screens, home and search, have specs too.
 
 ## Requirements
 
 ### Requirement: Every module has a spec
-Each module in the code SHALL have a spec under `openspec/specs/` at the matching path, and each module spec a module.
+Backend code SHALL be in a module or in shared code, apart from the start-up file. Each module, the shared code and each web screen SHALL have a spec under `openspec/specs/` at the matching path, and each spec but this one its code.
 
 #### Scenario: A new module
 - **WHEN** a module folder has no spec

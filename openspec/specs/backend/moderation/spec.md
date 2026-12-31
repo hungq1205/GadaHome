@@ -38,7 +38,7 @@ A listing SHALL keep at most 20 open reports for each reason, so reports of one 
 - **AND** the owner sees it first
 
 ### Requirement: Blocking a number
-On block, every listing with the same phone numbers SHALL be hidden and later ones stored hidden. The same number written differently counts as one. Putting a listing back lifts the block.
+Answering a report with keep, hide or block SHALL close the open reports of the listings it touches. On block, every listing with the same phone numbers SHALL be hidden and later ones stored hidden. The same number written differently counts as one. Putting a listing back lifts the block.
 
 #### Scenario: Block and undo
 - **GIVEN** two listings with the number `0900000000`
@@ -55,7 +55,7 @@ The review page SHALL exist only when the owner set a token of 16 characters or 
 - **THEN** it does not exist
 
 ### Requirement: Wrong tokens wait
-After 10 wrong tokens in a minute or 100 in a day, even the right token SHALL have to wait.
+After 10 wrong tokens in a minute or 100 in a day from one visitor address, even the right token SHALL have to wait there.
 
 #### Scenario: Guessing
 - **GIVEN** 100 wrong tokens in a day
@@ -94,12 +94,17 @@ A point typed by the owner SHALL be accepted only inside Hanoi.
 - **THEN** the answer is `bad_point`
 
 ### Requirement: A corrected address moves the pin
-A listing MUST NOT stay pinned at its old place under a corrected address. The new address is located, and when it cannot be found and no point is typed the pin is removed and the listing held.
+A listing MUST NOT stay pinned at its old place under a corrected address. The new address is located. When nothing fits, a known district puts the pin at the district centre and the listing stays as it was, and with no district the pin is removed and a published or expired listing is held.
 
 #### Scenario: An address that is not found
 - **GIVEN** a published listing
-- **WHEN** the owner corrects the address to one that cannot be found
+- **WHEN** the owner corrects the address to one that cannot be found, with no district
 - **THEN** the old pin is removed and the listing is held
+
+#### Scenario: Only the district is known
+- **GIVEN** a published listing in `Cầu Giấy`
+- **WHEN** the owner corrects the address to one that cannot be found
+- **THEN** the pin moves to the district centre and the listing stays published
 
 ### Requirement: Unsaved words are kept
 When the server refuses a request, the review page SHALL keep what the owner typed.

@@ -14,13 +14,13 @@ flowchart LR
 
 **Goes in:** cards from [Listings search](../backend/listings.md) when `VITE_API_URL` is set (`--mode real`), else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../backend/moderation.md).
 
-Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/search/room/<id>` for one listing's page. The first view shows houses of 10 to 25 million only, so rooms appear after choosing them.
+Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/search/room/<id>` for one listing's page. The first view shows houses up to 25 million only, so rooms appear after choosing them.
 
 **Example** (made-up): with a price slider at its top end, a home at 60 triệu still shows.
 
 ## Known gaps and limits
 
-**Limits:** no agreed speed limit, not measured on a real phone. The screens have no automated tests; they were tried in a test browser. Place names on the map are not escaped; they are sample data today and must be escaped before real place data arrives.
+**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names has an automated test; the rest was tried in a test browser. Place names on the map are not escaped; they are sample data today and must be escaped before real place data arrives.
 
 ## Not tested
 
@@ -39,6 +39,10 @@ No test names these requirements yet.
 - Report buttons
 - Grouped pins open
 - Rough pins look rough
+- Starting view
+- Kind and bedroom filters
+- Text box
+- Unknown is not no
 
 ## What it is made of
 

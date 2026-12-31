@@ -22,7 +22,7 @@ When a price is written so that it hides the figure, Listings SHALL keep the wor
 - **AND** the words `5x` are kept
 
 ### Requirement: Phone numbers kept apart
-Listings SHALL keep phone numbers apart from every other field and MUST remove anything shaped like a Vietnamese phone number from the text a card shows, including addresses typed by hand. Numbers spelled in words or split by letters are not recognised.
+Listings SHALL keep phone numbers apart from every other field and MUST remove anything shaped like a Vietnamese phone number from the text a card shows, including addresses typed by hand. Numbers spelled in words, split by letters, or separated by commas, underscores or long dashes are not recognised.
 
 #### Scenario: A number inside the address
 - **WHEN** the address is `ngõ 1 Láng 0900 000 000`
@@ -52,7 +52,7 @@ A listing SHALL have one status of `published`, `review`, `hidden` or `expired`,
 - **THEN** the change is refused
 
 ### Requirement: Reposts renew
-A newer post of the same words SHALL move the listing date forward and bring an expired listing back. It MUST NOT bring back a hidden one.
+A repeat of the same words SHALL bring an expired listing back, and a newer one SHALL move its date forward. It MUST NOT bring back a hidden one.
 
 #### Scenario: An expired listing posted again
 - **GIVEN** an expired listing
@@ -170,3 +170,18 @@ A listing SHALL be published only when it has a map point and a way to reach som
 - **GIVEN** a home with a phone number but no point
 - **WHEN** it is stored
 - **THEN** it is held for review
+
+### Requirement: Cards and search answers
+`GET /cards` SHALL answer the cards asked for by `ids` (up to 500), or all of them. `GET /search` SHALL answer only `id`, `kind`, `price_from`, `lat` and `lon` for each listing. Both give at most 5,000, newest post first. The post text and links of one listing are those of its newest post.
+
+#### Scenario: Two cards
+- **WHEN** a visitor asks `GET /cards?ids=1,2`
+- **THEN** only those two published listings are answered
+
+### Requirement: Behind a proxy
+With `TRUST_PROXY` set to 1 the limits SHALL count the visitor's address as the proxy reports it. Without it, every visitor behind a proxy shares one count.
+
+#### Scenario: No setting
+- **GIVEN** the server is behind a proxy and `TRUST_PROXY` is not set
+- **WHEN** two visitors ask
+- **THEN** they count against the same limit
