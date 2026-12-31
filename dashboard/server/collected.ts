@@ -45,7 +45,7 @@ async function askedFirst(labels: Label[], locate: ReturnType<typeof createEngin
 }
 
 /** Where the two files are: GADA_COLLECTED, or the folder `collected` beside the repository. */
-export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected"), engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080") {
+export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected"), engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false) {
   const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
@@ -58,7 +58,7 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
     const answer = (code: number, text: string) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(text); };
     // another site open in the same browser may not read them
     const host = req.headers.host ?? "", site = req.headers["sec-fetch-site"];
-    if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || (site && site !== "same-origin" && site !== "none")) return answer(403, "{}");
+    if ((!checked && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) || (site && site !== "same-origin" && site !== "none")) return answer(403, "{}");
     const by = url.searchParams.get("by") ?? "map-names";
     if (by !== "map-names" && by !== "map-engine") return answer(400, "{}");
     try {

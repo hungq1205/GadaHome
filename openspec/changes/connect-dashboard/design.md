@@ -93,6 +93,11 @@ Known from reading its code, not yet from running it:
 - It gives one middle point for all streets of the same name. Where a name exists in several parts of the city, that point can be on none of them. The dashboard drops it when it is outside the known district; without a district it cannot tell.
 - Its setup scripts are for Windows.
 
+### A password before other devices
+On 2026-12-31 the owner forwarded port 3000 to open the dashboard from elsewhere. The posts hold names and phone numbers, so listening beyond this computer is tied to a password: with none set there is no way in. A small server of our own gives out the built page and the data requests only, so no project file can be reached. The owner sets the password in a terminal; a hash is kept outside the repository.
+
+Not solved: it is plain http, so whoever controls the network on the way can read the password and the posts. Passed over for now: https, which needs a domain name or a certificate every device is told to trust; a private network such as Tailscale, which is safer but has to be installed on each device.
+
 ### Two rules instead of one
 Listings gets a rule for publishing by itself (point, price, contact) and one for what the owner may publish (point, contact). Passed over: one rule with a flag, which hides which case is meant.
 

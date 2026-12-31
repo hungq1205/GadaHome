@@ -3,9 +3,11 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": { "node": ">=24.2" },
   "scripts": {
     "dev": "vite",
-    "start": "npm run build && vite preview",
+    "start": "npm run build && node server/serve.ts",
+    "password": "node server/password.ts",
     "test": "node --test src/*.test.ts server/*.test.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
