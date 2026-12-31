@@ -43,7 +43,7 @@ function Split({ main, children }: { main: ReactNode; children: ReactNode }) {
 function Versions({ module, open, onOpen, panel }: { module: string; open: string; onOpen: (v: string) => void; panel: (id: string) => ReactNode }) {
   return (
     <Tabs selectedKey={open} onSelectionChange={(k) => onOpen(String(k))} className="flex min-h-0 flex-1 flex-col">
-      <TabList aria-label="Versions" className="flex shrink-0 gap-1 overflow-x-auto border-b border-separator-border px-2">
+      <TabList aria-label="Versions" className="flex shrink-0 flex-wrap gap-x-1 border-b border-separator-border px-2">
         {versionsOf(module).map((v) => (
           <Tab key={v.id} id={v.id} className={({ isSelected, isFocusVisible }) => cx("flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-2 py-2 text-body-medium whitespace-nowrap outline-none", isSelected ? "border-accent-500 text-text-primary" : "border-transparent text-text-secondary", isFocusVisible && "ring-2 ring-inset ring-border-focus-ring")}>
             {module === "locator" && <span className="size-2.5 rounded-full" style={{ background: colour(v.id) }} aria-hidden />}{v.label}

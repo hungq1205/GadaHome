@@ -21,6 +21,7 @@
 - [x] 0.17 The Playground map fills the view with a tab for each version; tried in the browser
 - [x] 0.18 Filter posts by time and delete all that match; tests for DSH-34 pass
 - [x] 0.19 The most exact point there is, else the district; tests for DSH-35 pass, and well-known places were tried on the engine
+- [x] 0.20 Choose the map data the engine reads; tests for DSH-36 pass
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

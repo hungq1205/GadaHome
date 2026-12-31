@@ -311,7 +311,7 @@ function Modules() {
               {m.versions.map((v) => <SelectItem key={v.id} id={v.id} textValue={v.label} isDisabled={!canChoose(v)}><span className="flex w-full items-center justify-between gap-4"><span className="truncate">{v.label}</span>{!v.ready && <span className="text-body-2-regular">{v.why}</span>}</span></SelectItem>)}
             </Select>
             {gone && canChoose(gone) && <p className="text-body-2-regular text-text-secondary">{m.versions.find((v) => v.id === chosen(m.id))!.label} is used until it runs</p>}
-            {m.versions.filter((v) => v.program).map((v) => <div key={v.id} className="flex items-center justify-between gap-2"><span className="truncate text-body-2-regular text-text-primary">{v.label}</span><Program version={v} /></div>)}
+            {m.versions.filter((v) => v.program && !v.runs).map((v) => <div key={v.id} className="flex items-center justify-between gap-2"><span className="truncate text-body-2-regular text-text-primary">{v.programName ?? v.label}</span><Program version={v} /></div>)}
           </div>
         );
       })}

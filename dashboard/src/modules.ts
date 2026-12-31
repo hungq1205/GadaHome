@@ -6,7 +6,7 @@ import { change, db } from "./data.ts";
 import { ask, type Detail, detail } from "./errors.ts";
 import { EXPORTERS } from "./export.ts";
 
-export type Version = { id: string; label: string; ready: boolean; /** Why it cannot be chosen. */ why?: string; /** The log behind `why`. */ detail?: Detail; /** It runs as a program of its own, which can be started and stopped. */ program?: boolean; state?: ProgramState };
+export type Version = { id: string; label: string; ready: boolean; /** Why it cannot be chosen. */ why?: string; /** The log behind `why`. */ detail?: Detail; /** It runs as a program of its own, which can be started and stopped. */ program?: boolean; /** What the program is called, when more than one version runs on it. */ programName?: string; /** The program it shares with another version. */ runs?: string; state?: ProgramState };
 export type ProgramState = "not installed" | "stopped" | "starting" | "running" | "failed" | "unknown";
 export type Module = { id: string; label: string; versions: Version[] };
 const SAVED = "gada-modules";
@@ -19,7 +19,10 @@ export const MODULES: Module[] = [
   ] },
   { id: "locator", label: "Address to map", versions: [
     { id: "map-names", label: "Map names", ready: true },
-    { id: "map-engine", label: "Local map engine", ready: false, why: "Not checked yet", program: true, state: "unknown" },
+    // one program, three choices of the map data it reads
+    { id: "map-engine", label: "Both maps", programName: "Local map engine", ready: false, why: "Not checked yet", program: true, state: "unknown" },
+    { id: "map-engine-osm", label: "OpenStreetMap", ready: false, why: "Not checked yet", program: true, runs: "map-engine", state: "unknown" },
+    { id: "map-engine-overture", label: "Overture", ready: false, why: "Not checked yet", program: true, runs: "map-engine", state: "unknown" },
   ] },
   { id: "duplicates", label: "Duplicates", versions: [
     { id: "exact", label: "Exact copies", ready: true },
@@ -56,7 +59,7 @@ export async function checkModules() {
   const programs = MODULES.flatMap((m) => m.versions).filter((v) => v.program);
   let moved = false;
   for (const v of programs) {
-    const found = r.ok?.find((p) => p.id === v.id);
+    const found = r.ok?.find((p) => p.id === (v.runs ?? v.id));
     const state = found?.state ?? "unknown", why = state === "running" ? undefined : state === "unknown" ? "Cannot be checked" : state[0].toUpperCase() + state.slice(1);
     // the extractor has nothing that reads with it yet, running or not
     const ready = state === "running" && v.id !== "lfm3", was = v.detail?.why;

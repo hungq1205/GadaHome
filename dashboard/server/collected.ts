@@ -9,7 +9,7 @@ import { type Candidate, createLocator, type NameMap, type Spot } from "../../ba
 import { programs } from "./programs.ts";
 import { stateFile } from "./state.ts";
 import { districtEstimate, onlyDistrict } from "./map-engine.ts";
-import { createEngineLocator, engineProblem } from "./map-engine.ts";
+import { createEngineLocator, engineProblem, type Source } from "./map-engine.ts";
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import type { Given, GivenPost } from "../src/collected.ts";
 
@@ -58,6 +58,9 @@ async function askedFirst(labels: Label[], locate: ReturnType<typeof createEngin
   return (...of) => found.get(JSON.stringify(of))!;
 }
 
+/** The versions of the search that ask the map engine, and the map data each reads. */
+const ENGINE: Record<string, { source: Source; label: string }> = { "map-engine": { source: "both", label: "Both maps" }, "map-engine-osm": { source: "osm", label: "OpenStreetMap" }, "map-engine-overture": { source: "overture", label: "Overture" } };
+
 /** Where the two files are: GADA_COLLECTED, or the folder `collected` beside the repository. */
 /** The body of a change, up to a size no honest one reaches. */
 const text = (req: IncomingMessage) => new Promise<string>((done, fail) => {
@@ -71,7 +74,7 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
   let locate: Locate | undefined, made = "", body = "";
   const locator = () => (locate ??= bestEffort(createLocator(read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap)));
-  const byEngine = createEngineLocator(engine);
+  const engines = Object.fromEntries(Object.entries(ENGINE).map(([id, e]) => [id, createEngineLocator(engine, e.source)]));
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/collected/")) return next();
@@ -80,7 +83,8 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
     const host = req.headers.host ?? "", site = req.headers["sec-fetch-site"];
     if ((!checked && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) || (site && site !== "same-origin" && site !== "none")) return answer(403, "{}");
     const by = url.searchParams.get("by") ?? "map-names";
-    if (by !== "map-names" && by !== "map-engine") return answer(400, "{}");
+    if (by !== "map-names" && !Object.hasOwn(ENGINE, by)) return answer(400, "{}");
+    const byEngine = engines[by];
     const detail: Detail = { module: "Pipeline", version: "Collected files", step: "Reading the collected posts", input: { folder: dir, files: files.map((f) => basename(f)), "address to map": by }, tried: [], why: "", time: new Date().toISOString() };
     try {
       if (url.pathname === "/collected/modules") return answer(200, JSON.stringify({ "map-engine": await engineProblem(engine) }));
@@ -94,9 +98,9 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       if (req.method === "POST") return answer(404, "{}");
       if (url.pathname === "/collected/spot") {
         const address = url.searchParams.get("address"), district = url.searchParams.get("district");
-        Object.assign(detail, { module: "Address to map", version: by === "map-engine" ? "Local map engine" : "Map names", step: "Finding an address", input: { address, district } });
+        Object.assign(detail, { module: "Address to map", version: ENGINE[by]?.label ?? "Map names", step: "Finding an address", input: { address, district } });
         const candidates: Candidate[] | undefined = url.searchParams.has("all") ? [] : undefined;
-        const spot = await (by === "map-engine" ? byEngine : locator())(address, district, (what, result) => detail.tried.push({ what, result }), candidates);
+        const spot = await (byEngine ?? locator())(address, district, (what, result) => detail.tried.push({ what, result }), candidates);
         detail.why = spot.match === "none" ? (address ? "No name in the address leads to one place" : "There is no address and no district") : `Found as ${spot.match}`;
         return answer(200, JSON.stringify({ ...spot, detail, candidates }));
       }
@@ -105,7 +109,7 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       // what was removed for good is left out; the collected files themselves are never changed
       const gone = new Set(state.read().data.gone);
       const now = [by, gone.size, ...files.map((f) => statSync(f).mtimeMs)].join();
-      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, by === "map-engine" ? await askedFirst(labels, byEngine) : locator(), existsSync(list) ? read(list) : []); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
+      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, byEngine ? await askedFirst(labels, byEngine) : locator(), existsSync(list) ? read(list) : []); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
       answer(200, body);
     } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, JSON.stringify({ detail: { ...detail, why: `It stopped with an error: ${(e as Error).message}`, raw: rawError(e) } })); }
   };

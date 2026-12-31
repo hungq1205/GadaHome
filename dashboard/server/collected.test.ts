@@ -101,7 +101,7 @@ test("DSH-23 The version of each module is chosen: with the map engine chosen ev
   assert.match(down["map-engine"].why, /does not answer/); assert.match(down["map-engine"].raw, /ECONNREFUSED/);
   const [code, failed] = await get("/collected/spot?address=Tr%E1%BA%A7n%20V%E1%BB%B9&by=map-engine") as [number, { detail: Detail }];
   assert.equal(code, 500);
-  assert.deepEqual([failed.detail.module, failed.detail.version, failed.detail.input.address, failed.detail.tried.at(-1)], ["Address to map", "Local map engine", "Trần Vỹ", { what: "Trần Vỹ", result: "no answer from the map engine" }]);
+  assert.deepEqual([failed.detail.module, failed.detail.version, failed.detail.input.address, failed.detail.tried.at(-1)], ["Address to map", "Both maps", "Trần Vỹ", { what: "Trần Vỹ", result: "no answer from the map engine" }]);
   assert.match(asText(failed.detail), /ECONNREFUSED/);
   const [ok, spot] = await get("/collected/spot?address=Ph%E1%BB%91%20Kh%C3%B4ng") as [number, { match: string; detail: Detail }];
   assert.deepEqual([ok, spot.match], [200, "none"]);
@@ -111,4 +111,15 @@ test("DSH-23 The version of each module is chosen: with the map engine chosen ev
 test("a login in an error is covered in its log", () => {
   const log = asText({ module: "m", version: "v", step: "s", why: "w", input: {}, tried: [], time: "t", raw: "GET x Cookie: c_user=100000000000001; xs=abc123secret\nAuthorization: Bearer made-up-token password=hunter2" });
   assert.doesNotMatch(log, /100000000000001|abc123secret|made-up-token|hunter2/);
+});
+
+test("DSH-36 The map data is chosen: each choice asks the engine for its own data", async () => {
+  const asked: (string | null)[] = [];
+  const listen = async (f: Parameters<typeof createServer>[1]) => { const s = createServer(f).listen(0, "127.0.0.1"); await new Promise((done) => s.once("listening", done)); return { s, url: `http://127.0.0.1:${(s.address() as { port: number }).port}` }; };
+  const engine = await listen((q, r) => { asked.push(new URL(q.url!, "http://x").searchParams.get("source")); r.end(JSON.stringify({ features: [] })); });
+  const dir = mkdtempSync(join(tmpdir(), "collected-"));
+  const page = await listen((q, r) => { void serveCollected(dir, engine.url)(q, r, () => r.end()); });
+  for (const by of ["map-engine", "map-engine-osm", "map-engine-overture"]) assert.equal((await fetch(`${page.url}/collected/spot?address=a&by=${by}`)).status, 200);
+  assert.deepEqual(asked, [null, "osm", "overture"]);
+  for (const x of [engine, page]) { x.s.closeAllConnections(); x.s.close(); }
 });

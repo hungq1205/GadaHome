@@ -319,3 +319,11 @@ Every version of the address search SHALL give the most exact point it can find:
 - **GIVEN** no place has exactly the asked name
 - **WHEN** the landmarks whose name holds it lie far apart
 - **THEN** none is taken, they are listed as candidates and a rougher sure answer is used
+
+### Requirement: DSH-36 The map data is chosen
+With the local map engine the owner SHALL be able to choose the map data it reads: OpenStreetMap, Overture Maps house numbers, or both.
+
+#### Scenario: One source
+- **GIVEN** the choice is OpenStreetMap
+- **WHEN** an address is looked up
+- **THEN** no house number from Overture Maps is used

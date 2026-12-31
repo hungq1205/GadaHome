@@ -1,6 +1,6 @@
 --- a/python_server/server.py
 +++ b/python_server/server.py
-@@ -458,6 +458,92 @@
+@@ -458,12 +458,103 @@
      }
  
  
@@ -17,7 +17,7 @@
 +ALLEYS = {"ngo", "ngach", "hem", "kiet"}
 +
 +
-+def near_number(conn: sqlite3.Connection, tokens: list[str]) -> list[tuple]:
++def near_number(conn: sqlite3.Connection, tokens: list[str], source: str = "") -> list[tuple]:
 +    """A house number on a street, in this order: the map's own number, Overture's, the alley of that number,
 +    the closest number of the map on the same side (at most 10 away)."""
 +    for i, number in enumerate(tokens):
@@ -32,9 +32,13 @@
 +            houses = [(int(found.group(1)), r) for r in rows
 +                      if (found := re.fullmatch(r"(\d+)[A-Za-z]?", r[4] or "")) and plain_words(strip(r[3])) == street]
 +            exact = [r for _, r in houses if r[4].lower() == number]
++            if source == "overture":
++                if found_there := overture(number, " ".join(street)):
++                    return found_there
++                continue
 +            if exact:
 +                return exact[:1]
-+            other = overture(number, " ".join(street))
++            other = [] if source == "osm" else overture(number, " ".join(street))
 +            if other:
 +                return other
 +            alley = [r for r in rows if plain_words(r[2]) == ["ngo", number, *street]]
@@ -93,17 +97,24 @@
  @app.get("/geocode/api")
  def forward_geocode(
      q: str = Query(..., min_length=1),
-@@ -496,6 +582,9 @@
+     limit: int = Query(7, ge=1, le=20),
+     lat: float | None = None,
+     lon: float | None = None,
++    source: str = "",
+ ):
+     if not state.db_path.exists():
+         raise HTTPException(status_code=503, detail="Cơ sở dữ liệu địa chỉ chưa sẵn sàng")
+@@ -496,6 +587,9 @@
              """,
              (fts_query, q_ascii, f"{q_ascii}%", f"%{q_ascii}%", max(limit * 10, 60)),
          ).fetchall()
 +        # An address has more in it than one place's name, so the places written in it are found too and go first.
 +        named = places_in(conn, tokens)[:12]
-+        near = near_number(conn, tokens)
++        near = near_number(conn, tokens, source)
      finally:
          conn.close()
  
-@@ -527,7 +616,14 @@
+@@ -527,7 +621,16 @@
  
          rows.sort(key=rank_key)
  
@@ -115,6 +126,8 @@
 +        for feature in estimates:
 +            feature["properties"]["near"] = True
 +        features = (estimates + features)[:limit]
++    if source == "overture":
++        features = [f for f in features if f["properties"].get("near")]
      return JSONResponse(
          content={"type": "FeatureCollection", "features": features},
          media_type="application/json; charset=utf-8",
