@@ -14,12 +14,30 @@ Every home given SHALL be in exactly one group.
 - **THEN** each appears once
 
 ### Requirement: Close homes share a group
-A home closer than 44 px on screen to a group's first home SHALL join that group, and otherwise SHALL start its own.
+A home closer than 44 px on screen to a group's first home SHALL join that group.
 
-#### Scenario: On a line
-- **GIVEN** homes at 0, 10 and 100 px
+#### Scenario: Ten pixels apart
+- **GIVEN** homes at 0 and 10 px
 - **WHEN** they are grouped
-- **THEN** the first two share a group and the third has its own
+- **THEN** they share a group
+
+### Requirement: Other homes start a group
+A home that is not that close to the first home of any group SHALL start its own group.
+
+#### Scenario: Far off
+- **GIVEN** homes at 0 and 100 px
+- **WHEN** they are grouped
+- **THEN** each has its own group
+
+#### Scenario: Exactly 44 px
+- **GIVEN** homes at 0 and 44 px
+- **WHEN** they are grouped
+- **THEN** each has its own group
+
+#### Scenario: Close to a member only
+- **GIVEN** homes at 0, 40 and 80 px
+- **WHEN** they are grouped
+- **THEN** the third has its own group
 
 ### Requirement: Steady groups
 The same homes in the same order at the same places SHALL give the same groups.

@@ -36,6 +36,7 @@ function describe() {
   after(async () => { await app.close(); await db.end(); });
 
   // also: Failed jobs are retried
+  // also: Jobs give up after five tries
   test('One job for a key: a job asked for twice runs once, and a failing one waits and is tried again', async () => {
     let runs = 0;
     const handlers = { hello: async () => { runs++; }, broken: async () => { throw new Error('no'); } };
@@ -53,7 +54,7 @@ function describe() {
     }
   });
 
-  test('Request limits: the details limit holds however the address is written', async () => {
+  test('Limit on listing details: the details limit holds however the address is written', async () => {
     const strict = createServer(db, { limits: { details: { minute: 1, day: 9 }, rest: { minute: 100, day: 100 } } });
     assert.equal((await strict.inject('/listings/' + first)).statusCode, 200);
     assert.equal((await strict.inject('/%6Cistings/' + first)).statusCode, 429);
@@ -61,6 +62,7 @@ function describe() {
   });
 
   // also: Reposts renew
+  // also: Undated posts age from storing
   test('Old listings expire: a listing not seen for 30 days expires, and the same words posted again bring it back', async () => {
     await take(post('old', 'phong cu', { phones: ['0900000002'] }, new Date(Date.now() - 40 * 86400_000).toISOString()));
     const old = listingId('test', 'old', 0);
@@ -78,6 +80,8 @@ function describe() {
   });
 
   // also: Report request
+  // also: Unknown report reason
+  // also: Only shown listings can be reported
   test('Reports change nothing: a report changes nothing by itself', async () => {
     const res = await app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason: 'rented' } });
     assert.equal(res.statusCode, 202);
@@ -108,6 +112,7 @@ function describe() {
   });
 
   // also: Wrong tokens wait
+  // also: Nothing without the token
   test('Review page needs a token: the review queue needs the token, and is absent without one', async () => {
     assert.equal((await app.inject('/review/queue')).statusCode, 401);
     assert.equal((await app.inject({ url: '/review/queue', headers: { authorization: 'Bearer wrong' } })).statusCode, 401);
@@ -125,6 +130,7 @@ function describe() {
 
   // also: Typed points are in Hanoi
   // also: Changes by hand stick
+  // also: A refused approval says why
   test('Approve only what may be shown: a held listing is approved only once it has a point, and the correction survives a rebuild', async () => {
     await take(post('nowhere', 'phong khong dia chi', { address: null, phones: ['0900000003'] }));
     const id = listingId('test', 'nowhere', 0);
@@ -142,7 +148,9 @@ function describe() {
     assert.deepEqual(again, { status: 'published', price_from: 3500000, lat: 21.03 });
   });
 
-  // also: Phone numbers kept apart
+  // also: No phone numbers in card text
+  // also: Removal requests come first
+  // also: A refused approval says why
   test('Review queue: a listing with nobody to reach is not approved, a removal request is listed first, and typed numbers are removed', async () => {
     await take(post('silent', 'phong khong lien he', { phones: [] }));
     const id = listingId('test', 'silent', 0);
@@ -158,6 +166,9 @@ function describe() {
     await act(other, { action: 'keep' });
   });
 
+  // also: A typed point wins
+  // also: An address that cannot be placed loses its pin
+  // also: A shown listing without a pin is held
   test('A corrected address moves the pin: a corrected address that cannot be found takes the old pin off and holds the listing', async () => {
     await take(post('moved', 'phong chuyen cho', { phones: ['0900000007'] }));
     const id = listingId('test', 'moved', 0);
@@ -183,6 +194,9 @@ function describe() {
   });
 
   // also: Blocked numbers stay hidden
+  // also: One number however written
+  // also: Putting back lifts the block
+  // also: Answering closes reports
   test('Blocking a number: blocking takes down every listing with the number and hides later ones, and can be undone', async () => {
     await take(post('2', 'phong hai', { phones: ['+84 900 000 001'] }));
     const second = listingId('test', '2', 0);

@@ -185,11 +185,22 @@ flowchart LR
 
 No test names these requirements yet.
 
+- The newest change wins
+- The newest post speaks
 - Search filters
-- Search changes nothing
-- Photo links
-- Cards and search answers
+- Price filters skip unpriced listings
+- Unknown parameters are ignored
+- Search answers are small
+- Cards by number
+- Newest first
+- Answer size
 - Behind a proxy
+- No proxy setting
+- Search changes nothing
+- Photos stay links
+- Eight photos on a card
+- Photos without an image are skipped
+- Rough listings are still shown
 
 ## What it is made of
 

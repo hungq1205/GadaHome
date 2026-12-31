@@ -64,6 +64,8 @@ flowchart LR
 
 No test names these requirements yet.
 
+- A bare price is an upper limit
+- Some words need accents
 - Nothing guessed
 
 ## What it is made of

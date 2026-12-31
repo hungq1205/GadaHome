@@ -11,21 +11,22 @@ const locate = createLocator({
   buildings: {}, places: { 'Lê Lợi': [[20.75, 105.5]], 'Yên Xá': [[20.975, 105.795]] },
 });
 
-test('Words that place nothing: a numbered alley name is ignored in favour of the street', () => assert.equal(locate('Ngõ 999 trần vỹ', null).name, 'Phố Trần Vỹ'));
-test('Words that place nothing: a one-word street needs a road word before it', () => {
+test('Numbers place nothing: a numbered alley name is ignored in favour of the street', () => assert.equal(locate('Ngõ 999 trần vỹ', null).name, 'Phố Trần Vỹ'));
+test('One-word names need a road word: a one-word street needs a road word before it', () => {
   assert.equal(locate('999 đường Láng', 'Đống Đa').name, 'Đường Láng');
   assert.equal(locate('toà Láng', null).match, 'none');
 });
-test('Which name wins: the road said to be a road wins over an earlier name', () => assert.equal(locate('Xóm Phú Đô, số 999 đường Lê Quang Đạo', null).name, 'Phố Lê Quang Đạo'));
+test('A road wins: the road said to be a road wins over an earlier name', () => assert.equal(locate('Xóm Phú Đô, số 999 đường Lê Quang Đạo', null).name, 'Phố Lê Quang Đạo'));
 // also: No district and several places
-test('Known district: a shared street name is chosen by district, and left alone without one', () => {
+test('A point stays in its district: a shared street name is chosen by district, and left alone without one', () => {
   assert.equal(locate('Lê Lợi', 'Hà Đông').lat, 20.97);
   assert.equal(locate('Lê Lợi', 'Đông Anh').lat, 21.14);
   assert.equal(locate('Lê Lợi', null).match, 'none');
 });
-test('No district and several places: a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
-test('No district and several places: a village in the city with that name is still used', () => assert.equal(locate('999 Yên Xá', null).match, 'area'));
+test('A far village does not stand in: a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
+test('A far village does not stand in: a village in the city with that name is still used', () => assert.equal(locate('999 Yên Xá', null).match, 'area'));
 test('District as a fallback: only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
+// also: Held for review
 test('When a listing is shown: publishing needs a pin and a way to reach someone', () => {
   assert.equal(publishStatus({ pinned: true, phones: ['09'], posterUrl: null, postUrl: null }), 'published');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: 'u' }), 'published');
@@ -33,7 +34,7 @@ test('When a listing is shown: publishing needs a pin and a way to reach someone
   assert.equal(publishStatus({ pinned: false, phones: ['09'], posterUrl: null, postUrl: null }), 'review');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: 'u', postUrl: null }), 'published');
 });
-// also: Phone numbers kept apart
+// also: No phone numbers in card text
 test('Hidden price kept as written: a hidden price is kept as written, and a phone number never stays in the address', () => {
   const r = toRecord({ type: 'room', price_from: '5x', address: 'ngõ 1 Láng 0900 000 000', phones: ['0900000000'], deposit_months: 1 });
   assert.equal(r.columns.price_from, undefined);
@@ -42,12 +43,13 @@ test('Hidden price kept as written: a hidden price is kept as written, and a pho
   assert.equal(r.columns.address, 'ngõ 1 Láng');
 });
 
-test('District as a fallback: the district\'s own name is not taken for a street in it, and an unheard-of district counts as unknown', () => {
+// also: Known districts
+test('A district name is not a street: the district\'s own name is not taken for a street in it, and an unheard-of district counts as unknown', () => {
   assert.equal(locate('Cầu Giấy', 'Cầu Giấy').match, 'district');
   assert.deepEqual(locate('ngõ nhỏ', 'toString'), { lat: null, lon: null, match: 'none', name: null });
 });
 
-test('Phone numbers kept apart: a phone number is taken out of any text, however it is spelled', () => {
+test('No phone numbers in card text: a phone number is taken out of any text, however it is spelled', () => {
   const spelled = ['0900/000/000', '0900\u00a0000\u00a0000', '0900 - 000 - 000', '(090) 000 0000', '+84 900.000.000', '(+84) 900-000-000', '0900000000',
     '0900,000,000', '0900_000_000', '0900\u2014000\u2014000', '0900, 000, 000', '0900*000*000', '0900|000|000', '0900\u00b7000\u00b7000', '0900~000~000', '+84,900,000,000', '0900\u2026000..000', '0900\u2764\uFE0F000\u2764\uFE0F000', '0900\u2212000\u2212000'];
   for (const phone of spelled) {

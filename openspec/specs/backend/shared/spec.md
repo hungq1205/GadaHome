@@ -6,7 +6,23 @@ The database connection, the migrations, the request counter and the background 
 ## Requirements
 
 ### Requirement: Migrations run once
-Each migration SHALL run once, in name order, and either completely or not at all.
+Each migration SHALL run once.
+
+#### Scenario: Started again
+- **GIVEN** a migration that already ran
+- **WHEN** migrations run again
+- **THEN** it is not run a second time
+
+### Requirement: Migrations run in name order
+Migrations SHALL run in the order of their names.
+
+#### Scenario: Two new migrations
+- **GIVEN** a second migration that needs the table of the first
+- **WHEN** migrations run
+- **THEN** both are applied
+
+### Requirement: A migration applies completely or not at all
+A migration that fails SHALL leave nothing behind.
 
 #### Scenario: A migration that fails
 - **GIVEN** a migration with a mistake in its second statement
@@ -22,7 +38,15 @@ A dropped database connection MUST NOT end the server.
 - **THEN** the server keeps running
 
 ### Requirement: Counting limits
-The counter SHALL count each caller over a minute and over a day, and say how long to wait once a limit is reached.
+The counter SHALL count each caller over a minute and over a day.
+
+#### Scenario: Over the day limit
+- **GIVEN** a limit of 2 a minute and 3 a day, and a caller let through three times over two minutes
+- **WHEN** they ask again later that day
+- **THEN** they are refused
+
+### Requirement: A refusal says how long to wait
+Once a limit is reached, the counter SHALL say how long to wait.
 
 #### Scenario: Over the minute limit
 - **GIVEN** a limit of 2 a minute
@@ -37,7 +61,15 @@ Asking for the same kind of job with the same key SHALL make one job.
 - **THEN** it runs once
 
 ### Requirement: Failed jobs are retried
-A failed job SHALL be tried again after a longer wait each time, and marked failed after five tries.
+A failed job SHALL be tried again after a longer wait each time.
+
+#### Scenario: A second failure
+- **GIVEN** a job that failed once
+- **WHEN** it fails again
+- **THEN** it waits longer than the first time
+
+### Requirement: Jobs give up after five tries
+A job that fails five times SHALL be marked failed.
 
 #### Scenario: A job that keeps failing
 - **GIVEN** a job that always fails
@@ -69,7 +101,14 @@ The runner SHALL keep looking for jobs after the database was away.
 - **THEN** jobs run again
 
 ### Requirement: Jobs know nothing of listings
-The runner MUST NOT hold business rules. A handler SHALL be safe to run again, because a job may be taken twice.
+The runner MUST NOT hold business rules.
+
+#### Scenario: A new kind of job
+- **WHEN** a module adds a kind of job
+- **THEN** it runs with no change to the runner
+
+### Requirement: Handlers are safe to repeat
+A job handler SHALL be safe to run again, because a job may be taken twice.
 
 #### Scenario: Taken again
 - **GIVEN** a job whose worker stopped half way

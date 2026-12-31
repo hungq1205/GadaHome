@@ -23,6 +23,8 @@ const modules = async () => {
 const specs = async () => new Map(await Promise.all((await readdir(SPECS, { recursive: true })).filter(f => f.endsWith('spec.md')).sort()
   .map(async f => [f.slice(0, -'/spec.md'.length), [...(await readFile(new URL(f, SPECS), 'utf8')).matchAll(/^### Requirement: (.+)$/gm)].map(m => m[1].trim())] as const)));
 
+// also: Backend code is in modules
+// also: Every spec has its code
 test('Every module has a spec: and every spec a module and a note', async () => {
   assert.deepEqual((await readdir(BACKEND)).sort(), ['main.ts', 'modules', 'shared']);
   const inCode = [
@@ -85,6 +87,7 @@ async function imports() {
   return found;
 }
 
+// also: Modules use only modules and shared code
 test('Modules are used through their index: and use nothing but modules and shared code', async () => {
   const wrong: string[] = [];
   for (const i of await imports()) {

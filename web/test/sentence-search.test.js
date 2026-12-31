@@ -5,7 +5,7 @@ import { parse } from '../src/sentence-search/index.js';
 const names = ['ngõ 12 Trần Duy Hưng Cầu Giấy', 'đường Láng Đống Đa', 'phố Đội Cấn Ba Đình'];
 const read = (s, o) => parse(s, { names, ...o });
 
-// also: District and bedrooms
+// also: District from the sentence
 test('Kind from the sentence: a room wish: kind, district, a price the house range cannot hold', () => {
   const r = read('phòng trọ Cầu Giấy dưới 4tr');
   assert.deepEqual([r.types, r.area, r.lo, r.hi], [['room'], 'Cầu Giấy', 1, 4]);
@@ -18,11 +18,12 @@ test('Prices as written: prices as people write them', () => {
   assert.equal(read('nhà nguyên căn trên 20tr').lo, 20);
 });
 // also: Amenities
-test('District and bedrooms: a house wish as before', () => {
+// also: District from the sentence
+test('Bedrooms from the sentence: a house wish as before', () => {
   const r = read('3 phòng ngủ ở Long Biên, dưới 20 triệu, có sân vườn, nuôi mèo');
   assert.deepEqual([r.types, r.room, r.area, r.hi, r.am], [null, '3', 'Long Biên', 20, { pet: true, yard: true }]);
 });
-test('Kind from the sentence: a small price with no kind searches both kinds', () => {
+test('A price no chosen kind has: a small price with no kind searches both kinds', () => {
   const r = read('dưới 5 triệu ở Đống Đa');
   assert.deepEqual([r.types, r.lo, r.hi], [['house', 'room'], 1, 5]);
   assert.equal(read('dưới 5 triệu', { kinds: ['room'] }).types, null);

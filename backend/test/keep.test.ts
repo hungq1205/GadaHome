@@ -62,7 +62,6 @@ function describe() {
     assert.equal((await take(post('2', 'hai phong', [room(), room()]))).published, 2);
   });
 
-  // also: Reposts renew
   test('Removed stays removed: a listing taken off by hand stays off after a repost and a sweep', async () => {
     const id = listingId('test', '3', 0);
     await take(post('3', 'phong ba', [room()]));
@@ -72,14 +71,17 @@ function describe() {
     assert.equal(await status(id), 'hidden');
   });
 
-  // also: Statuses and kinds
+  // also: Only numbers above zero
+  // also: Statuses
+  // also: Kinds
   test('Unknown stays empty: what a post did not say stays empty, and the table refuses unknown statuses and kinds', async () => {
     const id = listingId('test', '4', 0);
     await take(post('4', 'phong bon', [room()]));
     const l = (await db.query('SELECT price_from, price_to, area_m2, bedrooms, furnishing, pets, elevator FROM listings WHERE id = $1', [id])).rows[0];
     assert.deepEqual(Object.values(l), Array(7).fill(null));
     await take(post('4b', 'phong bon gia khong', [room({ price_from: 0 })]));
-    assert.equal((await db.query('SELECT price_from FROM listings WHERE id = $1', [listingId('test', '4b', 0)])).rows[0].price_from, null);
+    const zero = (await db.query('SELECT price_from, details FROM listings WHERE id = $1', [listingId('test', '4b', 0)])).rows[0];
+    assert.deepEqual([zero.price_from, zero.details.price_from_text], [null, 0]);
     await assert.rejects(db.query("UPDATE listings SET status = 'sold' WHERE id = $1", [id]), /check/);
     await assert.rejects(db.query("UPDATE listings SET kind = 'office' WHERE id = $1", [id]), /check/);
   });
@@ -95,6 +97,7 @@ function describe() {
     assert.equal(runs, 1);
   });
 
+  // also: A migration applies completely or not at all
   test('Migrations run once: a migration runs once, and one that fails leaves nothing', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'migrations-'));
     const at = pathToFileURL(dir + '/');

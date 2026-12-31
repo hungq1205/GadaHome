@@ -31,17 +31,30 @@ No test names these requirements yet.
 - Loading failure
 - The map never holds the search up
 - Cards are drawn in steps
-- Price filter
+- Price slider ends
+- Homes with no price
+- Starting view
+- Clearing the filters
+- Kind filter
+- Bedroom filter
+- Shared beds are not shown
 - Amenity filters
+- A balcony counts as a yard
+- Text box
+- A place in the text narrows
+- Text that is not understood narrows
 - Nothing matches
-- Page addresses
+- A way out of no matches
+- Search page address
+- Listing address
 - Ways to reach
+- Zalo on the listing page
 - Report buttons
+- Thanks at once
+- A failed report can be sent again
+- Samples have no report buttons
 - Grouped pins open
 - Rough pins look rough
-- Starting view
-- Kind and bedroom filters
-- Text box
 - Unknown is not no
 
 ## What it is made of
