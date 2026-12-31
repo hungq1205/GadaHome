@@ -9,6 +9,7 @@
 - [x] 0.5 Show and export the collected posts from files on this computer; tests in `dashboard/server/collected.test.ts` pass, and none of their names, numbers or texts is in the build
 - [x] 0.6 Pick a point on a map, and a button that finds the address; tests in `dashboard/src/place.test.ts` pass, and it was tried in the browser
 - [x] 0.7 Choose the version of each module in Configuration; tests pass, and switching was tried in the browser with a stand-in for the map engine
+- [x] 0.9 A password in front of the page and the data before other devices can reach it; tests in `dashboard/server/serve.test.ts` pass, and it was tried over the network address
 - [ ] 0.8 Run the real map engine and compare its points with the map names on the 608 collected homes
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.

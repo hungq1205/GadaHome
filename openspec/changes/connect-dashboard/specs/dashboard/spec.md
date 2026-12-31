@@ -142,7 +142,7 @@ The owner SHALL choose the place an export goes to, and one that is switched off
 - **THEN** File can be chosen and GadaHome database cannot
 
 ### Requirement: DSH-17 Runs without the backend
-The dashboard SHALL open at port 3000 of the owner's computer without the backend or the database, and not from another computer.
+The dashboard SHALL open at port 3000 of the owner's computer without the backend or the database.
 
 #### Scenario: Nothing else runs
 - **GIVEN** no backend and no database
@@ -150,7 +150,7 @@ The dashboard SHALL open at port 3000 of the owner's computer without the backen
 - **THEN** the dashboard is there
 
 ### Requirement: DSH-18 Collected posts stay on the computer
-The dashboard SHALL show the collected posts found on its computer, and MUST NOT give them to another computer, another site or the build.
+The dashboard SHALL show the collected posts found on its computer, and MUST NOT give them to another site, to the build, or to another device that has not signed in.
 
 #### Scenario: Another site asks
 - **GIVEN** collected posts on this computer
@@ -219,3 +219,21 @@ Looking up an address and showing the map MUST NOT send an address or a post to 
 - **GIVEN** a map engine set to another computer
 - **WHEN** an address is looked up
 - **THEN** it is refused
+
+### Requirement: DSH-25 Other devices need the password
+Without a password the dashboard SHALL answer its own computer only. With one it SHALL answer other devices, and MUST NOT give the page or any data before the password.
+
+#### Scenario: No password set
+- **GIVEN** no password
+- **WHEN** another device opens the dashboard
+- **THEN** it gets no answer
+
+#### Scenario: Not signed in
+- **GIVEN** a password is set
+- **WHEN** a device asks for the posts without signing in
+- **THEN** it is refused
+
+#### Scenario: Guessing
+- **GIVEN** five wrong passwords from one address
+- **WHEN** it tries again
+- **THEN** it has to wait, longer each time

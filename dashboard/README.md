@@ -8,15 +8,24 @@ The owner's screens for collecting, reading and reviewing posts: Overview, Posts
 
     npm install
     npm start          # builds it and opens it at http://localhost:3000, on this computer only
+    npm run password   # sets a password; from then on other devices can open it too
     npm run dev        # the same address, and follows changes to the code
     npm test           # the rules in src/data.ts and src/export.ts
     npm run build      # one file, dist/index.html, that opens without a server
 
 It is an app of its own beside `web/`, because it uses newer versions of React and Vite and the public site is built from `web/` only.
 
+## From other devices
+
+Without a password the dashboard answers this computer only. `npm run password` asks for one in the terminal and restarts the dashboard, which then answers on every address of this computer, always with the password. Only a hash is kept, in `~/.config/gada-dashboard/password`. To close it again, delete that file and restart.
+
+- Five wrong tries make that address wait, longer each time. A sign-in lasts a week, or until the dashboard restarts.
+- It is plain http: on the way, the password and the posts can be read by whoever controls the network. For use over the internet a private network such as Tailscale, or https in front, is safer.
+- `npm run dev` stays on this computer.
+
 ## Collected posts
 
-Put `facebook-posts-merged.json` (the posts) and `extractions-621.json` (what was read from each; these are labels, not the model's answers) in a folder named `collected` beside this repository, or name another folder in `GADA_COLLECTED`. `npm start` and `npm run dev` hand them to the page on this computer only; they never go into the build. Without them the page says "Sample data".
+Put `facebook-posts-merged.json` (the posts) and `extractions-621.json` (what was read from each; these are labels, not the model's answers) in a folder named `collected` beside this repository, or name another folder in `GADA_COLLECTED`. `npm start` and `npm run dev` hand them to the page, on another device only after the password; they never go into the build. Without them the page says "Sample data".
 
 - Posts and readings are joined by `source` and `source_row`, as the backend's import does, and the backend's locator gives the map points.
 - What you change is kept in the browser. Clearing the browser's data for this address clears it. Accounts are not kept.
@@ -39,6 +48,7 @@ The map for picking a point comes from OpenStreetMap, which sees the part of the
 | `server/collected.ts`, `src/collected.ts` | reading the collected posts from this computer, and putting them in place of the made-up ones |
 | `src/modules.ts` | the versions of each module, and which one is chosen |
 | `src/place.ts`, `src/MapPicker.tsx` | finding an address, and picking a point on the map |
+| `server/serve.ts`, `server/password.ts` | serving the page, and the password in front of it |
 | `server/map-engine.ts` | asking the local map engine |
 | `src/export.ts`, `src/ExportPosts.tsx` | exporting posts: what is exported, the places it can go, and the window for it |
 | `src/marks.tsx`, `src/ui.tsx` | status icons with their hints, and shared pieces |
