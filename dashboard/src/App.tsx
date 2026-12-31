@@ -14,6 +14,7 @@ import { Configuration } from "./Configuration";
 import { Empty, Head, Panel, ScopeSelect, Seg, Shell } from "./ui";
 import { Thumb } from "./Photos";
 import { Detail } from "./Detail";
+import { ExportPosts } from "./ExportPosts";
 import { Hint, KindIcon, listingMarks, type Mark, MarkIcon, Marks, MARKS, postMarks } from "./marks";
 
 const NAV = [
@@ -215,6 +216,7 @@ function Posts() {
   return (
     <>
       <Head title="Posts">
+        <ExportPosts posts={list} ids={ids} />
         {!db.auto && waiting > 0 && <Button size="small" onClick={process}>Process {waiting}</Button>}
         <Hint label={db.auto ? "New posts are processed by themselves" : "New posts wait for you"} className="gap-2"><RiFlashlightLine className="size-5 text-foreground-icon-secondary" aria-hidden /><Switch aria-label="Process new posts by themselves" isSelected={db.auto} onChange={(v) => change(() => { db.auto = v; })} /></Hint>
       </Head>

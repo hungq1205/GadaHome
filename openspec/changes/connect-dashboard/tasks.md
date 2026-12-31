@@ -1,5 +1,14 @@
 # Tasks
 
+## 0. Export, before the rest
+
+- [x] 0.1 One interface for the places to export to, with the file exporter on and the database one off; tests in `dashboard/src/export.test.ts` pass
+- [x] 0.2 CSV and JSON, for all time or a time range; the tests read the CSV back and compare it with the posts
+- [x] 0.3 The export window in Posts; tried in the browser at desktop and phone size
+- [x] 0.4 Port 3000 on this computer only; tried in the browser with the backend and the database off
+
+Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
+
 ## 1. Shared ground
 
 - [ ] 1.1 Move the token check to shared code and use it in Moderation; the tests of MOD-08 to MOD-10 pass unchanged
