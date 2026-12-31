@@ -21,7 +21,7 @@ Double-click `serve.bat` in the Gada folder. It serves the folder with Python an
 ```
 cd web
 npm install
-npm test         # the sentence rules
+npm test         # the tests of the web modules
 npm run dev      # opens http://localhost:5180 (or double-click dev.bat in the Gada folder)
 npm run build    # writes ../site here; in GitHub Actions writes dist/, deployed to GitHub Pages on every push to main
 ```
@@ -40,7 +40,7 @@ Without `--mode real` the site shows the samples, as before. In real mode the in
 - `src/search/`: `Search.jsx` (page, and how it comes in and leaves), `map.js` (the map and its markers), `Filters.jsx`, `Results.jsx`, `Detail.jsx`, `parts.jsx` (text box, menu, map buttons, the card on a marker), `data.js`, `search.css`
 - Rooms (the "Phòng trọ" type): `src/search/Room.jsx` (card, side sheet, the room's own page), `rooms.js` (sample rooms and what is shown of them), `room.css`. `#/search/room` opens on the rooms and `#/search/room/<id>` on one room's page
 - `src/home/`: `Home.jsx` (page), `Sidebar.jsx`, `Composer.jsx` (text box), `Previews.jsx`, `Ambient.jsx`, `garden.js`, `plants.js`, `kit.js`, `tuck.js` (homes going behind the text box), `finding.js`, `graphics.js`, `home.css`
-- `src/pin-placer/`, `src/sentence-search/`, `src/saved/`: web modules, designed in `../design/`
+- `src/pin-placer/`, `src/sentence-search/`, `src/saved/`: web modules, specified in `../openspec/specs/web/`
 - `src/lab/`: page for tuning the background
 - `src/lib/motion.js`: shared springs, easing and squash helpers
 - `src/lib/homeIcons.js`: the icon on a marker for each kind of home (`house`, `apt`, `room`, `share`)

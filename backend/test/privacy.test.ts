@@ -5,11 +5,11 @@ import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
-import { reviewRoutes } from '../src/review/index.ts';
+import { reviewRoutes } from '../src/modules/moderation/index.ts';
 
 const src = new URL('../src/', import.meta.url);
 
-test('SYS-T8 started with no HOST, the server can be reached from this computer only', async () => {
+test('Local by default: started with no HOST, the server can be reached from this computer only', async () => {
   const { HOST, ADMIN_TOKEN, MAP_NAMES, ...env } = process.env;
   // a database address where nothing answers: listening does not need one
   const server = spawn(process.execPath, [fileURLToPath(new URL('main.ts', src))], { env: { ...env, PORT: '0', DATABASE_URL: 'postgres://nobody:none@127.0.0.1:1/none' } });
@@ -28,8 +28,8 @@ test('SYS-T8 started with no HOST, the server can be reached from this computer 
   } finally { server.kill(); }
 });
 
-test('LOC-T9 the Locator asks nobody: its code uses no package and no network', async () => {
-  const dir = new URL('locator/', src);
+test('Nothing sent out: the Locator asks nobody: its code uses no package and no network', async () => {
+  const dir = new URL('modules/locator/', src);
   for (const file of (await readdir(dir, { recursive: true })).filter(f => f.endsWith('.ts'))) {
     const code = await readFile(new URL(file, dir), 'utf8');
     assert.doesNotMatch(code, /\bfetch\s*\(|WebSocket|XMLHttpRequest|process\.env|import\s*\(/, file);
@@ -37,7 +37,7 @@ test('LOC-T9 the Locator asks nobody: its code uses no package and no network', 
   }
 });
 
-test('REV-T5 after a hundred wrong tokens in a day, even the right one waits', async t => {
+test('Wrong tokens wait: after a hundred wrong tokens in a day, even the right one waits', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 0 });
   const app = Fastify(), token = 'a-made-up-token-for-tests';
   reviewRoutes(app, {} as never, { token });
@@ -52,8 +52,8 @@ test('REV-T5 after a hundred wrong tokens in a day, even the right one waits', a
   await app.close();
 });
 
-test('REV-T6 the review page puts post text on screen as text only', async () => {
-  const code = await readFile(new URL('review/admin-page/page.js', src), 'utf8');
+test('Post text never runs: the review page puts post text on screen as text only', async () => {
+  const code = await readFile(new URL('modules/moderation/page.js', src), 'utf8');
   assert.doesNotMatch(code, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\b|new Function|setAttribute|srcdoc/);
   assert.match(code, /textContent: l\.text/);
   assert.match(code, /\/\^https:\\\/\\\/\/\.test/);            // a link from a post must be https
