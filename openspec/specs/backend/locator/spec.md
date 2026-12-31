@@ -1,19 +1,103 @@
 # Locator Specification
 
 ## Purpose
-Turns the address words of one home into a map point and says how exact that point is, for new listings and for addresses the owner corrects. It does not draw pins, decide what is shown or store anything. A wrong point is worse than no point.
+Turns the address words of one home into a map point, and says how exact that point is. It is used for new listings and for addresses the owner corrects. It does not draw pins, decide what is shown or store anything. A wrong point is worse than no point.
+
+The drawings and tables here are the overview. The requirements below are the rules, and they win if the two differ.
+
+**How it decides**
+
+```mermaid
+%%{init: {'theme': 'neutral'}}%%
+stateDiagram-v2
+    state "Find the map names in the address" as Find
+    state "Put the names in order" as Order
+    state "Answer the middle point of the name" as Point
+    state "Answer the district centre" as Centre
+    state "Answer no point" as Nothing
+    state more <<choice>>
+    state known <<choice>>
+    state inside <<choice>>
+    state spread <<choice>>
+    state left <<choice>>
+    [*] --> Find
+    Find --> Order
+    Order --> more
+    more --> known : [a name to try]
+    known --> inside : [district known]
+    known --> spread : [no district]
+    inside --> Point : [places inside the district]
+    inside --> more : [none inside]
+    spread --> Point : [one place]
+    spread --> more : [spread out]
+    more --> left : [no name left]
+    left --> Centre : [district known]
+    left --> Nothing : [no district]
+    Point --> [*]
+    Centre --> [*]
+    Nothing --> [*]
+```
+
+**On the map**
+
+![How the district, the 1.5 km rule and the 12 km rule choose a point](map-rules.svg)
+
+**What comes out**
+
+| `match` | The point is | `lat`, `lon` | `name` |
+| --- | --- | --- | --- |
+| `building` | a named building | filled | the building |
+| `street` | a named street or lane | filled | the street |
+| `area` | a village or neighbourhood | filled | the area |
+| `district` | the district's centre | filled | the district |
+| `none` | nowhere | empty | empty |
+
+**Which words count as a name**
+
+| In the address | Counts | Why |
+| --- | --- | --- |
+| `Hoa Sữa`, `hoa sua`, `HOA SỮA` | yes | capitals and accents do not matter |
+| `ngõ 72`, `số 5` | no | a number is not a name |
+| `Hà Nội`, `chung cư` | no | a general word |
+| `đường Sen`, `ngõ 5 Sen` | yes | one word, after a road word |
+| `toà Sen` | no | one word, no road word |
+| `Cầu Giấy`, district known | no | a district's name, no road word |
+| `phố Cầu Giấy` | yes | a road word comes first |
+
+**Which name is tried first**
+
+| Order | Kind of name | Example |
+| --- | --- | --- |
+| 1 | given as a road | `đường Hoa Sữa` |
+| 2 | any other name | `Làng Cốm` |
+| 3 | after `gần`, `sát` or `cạnh` | `gần phố Hoa Sữa` |
+| 4 | a district's name with no road word, only when the district is unknown | `Cầu Giấy` |
+
+Inside one row, the name written first is tried first. In row 3, one given as a road goes before the others. One name shared by several kinds is tried as a building, then a street, then an area.
+
+**Decision table** (for each name in that order, the first row that fits)
+
+| Case | District | A name to try | Its places | Result |
+| --- | --- | --- | --- | --- |
+| 1 | known | yes | some inside the district | the middle of those inside |
+| 2 | known | yes | none inside | next name |
+| 3 | known | no | | district centre |
+| 4 | unknown | yes | same words already found spread out, and these are over 12 km from the city centre | next name |
+| 5 | unknown | yes | all within 1.5 km of the most central one | the middle |
+| 6 | unknown | yes | spread wider | next name |
+| 7 | unknown | no | | no point |
 
 ## Requirements
 
 ### Requirement: Four values always
-The Locator SHALL answer every address and district, either of which may be missing, with `lat`, `lon` (degrees, WGS 84), `match` and `name`.
+Every answer SHALL hold `lat`, `lon` (degrees, WGS 84), `match` and `name`, even when the address or the district is missing.
 
 #### Scenario: Nothing given
 - **WHEN** the address and the district are both missing
 - **THEN** the answer holds `lat`, `lon`, `match` and `name`
 
 ### Requirement: Match says what was found
-The `match` value SHALL be `building`, `street` or `area` after the kind of name found, `district` for a district centre and `none` otherwise.
+`match` SHALL say what the point stands for: `building`, `street`, `area`, `district` or `none`.
 
 #### Scenario: Each kind of answer
 - **WHEN** addresses name a building, a street, an area, only a district, and nothing
@@ -67,7 +151,7 @@ Names SHALL be matched ignoring capital letters and accents.
 - **THEN** the point is on that street
 
 ### Requirement: Kinds with the same words
-When one name is shared by a building, a street and an area, the Locator SHALL prefer them in that order.
+One name shared by several kinds SHALL be taken as a building first, then a street, then an area.
 
 #### Scenario: A building before a street
 - **GIVEN** a map with a building `Tòa Hoa Sữa` and a street `Phố Tòa Hoa Sữa`
@@ -96,7 +180,7 @@ The Locator MUST NOT place a home by a general word such as `Hà Nội` or `chun
 - **THEN** `match` is `none`
 
 ### Requirement: One-word names need a road word
-A name of one word SHALL count only after `đường`, `phố`, `ngõ`, `ngách` or `hẻm`, with at most one number between them.
+A one-word name SHALL count only after `đường`, `phố`, `ngõ`, `ngách` or `hẻm`, with at most one number between.
 
 #### Scenario: One word after a road word
 - **GIVEN** a map with the street `Đường Sen`
@@ -114,7 +198,7 @@ A name of one word SHALL count only after `đường`, `phố`, `ngõ`, `ngách`
 - **THEN** `match` is `none`
 
 ### Requirement: A road wins
-When an address holds several names, the Locator SHALL prefer one given as a road. Nearby names and bare district names still come after the others, as said below.
+A name given as a road SHALL be preferred. Nearby names and bare district names still come last.
 
 #### Scenario: The road is second
 - **GIVEN** a map with the area `Làng Cốm` and the street `Phố Hoa Sữa`
@@ -122,7 +206,7 @@ When an address holds several names, the Locator SHALL prefer one given as a roa
 - **THEN** the point is on `Phố Hoa Sữa`
 
 ### Requirement: Otherwise the first name wins
-Between names that the other rules here leave equal, the Locator SHALL take the first, because addresses run from small to large.
+Between names that are otherwise equal, the first in the address SHALL win.
 
 #### Scenario: No road word
 - **GIVEN** a map with the area `Làng Cốm` and the street `Phố Hoa Sữa`
@@ -130,7 +214,7 @@ Between names that the other rules here leave equal, the Locator SHALL take the 
 - **THEN** the point is in `Làng Cốm`
 
 ### Requirement: Nearby names come last
-A name after `gần`, `sát` or `cạnh` SHALL be used only when nothing else matches, apart from a district's name.
+A name after `gần`, `sát` or `cạnh` SHALL be used only when nothing else matches, district names aside.
 
 #### Scenario: A nearby road and another name
 - **GIVEN** a map with the area `Làng Cốm` and the street `Phố Hoa Sữa`
@@ -143,7 +227,7 @@ A name after `gần`, `sát` or `cạnh` SHALL be used only when nothing else ma
 - **THEN** the point is on `Phố Hoa Sữa`
 
 ### Requirement: District names come last
-A district's name that no road word comes before SHALL be used only when no other name matches.
+A district's name with no road word before it SHALL be used only when no other name matches.
 
 #### Scenario: A district name written first
 - **GIVEN** a map with the street `Phố Cầu Giấy` and the area `Làng Cốm`
@@ -156,7 +240,14 @@ A district's name that no road word comes before SHALL be used only when no othe
 - **THEN** the point is on `Phố Hoa Sữa`
 
 ### Requirement: Known districts
-A district SHALL count only when it is one of these, spelled so: Ba Đình, Hoàn Kiếm, Đống Đa, Hai Bà Trưng, Cầu Giấy, Tây Hồ, Thanh Xuân, Hoàng Mai, Long Biên, Hà Đông, Nam Từ Liêm, Bắc Từ Liêm, Thanh Trì, Gia Lâm, Đông Anh, Hoài Đức.
+Only these names, spelled so, SHALL count as a district:
+
+| | | | |
+| --- | --- | --- | --- |
+| Ba Đình | Hoàn Kiếm | Đống Đa | Hai Bà Trưng |
+| Cầu Giấy | Tây Hồ | Thanh Xuân | Hoàng Mai |
+| Long Biên | Hà Đông | Nam Từ Liêm | Bắc Từ Liêm |
+| Thanh Trì | Gia Lâm | Đông Anh | Hoài Đức |
 
 #### Scenario: A district that is not on the list
 - **WHEN** the district is `toString` and the address names nothing
@@ -167,7 +258,7 @@ A district SHALL count only when it is one of these, spelled so: Ba Đình, Hoà
 - **THEN** `match` is `none`
 
 ### Requirement: A point stays in its district
-When the district is known, a point found by name SHALL lie within that district's radius of its centre.
+With a district known, a named point SHALL lie within that district's radius of its centre.
 
 #### Scenario: The district picks between two streets
 - **GIVEN** a street name used in Hà Đông and in Đông Anh
@@ -180,7 +271,7 @@ When the district is known, a point found by name SHALL lie within that district
 - **THEN** the point is the centre of Đống Đa and `match` is `district`
 
 ### Requirement: District as a fallback
-When the district is known and no name fits, the Locator SHALL answer with the district's centre.
+With a district known and no name fitting, the answer SHALL be the district's centre.
 
 #### Scenario: Only the district helps
 - **WHEN** the address is `168 ngõ nhỏ` in `Hoàng Mai`
@@ -191,7 +282,7 @@ When the district is known and no name fits, the Locator SHALL answer with the d
 - **THEN** the point is the centre of Tây Hồ
 
 ### Requirement: A district name is not a street
-When the district is known, a district's name in the address SHALL NOT count as a street unless a road word comes before it.
+With a district known, a district's name SHALL NOT count as a street unless a road word comes before it.
 
 #### Scenario: The district's name repeated in the address
 - **GIVEN** a map with the street `Phố Cầu Giấy`
@@ -209,7 +300,7 @@ When the district is known, a district's name in the address SHALL NOT count as 
 - **THEN** `match` is `street`
 
 ### Requirement: No district and several places
-Without a district, the Locator SHALL give a point only for a name whose places all lie within 1.5 km of the most central one.
+Without a district, a name SHALL give a point only when all its places lie within 1.5 km of the most central one.
 
 #### Scenario: Two streets far apart
 - **GIVEN** a street name used in two places kilometres apart
@@ -222,7 +313,7 @@ Without a district, the Locator SHALL give a point only for a name whose places 
 - **THEN** `match` is `street`
 
 ### Requirement: A far village does not stand in
-When a street name is that widely spread, an area with the same name SHALL count only within 12 km of the city centre.
+For a street name spread that widely, an area of the same name SHALL count only within 12 km of the city centre.
 
 #### Scenario: A village far out
 - **GIVEN** such a street name, also used by a village more than 12 km out
@@ -243,7 +334,7 @@ Every point SHALL be one the map data holds, or a district centre.
 - **THEN** the answer is one of those points
 
 ### Requirement: The middle point of a name
-For a name drawn by several points, the Locator SHALL answer with the one closest to the rest.
+Of the several points of a name, the answer SHALL be the one closest to the rest.
 
 #### Scenario: A street with three points
 - **GIVEN** a street drawn by three points in a line
