@@ -32,17 +32,20 @@ export function districtEstimate(address: string | null, district: string | null
   return d ? { lat: DISTRICTS[d].lat, lon: DISTRICTS[d].lon, match: "district", name: d } : NOWHERE;
 }
 /** Shorter runs of words inside a part, longest first: "gan cho nha xanh" also holds "nha xanh". */
-export function shorter(asks: { text: string; number: string | null }[]) {
+export function shorter(asks: { text: string }[]) {
   const seen = new Set(asks.map((q) => q.text)), out: string[] = [];
   for (const q of asks) { const t = q.text.split(" "); for (let n = Math.min(4, t.length - 1); n >= 2; n--) for (let i = 0; i + n <= t.length; i++) { const s = bare(t.slice(i, i + n).join(" ")); if (s.includes(" ") && s !== CITY && !seen.has(s)) { seen.add(s); out.push(s); } } }
   return out.slice(0, 10);
 }
+const CENTRE: [number, number] = [21.028, 105.852], CITY_KM = 18;
+/** "Ngõ 218 Phố Tây Sơn" and "ngõ 218 Tây Sơn" are one alley. */
+const same = (name: string, asked: string) => (/^(ngo|ngach|hem|kiet) /.test(asked) ? words(name).filter((w: string) => !ROADS.has(w)).join(" ") : bare(name)) === asked;
 const CITY = "ha noi", NOWHERE: Spot = { lat: null, lon: null, match: "none", name: null };
 const bare = (s: string) => { const t: string[] = words(s); return (t.length > 1 && (ROADS.has(t[0]) || (t[0] === "truong" && t[1] === "dai")) ? t.slice(1) : t).join(" "); };
 
 /** What to ask, the most exact first: "Số 5 ngõ 72 Hoa Bằng, Cầu Giấy" gives "5 hoa bang", then "hoa bang", then "cau giay". */
-export function questions(address: string): { text: string; number: string | null }[] {
-  const out: { text: string; number: string | null }[] = [];
+export function questions(address: string): { text: string; number: string | null; road?: boolean }[] {
+  const out: { text: string; number: string | null; road?: boolean }[] = [];
   for (const part of address.split(/[,;()\n–]| - /)) {
     const t: string[] = words(part);
     let at = 0, number: string | null = null;
@@ -51,10 +54,13 @@ export function questions(address: string): { text: string; number: string | nul
       if (/^\d/.test(t[at]) && number === null && !/^(ngo|ngach|hem|kiet)$/.test(t[at - 1] ?? "")) number = t[at];
       at++;
     }
-    const name = bare(t.slice(at).join(" "));
+    const name = bare(t.slice(at).join(" ")), road = ROADS.has(t[at]);
     if (name.length < 3 || name === CITY) continue;
-    if (number) out.push({ text: name, number });
-    out.push({ text: name, number: null });
+    if (number) out.push({ text: name, number, road });
+    // an alley has its own name on the map, "Ngõ 218 Phố Tây Sơn": it is asked for before the street it leaves
+    const alley = t.findIndex((w, i) => i < at && /^(ngo|ngach|hem|kiet)$/.test(w) && /^\d/.test(t[i + 1] ?? ""));
+    if (alley >= 0) out.push({ text: `${t[alley]} ${t[alley + 1]} ${name}`, number: null, road: true });
+    out.push({ text: name, number: null, road });
   }
   return out;
 }
@@ -82,14 +88,16 @@ export function createEngineLocator(base: string, ask: Ask = photon(base)) {
       let given: Feature[];
       try { given = await ask(question); } catch (e) { note?.(question, "no answer from the map engine"); throw e; }
       if (!given.length) note?.(question, "nothing found");
-      for (const f of given) {
+      // of places with one name: those in the city first, and the street when the address calls it one
+      const rank = (f: Feature) => (km([f.geometry.coordinates[1], f.geometry.coordinates[0]], CENTRE) > CITY_KM ? 2 : 0) + (q.road && f.properties.type !== "street" ? 1 : 0);
+      for (const f of [...given].sort((a, b) => rank(a) - rank(b))) {
         const p = f.properties, [lon, lat] = f.geometry.coordinates;
         const far = area ? km([lat, lon], [area.lat, area.lon]) : 0;
         let match: Match | null = null, passed = "";
         if (area && far > area.km) passed = `${far.toFixed(1)} km from the centre of ${district}`;          // same name, other part of the city
         else if (q.number) { if (words(p.housenumber ?? "").join(" ") === q.number && bare(p.street ?? "") === q.text) match = "building"; }
         // the engine also gives names that only start like the question, such as a shop named after the street
-        else if (bare(p.name ?? "") === q.text) { if (onlyDistrict(p.name ?? null, address)) passed = "only the district, so something more exact comes first"; else match = kindOf(p.type ?? ""); }
+        else if (same(p.name ?? "", q.text)) { if (onlyDistrict(p.name ?? null, address)) passed = "only the district, so something more exact comes first"; else match = kindOf(p.type ?? ""); }
         if (!match && !passed) passed = q.number ? "not that house number on that street" : "the name is not exactly that";
         const taken = !!match && !chosen;
         if (taken) chosen = { lat, lon, match: match!, name: p.name ?? null };
