@@ -1,0 +1,12 @@
+schema: spec-driven
+
+context: |
+  GadaHome is a Hanoi rental map fed by posts from Facebook groups. TypeScript on Node 22, PostgreSQL with PostGIS, React.
+  The backend is business modules under backend/src/modules/ with shared code beside them.
+  The repository is public: no real names, phone numbers, post text or secrets in specs, examples or tests.
+
+rules:
+  specs:
+    - A spec says what a module does, in plain short sentences. File names, libraries and methods go in design.md.
+    - 'Every requirement has a scenario with made-up data, and a test titled "<requirement>: <scenario>".'
+    - A spec holds only what works today. What is wanted but not built stays in an open change.
