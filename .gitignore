@@ -15,6 +15,7 @@
 !/dev.bat
 !/serve.bat
 !/web/
+!/dashboard/
 !/backend/
 !/reports/
 !/crawler/
