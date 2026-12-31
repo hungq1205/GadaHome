@@ -7,5 +7,7 @@ What it must do is in [the spec](../../openspec/specs/web/home/spec.md). The scr
 No test names these requirements yet.
 
 - The wish fills the filters
+- A click wins over the text
 - Search from the front page
+- Picture row
 - No empty picture row

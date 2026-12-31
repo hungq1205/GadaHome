@@ -38,6 +38,7 @@ No test names these requirements yet.
 - Other tabs
 - Unmarking can be undone
 - Gone listings are not counted
+- Marks outlast their listings
 
 ## What it is made of
 

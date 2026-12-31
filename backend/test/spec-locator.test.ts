@@ -10,35 +10,64 @@ const locate = createLocator({
     'Phố Hoa Sữa': [[21.040, 105.775]], 'Đường Sen': [[21.015, 105.810]], 'Ngõ 72': [[20.980, 105.840]],
     'Phố Cầu Giấy': [[21.033, 105.795]], 'Phố Bến Cũ': [[20.970, 105.775], [21.140, 105.850]], 'Phố Xóm Mới': [[20.970, 105.775], [21.140, 105.850]],
     'Phố Tòa Hoa Sữa': [[21.050, 105.800]], 'Phố Hai Đầu': [[20.970, 105.775], [21.140, 105.850]], 'Phố Dài': [[21.000, 105.800], [21.004, 105.800], [21.012, 105.800]],
+    'Phố Hoa Đào': [[21.025, 105.780]], 'Phố Đống Đa': [[21.034, 105.791]],
   },
-  buildings: { 'Tòa Hoa Sữa': [[21.041, 105.776]] },
-  places: { 'Làng Cốm': [[21.030, 105.790]], 'Bến Cũ': [[20.750, 105.500]], 'Xóm Mới': [[20.975, 105.795]] },
+  buildings: { 'Tòa Hoa Sữa': [[21.041, 105.776]], 'Chung Cư': [[21.012, 105.812]] },
+  places: { 'Làng Cốm': [[21.030, 105.790]], 'Bến Cũ': [[20.750, 105.500]], 'Xóm Mới': [[20.975, 105.795]], 'Hoa Đào': [[21.026, 105.781]], 'Hà Nội': [[21.028, 105.852]] },
 });
 const none = { lat: null, lon: null, match: 'none', name: null };
 
-test('Answer shape: Nothing to go on', () => assert.deepEqual(locate('', null), none));
-test('Answer shape: Any text is safe', () => {
-  for (const text of ['🏠', '?!…', 'a '.repeat(5000)]) assert.deepEqual(locate(text, null), locate(text, null));
+test('Four values always: Nothing given', () => assert.deepEqual(Object.keys(locate(null, null)).sort(), ['lat', 'lon', 'match', 'name']));
+test('Match says what was found: Each kind of answer', () =>
+  assert.deepEqual([locate('tòa Hoa Sữa', null), locate('đường Sen', null), locate('Làng Cốm', null), locate('ngõ nhỏ', 'Hoàng Mai'), locate('ngõ nhỏ', null)].map(s => s.match),
+    ['building', 'street', 'area', 'district', 'none']));
+test('Empty only when nothing is found: Nothing to go on', () => assert.deepEqual(locate('', null), none));
+test('Empty only when nothing is found: Something found', () => {
+  const { lat, lon, name } = locate('đường Sen', null);
+  assert.deepEqual([lat, lon, name], [21.015, 105.81, 'Đường Sen']);
 });
-test('Named places: No accents, with house and alley numbers', () =>
+test('Any text is safe: Strange text', () => {
+  for (const text of ['🏠', '?!…', 'a '.repeat(5000)]) assert.doesNotThrow(() => locate(text, null));
+});
+test('Same answer each time: Asked twice', () => assert.deepEqual(locate('12 ngõ 5 Hoa Sữa', null), locate('12 ngõ 5 Hoa Sữa', null)));
+test('Named places: A street with a house number', () => assert.equal(locate('số 5 phố Hoa Sữa', null).name, 'Phố Hoa Sữa'));
+test('Capitals and accents do not matter: No accents, with house and alley numbers', () =>
   assert.deepEqual(locate('12 ngõ 5 hoa sua', 'Cầu Giấy'), { lat: 21.04, lon: 105.775, match: 'street', name: 'Phố Hoa Sữa' }));
-test('Named places: A building before a street of the same words', () => assert.equal(locate('tòa Hoa Sữa', null).match, 'building'));
-test('Words that place nothing: Numbers and general words', () => assert.deepEqual(locate('ngõ 72, Hà Nội, chung cư', null), none));
-test('Words that place nothing: One word after a road word', () => assert.equal(locate('đường Sen', null).match, 'street'));
-test('Words that place nothing: One word on its own', () => assert.equal(locate('toà Sen', null).match, 'none'));
-test('Which name wins: The road wins', () => assert.equal(locate('Làng Cốm, đường Hoa Sữa', null).name, 'Phố Hoa Sữa'));
-test('Which name wins: A nearby name comes last', () => assert.equal(locate('Làng Cốm, gần phố Hoa Sữa', null).name, 'Làng Cốm'));
-test('Known district: The district picks between two streets', () => assert.equal(locate('Bến Cũ', 'Hà Đông').lat, 20.97));
-test('Known district: The only street is elsewhere', () =>
+test('Capitals and accents do not matter: Capital letters', () => assert.equal(locate('HOA SỮA', null).name, 'Phố Hoa Sữa'));
+test('Kinds with the same words: A building before a street', () => assert.equal(locate('tòa Hoa Sữa', null).match, 'building'));
+test('Kinds with the same words: A street before an area', () => assert.equal(locate('Hoa Đào', null).match, 'street'));
+test('Numbers place nothing: A numbered lane', () => assert.deepEqual(locate('ngõ 72', null), none));
+test('General words place nothing: A general word on the map', () => assert.deepEqual(locate('chung cư, Hà Nội', null), none));
+test('One-word names need a road word: One word after a road word', () => assert.equal(locate('đường Sen', null).match, 'street'));
+test('One-word names need a road word: A number between', () => assert.equal(locate('ngõ 5 Sen', null).match, 'street'));
+test('One-word names need a road word: One word on its own', () => assert.equal(locate('toà Sen', null).match, 'none'));
+test('A road wins: The road is second', () => assert.equal(locate('Làng Cốm, đường Hoa Sữa', null).name, 'Phố Hoa Sữa'));
+test('Otherwise the first name wins: No road word', () => assert.equal(locate('Làng Cốm, Hoa Sữa', null).name, 'Làng Cốm'));
+test('Nearby names come last: A nearby road and another name', () => assert.equal(locate('Làng Cốm, gần phố Hoa Sữa', null).name, 'Làng Cốm'));
+test('Nearby names come last: Only a nearby name', () => assert.equal(locate('gần phố Hoa Sữa', null).name, 'Phố Hoa Sữa'));
+test('District names come last: A district name written first', () => assert.equal(locate('Cầu Giấy, Làng Cốm', null).name, 'Làng Cốm'));
+test('District names come last: A nearby name beats it', () => assert.equal(locate('Cầu Giấy, gần phố Hoa Sữa', null).name, 'Phố Hoa Sữa'));
+test('Known districts: A district that is not on the list', () => assert.deepEqual(locate('ngõ nhỏ', 'toString'), none));
+test('Known districts: Spelled another way', () => assert.deepEqual(locate('ngõ nhỏ', 'cau giay'), none));
+test('A point stays in its district: The district picks between two streets', () => assert.equal(locate('Bến Cũ', 'Hà Đông').lat, 20.97));
+test('A point stays in its district: The only street is elsewhere', () =>
   assert.deepEqual(locate('Hoa Sữa', 'Đống Đa'), { lat: 21.016, lon: 105.826, match: 'district', name: 'Đống Đa' }));
-test('Known district: A district that is not on the list', () => assert.deepEqual(locate('ngõ nhỏ', 'toString'), none));
-test('District as a fallback: Only the district helps', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
-test("District as a fallback: The district's name repeated in the address", () => assert.equal(locate('Cầu Giấy', 'Cầu Giấy').match, 'district'));
+test('District as a fallback: Only the district helps', () =>
+  assert.deepEqual(locate('168 ngõ nhỏ', 'Hoàng Mai'), { lat: 20.975, lon: 105.855, match: 'district', name: 'Hoàng Mai' }));
+test('District as a fallback: No address', () => assert.deepEqual(locate(null, 'Tây Hồ'), { lat: 21.069, lon: 105.82, match: 'district', name: 'Tây Hồ' }));
+test("A district name is not a street: The district's name repeated in the address", () => assert.equal(locate('Cầu Giấy', 'Cầu Giấy').match, 'district'));
+test("A district name is not a street: Another district's name", () => assert.equal(locate('Đống Đa', 'Cầu Giấy').match, 'district'));
+test('A district name is not a street: After a road word', () => assert.equal(locate('phố Cầu Giấy', 'Cầu Giấy').match, 'street'));
 test('No district and several places: Two streets far apart', () => assert.equal(locate('phố Hai Đầu', null).match, 'none'));
-test('No district and several places: A far village does not stand in', () => assert.equal(locate('12 Bến Cũ', null).match, 'none'));
-test('No district and several places: A village in the city does', () => assert.equal(locate('12 Xóm Mới', null).match, 'area'));
-test('Real points in Hanoi: A street with several points', () => assert.equal(locate('phố Dài', null).lat, 21.004));
-test('Real points in Hanoi: The shipped map data', async () => {
+test('No district and several places: Places close together', () => assert.equal(locate('phố Dài', null).match, 'street'));
+test('A far village does not stand in: A village far out', () => assert.equal(locate('12 Bến Cũ', null).match, 'none'));
+test('A far village does not stand in: A village in the city', () => assert.equal(locate('12 Xóm Mới', null).match, 'area'));
+test('No invented points: A point from the map', () => {
+  const { lat, lon } = locate('phố Dài', null);
+  assert.ok([21.000, 21.004, 21.012].includes(lat!) && lon === 105.8);
+});
+test('The middle point of a name: A street with three points', () => assert.equal(locate('phố Dài', null).lat, 21.004));
+test('Points are in Hanoi: The shipped map data', async () => {
   const map = JSON.parse(await readFile(new URL('extractor/address-rules/geo.json', root), 'utf8'));
   const points = Object.values(map as Record<string, Record<string, [number, number][]>>).flatMap(group => Object.values(group)).flat();
   assert.ok(points.length > 1000);

@@ -68,8 +68,10 @@ flowchart LR
 
 No test names these requirements yet.
 
+- Migrations run in name order
 - Daily jobs
 - Jobs know nothing of listings
+- Handlers are safe to repeat
 
 ## What it is made of
 
