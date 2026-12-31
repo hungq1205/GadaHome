@@ -1,0 +1,35 @@
+# Tasks
+
+## 1. Shared ground
+
+- [ ] 1.1 Move the token check to shared code and use it in Moderation; the tests of MOD-08 to MOD-10 pass unchanged
+- [ ] 1.2 Split the publish rule in two and hold listings with no price; tests for LIS-11, LIS-12, LIS-13, LIS-44 and MOD-29 pass
+- [ ] 1.3 Add `dashboard` to the architecture test, with its spec and `docs/dashboard.md`; the test of ARC-02 passes
+
+## 2. Posts and Overview
+
+- [ ] 2.1 Migration for `sightings`, `post_versions` and the group's number; it runs twice without a change
+- [ ] 2.2 Record every sighting and keep updates; tests for INT-06 and INT-12 to INT-15 pass
+- [ ] 2.3 List posts and give counts; tests for INT-16 and INT-17 pass, with and without the token
+- [ ] 2.4 Connect Posts and Overview, and delete the sample code they used; tried in the running app with made-up posts
+- [ ] 2.5 Update `docs/backend/intake.md` and `docs/architecture.md`; the architecture tests pass
+
+## 3. Review
+
+- [ ] 3.1 Migration for the reviewed mark; tests for LIS-43 pass
+- [ ] 3.2 Correct every field, give reasons, keep rooms of one post together, take a decision back; tests for MOD-30 to MOD-33 pass
+- [ ] 3.3 Connect Review and serve the dashboard at `/dashboard`; tried at desktop and phone size
+- [ ] 3.4 Delete `page.html`, `page.js` and `page.css`; `/review` leads to the dashboard and the test of MOD-08 passes
+- [ ] 3.5 Update `docs/backend/moderation.md` and `docs/backend/listings.md`; the architecture tests pass
+
+## 4. Configuration
+
+- [ ] 4.1 Module, migration and requests for groups and folders; tests for CON-01 to CON-05 and CON-10 pass
+- [ ] 4.2 Accounts with their logins in the local file; tests for CON-06 to CON-09 pass, and one searches the database and the log for a made-up login
+- [ ] 4.3 Settings, the switch and visits; tests for CON-11 to CON-14 pass
+- [ ] 4.4 Connect the Configuration page and delete the rest of the sample data; tried in the running app
+- [ ] 4.5 Write `docs/backend/configuration.md` and update `docs/architecture.md`; the architecture tests pass
+
+## 5. Together
+
+- [ ] 5.1 Take a made-up post from import to Review to the map in the running app, then import it again with a new price; the counts, the old price and the map are right
