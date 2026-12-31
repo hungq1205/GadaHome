@@ -12,6 +12,8 @@ import { cx } from "@/utils/cx";
 import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef, undoable } from "./data";
 import { Hint } from "./marks";
 import { fieldClass } from "./Detail";
+import { loadCollected } from "./collected";
+import { checkModules, choose, chosen, missing, MODULES } from "./modules";
 import { Head, Panel, Seg, Shell } from "./ui";
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -286,6 +288,38 @@ function Accounts() {
   );
 }
 
+/** Which version of each module does the work, in the order a post goes through them. */
+function Modules() {
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { const again = () => void checkModules(); again(); addEventListener("focus", again); return () => removeEventListener("focus", again); }, []);
+  const set = async (id: string, version: string) => {
+    if (version === chosen(id) || !choose(id, version)) return;
+    if (id !== "locator" || !db.real) return;
+    setBusy(true);
+    const ok = await loadCollected();
+    setBusy(false);
+    toast(ok ? "Every address was looked up again" : "The addresses could not be looked up", { status: ok ? "success" : "error" });
+  };
+  return (
+    <Shell title="Modules"><Panel className="grid gap-px bg-separator-border sm:grid-cols-2 xl:grid-cols-5">
+      {MODULES.map((m) => {
+        const gone = missing(m);
+        return (
+          <div key={m.id} className="flex min-w-0 flex-col gap-2 bg-background-primary-default p-4 sm:max-xl:last:col-span-2">
+            <span className="flex h-5 items-center gap-1.5 text-body-regular text-text-secondary">{m.label}
+              {gone && <Hint label={`${gone.label}: ${gone.why?.toLowerCase()}`}><RiPauseCircleFill role="img" aria-label={`${gone.label}: ${gone.why?.toLowerCase()}`} className="size-4.5 text-chart-8" /></Hint>}
+              {busy && m.id === "locator" && <RiLoader4Line role="img" aria-label="Looking up every address" className="size-4.5 animate-spin text-foreground-icon-tertiary" />}
+            </span>
+            <Select aria-label={m.label} className="w-full" isDisabled={busy} selectedKey={chosen(m.id)} onSelectionChange={(k) => { if (k !== null) void set(m.id, String(k)); }}>
+              {m.versions.map((v) => <SelectItem key={v.id} id={v.id} textValue={v.label} isDisabled={!v.ready}><span className="flex w-full items-center justify-between gap-4"><span className="truncate">{v.label}</span>{!v.ready && <span className="text-body-2-regular">{v.why}</span>}</span></SelectItem>)}
+            </Select>
+          </div>
+        );
+      })}
+    </Panel></Shell>
+  );
+}
+
 const Line = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-14 items-center justify-between gap-4 px-4"><span className="text-body-regular text-text-primary">{label}</span>{children}</div>;
 export function Configuration() {
   const num = (label: string, value: number, set: (v: number) => void, unit = "") => (
@@ -305,6 +339,7 @@ export function Configuration() {
         </Hint>
       </Head>
       <Groups />
+      <Modules />
       <div className="grid gap-4 md:max-xl:grid-cols-2 xl:grid-cols-3">
         <Accounts />
         <Shell title="Stop reading after"><Panel className="divide-y divide-border-button-default">

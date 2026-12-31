@@ -169,3 +169,53 @@ What the owner changes on collected posts, groups and folders SHALL be there whe
 - **GIVEN** a price the owner typed
 - **WHEN** the page is closed and opened
 - **THEN** the price is there
+
+### Requirement: DSH-20 A point is clicked, not typed
+The owner SHALL set a listing's point by clicking a map, and MUST NOT need to type coordinates.
+
+#### Scenario: Pick on the map
+- **GIVEN** a listing without a point
+- **WHEN** the owner clicks a place on the map and sets it
+- **THEN** the listing has that point
+
+### Requirement: DSH-21 Find the address
+A button SHALL move the point to where the address is, and SHALL leave the point as it was when the address is not found.
+
+#### Scenario: Found
+- **GIVEN** a listing with an address that can be found
+- **WHEN** the button is pressed
+- **THEN** the point is at the address
+
+#### Scenario: Not found
+- **GIVEN** a listing with an address that cannot be found
+- **WHEN** the button is pressed
+- **THEN** the point is as it was, also when there was none
+
+### Requirement: DSH-22 An old point is not published for a new address
+When an edited address is not found, the listing SHALL wait for a person, unless a person set the point.
+
+#### Scenario: A street that does not exist
+- **GIVEN** a published listing with a point found from its address
+- **WHEN** the address is changed to one that is not found
+- **THEN** the point stays and the listing is in Review
+
+### Requirement: DSH-23 The version of each module is chosen
+Configuration SHALL list the versions of each module, and MUST NOT let one be chosen that cannot run.
+
+#### Scenario: Another address search
+- **GIVEN** the local map engine is running
+- **WHEN** the owner chooses it
+- **THEN** every address is looked up with it, and points set by hand stay
+
+#### Scenario: It stops
+- **GIVEN** the chosen version no longer runs
+- **WHEN** the dashboard is opened
+- **THEN** one that runs is used, and a mark says so
+
+### Requirement: DSH-24 Addresses stay on this computer
+Looking up an address and showing the map MUST NOT send an address or a post to another computer.
+
+#### Scenario: An engine elsewhere
+- **GIVEN** a map engine set to another computer
+- **WHEN** an address is looked up
+- **THEN** it is refused

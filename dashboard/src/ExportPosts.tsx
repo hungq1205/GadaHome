@@ -7,6 +7,7 @@ import { cx } from "@/utils/cx";
 import { db, type Post } from "./data";
 import { collectedIn, dateOf, EXPORTERS, type Format, toExport } from "./export";
 import { Hint } from "./marks";
+import { chosen as version } from "./modules";
 import { Seg } from "./ui";
 
 const ICONS: Record<string, typeof RiDatabase2Line> = { file: RiFileDownloadLine, database: RiDatabase2Line };
@@ -14,7 +15,7 @@ const SPANS = ["All time", "From – to"] as const;
 
 /** Exports the posts the page is showing, narrowed by when they were collected. */
 export function ExportPosts({ posts, ids }: { posts: Post[]; ids: Set<number> | null }) {
-  const [open, setOpen] = useState(false), [to, setTo] = useState(EXPORTERS.find((e) => e.ready)!.id), [format, setFormat] = useState<Format>("CSV");
+  const [open, setOpen] = useState(false), [to, setTo] = useState(() => version("exporter")), [format, setFormat] = useState<Format>("CSV");
   const [when, setWhen] = useState<(typeof SPANS)[number]>("All time"), [from, setFrom] = useState(dateOf(db.real ? 13 : 6)), [until, setUntil] = useState(dateOf(0));
   const [busy, setBusy] = useState(false);
   const all = when === "All time", exporter = EXPORTERS.find((e) => e.id === to)!, valid = all || (!!from && !!until && from <= until);
