@@ -1,7 +1,7 @@
 /** Placing a listing, and choosing versions, on made-up ones. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canPublish, db, type Listing, changed, remember, revert } from "./data.ts";
+import { canPublish, db, type Listing, changed, remember, revert, trashPosts } from "./data.ts";
 import { toExport } from "./export.ts";
 import { choose, chosen, missing, MODULES } from "./modules.ts";
 import { find, pick, unpick } from "./place.ts";
@@ -58,4 +58,13 @@ test("DSH-28 A post can go back to its first reading: back to the first values, 
   assert.deepEqual([p.listings, changed(p)], [first, false]);
   undo();
   assert.equal(p.listings[0].at, undefined);
+});
+// also: DSH-33 Deleted posts wait a week in the trash
+test("a deleted post leaves every list and comes back where it was", () => {
+  remember();
+  const before = db.posts.map((p) => p.id), two = [before[0], before[2]];
+  const undo = trashPosts(two);
+  assert.deepEqual([db.posts.length, db.trash.length, db.posts.some((p) => two.includes(p.id))], [before.length - 2, 2, false]);
+  undo();
+  assert.deepEqual([db.posts.map((p) => p.id), db.trash], [before, []]);
 });

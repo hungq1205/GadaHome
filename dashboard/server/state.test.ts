@@ -48,3 +48,21 @@ test("DSH-32 Programs start and stop from the page: only the listed one, and onl
     assert.equal(ran.filter((c) => c.includes("sshd") || c.startsWith("systemd-run")).length, 0);
   } finally { server.close(); rmSync(dir, { recursive: true }); }
 });
+
+test("DSH-33 Deleted posts wait a week in the trash: the day is this computer's, restore keeps the changes, then only the id stays", () => {
+  const dir = mkdtempSync(join(tmpdir(), "trash-"));
+  let now = 1_000_000;
+  const file = stateFile(join(dir, "s.json"), () => now), day = 86400_000;
+  try {
+    file.patch(changes({}, { posts: { "a:1": { note: "edited" }, "a:2": {} }, trash: { "a:1": { at: 0, url: "https://example.test/1" }, "a:2": { at: 0 } } })!);
+    assert.equal(file.read().data.trash!["a:1"].at, now);
+    file.patch(changes({ trash: { "a:2": {} } }, {})!);                       // restored
+    now += 7 * day - 1;
+    assert.deepEqual(Object.keys(file.read().data.trash!), ["a:1"]);
+    now += 1;
+    const { data } = file.read();
+    assert.deepEqual([data.trash, data.posts, data.gone], [{}, { "a:2": {} }, ["a:1", "https://example.test/1"]]);
+    file.patch(changes({}, { posts: { "a:1": {} }, trash: { "a:1": { at: 0 } } })!);
+    assert.deepEqual([file.read().data.trash, Object.keys(file.read().data.posts!)], [undefined, ["a:2"]]);
+  } finally { rmSync(dir, { recursive: true }); }
+});

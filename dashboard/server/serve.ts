@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { join } from "node:path";
 import { serveCollected } from "./collected.ts";
 import { savedPassword } from "./password.ts";
+import { stateFile } from "./state.ts";
 
 const DAYS = 7, COOKIE = "gada_session", TRIES = 5, MINUTE = 60_000;
 type Check = ((password: string) => Promise<boolean>) | null;
@@ -75,5 +76,7 @@ if (import.meta.main) {
   const check = savedPassword(), host = check ? "0.0.0.0" : "127.0.0.1", port = Number(process.env.PORT ?? 3000);
   const server = createServer(dashboard(check, () => readFileSync(join(import.meta.dirname, "../dist/index.html"))));
   server.headersTimeout = 10_000; server.requestTimeout = 60_000; server.maxConnections = 200;
+  // the week in the trash passes whether or not a page is open
+  setInterval(() => { try { stateFile().read(); } catch (e) { console.error("The trash could not be emptied:", (e as Error).message); } }, 3600_000).unref();
   server.listen(port, host, () => console.log(`Dashboard on port ${port}, ${check ? "from any device, with the password" : "this computer only"}`));
 }

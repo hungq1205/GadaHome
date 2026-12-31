@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RiArrowGoBackLine, RiMapPinAddLine, RiAddLine, RiFocus3Line, RiMapPin2Line, RiExternalLinkLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiArrowGoBackLine, RiMapPinAddLine, RiAddLine, RiFocus3Line, RiMapPin2Line, RiExternalLinkLine } from "@remixicon/react";
 import { InputBase, TextField } from "@/components/base/input/input";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { toast } from "@/components/base/toast/toast";
@@ -11,7 +11,7 @@ import { detailOf, find, hasPlace, search } from "./place";
 import { DetailsButton } from "./ErrorDetail";
 import { detail, showDetail } from "./errors";
 import { problem } from "./problem";
-import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, parseMoney, recheck, setKind, addListing, changed, revert, type Kind, type Post, type Value, when } from "./data";
+import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, parseMoney, recheck, setKind, addListing, changed, revert, trashPosts, type Kind, type Post, type Value, when } from "./data";
 
 export const fieldClass = "bg-background-secondary-default";
 
@@ -179,11 +179,12 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
             {post.listings.map((x, i) => <RoomTab key={x.id} l={x} name={many ? String(i + 1) : ""} on={i === listing} onPick={() => onListing(i)} />)}
             <button type="button" title={`Add ${KINDS[post.kind].toLowerCase()}`} aria-label={`Add ${KINDS[post.kind].toLowerCase()}`} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring max-sm:size-10" onClick={() => { change(() => addListing(post)); onListing(post.listings.length - 1); }}><RiAddLine className="size-4.5" /></button>
           </div>}
+          <Hint label="Delete" className="ms-auto"><button type="button" aria-label="Delete post" onClick={() => { const undo = trashPosts([post.id]); toast("Moved to the trash", { status: "success", actions: [{ label: "Undo", onClick: undo }] }); }} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiDeleteBinLine className="size-4.5" /></button></Hint>
           {changed(post) && (
-            <Hint label="Back to the first reading" className="ms-auto"><button type="button" aria-label="Back to the first reading" onClick={() => { const undo = revert(post); onListing(0); toast("Back to the first reading", { status: "success", actions: [{ label: "Undo", onClick: undo }] }); }} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiArrowGoBackLine className="size-4.5" /></button></Hint>
+            <Hint label="Back to the first reading"><button type="button" aria-label="Back to the first reading" onClick={() => { const undo = revert(post); onListing(0); toast("Back to the first reading", { status: "success", actions: [{ label: "Undo", onClick: undo }] }); }} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiArrowGoBackLine className="size-4.5" /></button></Hint>
           )}
           {!post.waiting && !post.failed && (
-            <Select aria-label="Kind" size="sm" className={cx("w-28 shrink-0", !changed(post) && "ms-auto")} selectedKey={post.kind} onSelectionChange={(k) => { if (k !== post.kind) move(k as Kind); }}>
+            <Select aria-label="Kind" size="sm" className="w-28 shrink-0" selectedKey={post.kind} onSelectionChange={(k) => { if (k !== post.kind) move(k as Kind); }}>
               {(Object.keys(KINDS) as Kind[]).map((k) => <SelectItem key={k} id={k}>{KINDS[k]}</SelectItem>)}
             </Select>
           )}

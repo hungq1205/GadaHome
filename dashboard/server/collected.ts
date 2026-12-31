@@ -75,7 +75,7 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       if (url.pathname === "/collected/modules") return answer(200, JSON.stringify({ "map-engine": await engineProblem(engine) }));
       if (url.pathname === "/collected/state") {
         Object.assign(detail, { module: "Dashboard", version: "shared settings", step: req.method === "POST" ? "Saving a change" : "Reading them", input: {} });
-        return answer(200, JSON.stringify(req.method === "POST" ? state.patch(JSON.parse(await text(req))) : state.read()));
+        return answer(200, JSON.stringify({ ...(req.method === "POST" ? state.patch(JSON.parse(await text(req))) : state.read()), now: Date.now() }));
       }
       if (url.pathname === "/collected/programs") return answer(200, JSON.stringify(await run.list()));
       const act = /^\/collected\/programs\/([a-z-]+)\/(start|stop)$/.exec(url.pathname);
@@ -91,8 +91,10 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       }
       if (!files.every((f) => existsSync(f))) return answer(404, "{}");
       if (url.pathname !== "/collected/posts") return answer(404, "{}");
-      const now = [by, ...files.map((f) => statSync(f).mtimeMs)].join();
-      if (now !== made) { const labels = read(files[1]) as Label[]; body = JSON.stringify(joined(read(files[0]), labels, by === "map-engine" ? await askedFirst(labels, byEngine) : locator(), existsSync(list) ? read(list) : [])); made = now; }
+      // what was removed for good is left out; the collected files themselves are never changed
+      const gone = new Set(state.read().data.gone);
+      const now = [by, gone.size, ...files.map((f) => statSync(f).mtimeMs)].join();
+      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, by === "map-engine" ? await askedFirst(labels, byEngine) : locator(), existsSync(list) ? read(list) : []); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
       answer(200, body);
     } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, JSON.stringify({ detail: { ...detail, why: `It stopped with an error: ${(e as Error).message}`, raw: rawError(e) } })); }
   };

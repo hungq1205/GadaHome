@@ -1,19 +1,22 @@
 /** Keeps what the owner set up and changed on the computer that serves the page, so every device sees the same. */
+import { db } from "./data.ts";
 import { type Detail, detail, rawError } from "./errors.ts";
 
 type Obj = Record<string, unknown>;
 type Blob = { posts?: Obj; blocked?: string[] } & Obj;
-export interface Patch { posts: Obj; block: string[]; unblock: string[]; set: Obj; fill?: boolean }
+export interface Patch { trash: Obj; posts: Obj; block: string[]; unblock: string[]; set: Obj; fill?: boolean }
 const PARTS = ["setup", "accounts", "single", "strategy", "auto", "modules"];
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** What differs between two saves: only that is sent. */
 export function changes(was: Blob, is: Blob): Patch | null {
-  const p: Patch = { posts: {}, block: (is.blocked ?? []).filter((n) => !was.blocked?.includes(n)), unblock: (was.blocked ?? []).filter((n) => !is.blocked?.includes(n)), set: {} };
+  const p: Patch = { trash: {}, posts: {}, block: (is.blocked ?? []).filter((n) => !was.blocked?.includes(n)), unblock: (was.blocked ?? []).filter((n) => !is.blocked?.includes(n)), set: {} };
   for (const key of new Set([...Object.keys(was.posts ?? {}), ...Object.keys(is.posts ?? {})]))
     if (!same(was.posts?.[key], is.posts?.[key])) p.posts[key] = is.posts?.[key] ?? null;
+  const [a, b] = [(was.trash ?? {}) as Obj, (is.trash ?? {}) as Obj];
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) if (!a[key] !== !b[key]) p.trash[key] = b[key] ?? null;
   for (const part of PARTS) if (!same(was[part], is[part])) p.set[part] = is[part] ?? null;
-  return p.block.length || p.unblock.length || Object.keys(p.posts).length || Object.keys(p.set).length ? p : null;
+  return p.block.length || p.unblock.length || Object.keys(p.posts).length || Object.keys(p.trash).length || Object.keys(p.set).length ? p : null;
 }
 
 const URL_ = "/collected/state";
@@ -22,8 +25,9 @@ export let shared = false;
 
 async function call(body?: Patch) {
   const r = await fetch(URL_, body ? { method: "POST", headers: { "content-type": "application/json", "x-gada": "1" }, body: JSON.stringify(body) } : undefined);
-  const got = (await r.json().catch(() => null)) as { rev?: number; data?: Blob; detail?: Detail } | null;
+  const got = (await r.json().catch(() => null)) as { rev?: number; data?: Blob; now?: number; detail?: Detail } | null;
   if (!r.ok || !got?.data) throw new Error(got?.detail?.raw ?? got?.detail?.why ?? `The server answered ${r.status}`);
+  if (got.now) db.skew = got.now - Date.now();
   return got as { rev: number; data: Blob };
 }
 /** Before the posts are read. A browser that kept changes of its own hands them over once, without replacing any. */

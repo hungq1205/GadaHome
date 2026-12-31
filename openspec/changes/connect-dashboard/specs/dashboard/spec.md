@@ -290,3 +290,11 @@ For each module that runs as its own program the dashboard SHALL show whether it
 #### Scenario: Another site asks
 - **WHEN** a page of another site sends a stop
 - **THEN** nothing is stopped
+
+### Requirement: DSH-33 Deleted posts wait a week in the trash
+The owner SHALL be able to delete one or several posts, with undo. A deleted post and its rooms SHALL leave Posts, Review, the counts and the export, and SHALL wait in the trash, grouped by the day of deleting with the days left, from where it can be restored as it was. After 7 days, counted on the computer that serves the dashboard, its changes SHALL be removed and only its id and link kept, so it is not shown again. The collected files SHALL NOT be changed.
+
+#### Scenario: A week passes
+- **GIVEN** a deleted post
+- **WHEN** 7 days have passed
+- **THEN** it is not in the trash or anywhere else, also after the files are read again
