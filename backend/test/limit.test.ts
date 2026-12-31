@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createLimiter } from '../src/shared/limit.ts';
 
-test('SHR-T1 the limit holds over a minute and over a day', () => {
+test('Counting limits: the limit holds over a minute and over a day', () => {
   let now = 0;
   const check = createLimiter(() => now), limit = { minute: 2, day: 3 };
   assert.deepEqual([check('a', limit), check('a', limit), check('a', limit) > 0], [0, 0, true]);

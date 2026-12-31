@@ -5,8 +5,8 @@
 !/.gitignore
 !/.github/
 !/CLAUDE.md
-!/design/
 !/openspec/
+!/docs/
 !/.claude/
 /.claude/*
 !/.claude/skills/
