@@ -3,6 +3,7 @@ import { age, change, db, doubts, type Field, type Folder, type Group, isListing
 import type { Candidate } from "../../backend/src/modules/locator/map-names/locate.ts";
 import { ask, type Detail, detail, rawError } from "./errors.ts";
 import { chosen } from "./modules.ts";
+import { changedElsewhere, pull, shared, store } from "./shared.ts";
 
 type Spot = { lat: number | null; lon: number | null; match: string };
 export type GivenPost = {
@@ -53,7 +54,7 @@ export function putCollected(given: Given, now: [string, string]) {
   const names = [...new Set(given.posts.map((p) => p.group))].sort();
   db.groups = names.map((key, id): Group => ({ key, id, name: given.posts.find((p) => p.group === key)!.group_name || key, link: "", fid: given.posts.find((p) => p.group === key && p.group_id)?.group_id ?? "", on: true, owner: null, folder: null }));
   db.groups.forEach((g) => { if (g.fid) g.link = g.fid; });
-  Object.assign(db, { folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true });
+  Object.assign(db, { strategy: "Assigned", auto: true, folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true });
   db.posts = given.posts.map((p, id): Post => {
     const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
     const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
@@ -73,11 +74,13 @@ type Kept = Pick<Post, "kind" | "listings">;
 type Setup = { groups: Group[]; folders: Folder[] };
 const part = (p: Post): Kept => ({ kind: p.kind, listings: p.listings });
 export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
-  const setup = (): Setup => ({ groups: db.groups.map((g) => ({ ...g, owner: null })), folders: db.folders }), untouched = JSON.stringify(setup());
+  const setup = (): Setup => ({ groups: db.groups, folders: db.folders }), untouched = JSON.stringify(setup());
+  const initial = { strategy: "Assigned", auto: true };
   remember();
   const first = new Map(db.posts.map((p) => [p.key!, JSON.stringify(part(p))]));
   try {
-    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup };
+    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup } & Partial<Pick<typeof db, "accounts" | "single" | "strategy" | "auto" | "modules">>;
+    for (const k of ["accounts", "single", "strategy", "auto", "modules"] as const) if (kept[k] !== undefined) Object.assign(db, { [k]: kept[k] });
     for (const p of db.posts) if (kept.posts?.[p.key!]) Object.assign(p, kept.posts[p.key!]);
     db.blocked = new Set(kept.blocked ?? []);
     if (kept.setup) {
@@ -89,7 +92,9 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   } catch { /* unreadable: start from what was collected */ }
   return () => {
     const posts = Object.fromEntries(db.posts.filter((p) => JSON.stringify(part(p)) !== first.get(p.key!)).map((p) => [p.key!, part(p)]));
-    store.setItem(SAVED, JSON.stringify({ posts, blocked: [...db.blocked], ...(JSON.stringify(setup()) !== untouched && { setup: setup() }) }));
+    store.setItem(SAVED, JSON.stringify({ posts, blocked: [...db.blocked], ...(JSON.stringify(setup()) !== untouched && { setup: setup() }),
+      ...(db.accounts.length && { accounts: db.accounts }), ...(db.single !== null && { single: db.single }), ...(db.strategy !== initial.strategy && { strategy: db.strategy }),
+      ...(db.auto !== initial.auto && { auto: db.auto }), ...(Object.keys(db.modules).length && { modules: db.modules }) }));
   };
 }
 
@@ -105,18 +110,35 @@ export async function findSpot(address: string | null, district: string | null, 
 
 let stop = () => {};
 /** False when there are none here: then the made-up posts stay. Run again, it finds every place anew; what was changed by hand stays. */
+/** The page says how to show this: nothing here draws. */
+export const says = { notSaved: (_: Detail) => {} };
 export async function loadCollected() {
+  // the shared choices come first: the posts are placed with the chosen version
+  let keep: Pick<Storage, "getItem" | "setItem"> = localStorage;
+  try {
+    const kept = await pull(localStorage);
+    if (kept.modules) db.modules = kept.modules as Record<string, string>;
+    keep = store((d) => says.notSaved(d));
+  } catch (e) { if (shared) { db.problem = detail("Dashboard", "shared settings", "Reading them", "The shared settings could not be read", { raw: rawError(e) }); return false; } }
   const r = await ask<Given>(`/collected/posts?by=${chosen("locator")}`, detail("Pipeline", "Collected files", "Reading the collected posts", ""));
   // 404: there are none here, which is no error
   if (!r.ok) { if (r.status !== 404) db.problem = r.detail; return false; }
   try {
-    const t = new Date(Date.now() + 7 * 3600_000).toISOString(), { accounts, single, scope } = db, again = db.real;
+    const t = new Date(Date.now() + 7 * 3600_000).toISOString(), { scope } = db, again = db.real;
     stop();
     putCollected(r.ok, [t.slice(0, 10), t.slice(11, 16)]);
-    if (again) Object.assign(db, { accounts, single, scope });
+    if (again) db.scope = scope;
     db.problem = null;
   } catch (e) { db.problem = detail("Pipeline", "Collected files", "Putting the posts on the page", "The posts arrived but could not be shown", { raw: rawError(e) }); return false; }
-  stop = subscribe(keepChanges(localStorage));
+  stop = subscribe(keepChanges(keep));
   change(() => {});
+  watch();
   return true;
+}
+let watching = false;
+/** Another device's changes appear within a few seconds. */
+function watch() {
+  if (watching || !shared) return;
+  watching = true;
+  setInterval(() => { if (!document.hidden) void changedElsewhere().then(async (yes) => { if (yes) await loadCollected(); }).catch(() => {}); }, 5000);
 }

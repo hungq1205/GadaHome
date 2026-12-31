@@ -21,10 +21,10 @@ const COLOURS = ["#2b7fff", "#f97316"];
 const versions = () => MODULES.find((m) => m.id === "locator")!.versions;
 const key = (r: Run, i: number) => `${r.version}-${i}`;
 
-function CandidateMap({ runs, picked, onPick }: { runs: Run[]; picked: string; onPick: (k: string) => void }) {
+function CandidateMap({ runs, picked, onPick, onLost }: { runs: Run[]; picked: string; onPick: (k: string) => void; onLost: (d: Detail) => void }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), pins = useRef<L.LayerGroup>(null);
   useEffect(() => {
-    const m = (map.current = streetMap(box.current!));
+    const m = (map.current = streetMap(box.current!, undefined, undefined, onLost));
     pins.current = L.layerGroup().addTo(m);
     const size = new ResizeObserver(() => m.invalidateSize()); size.observe(box.current!);
     return () => { size.disconnect(); m.remove(); };
@@ -45,11 +45,11 @@ function CandidateMap({ runs, picked, onPick }: { runs: Run[]; picked: string; o
     const [version, i] = [picked.slice(0, picked.lastIndexOf("-")), +picked.slice(picked.lastIndexOf("-") + 1)], c = runs.find((r) => r.version === version)?.list[i];
     if (c) map.current!.setView([c.lat, c.lon], Math.max(map.current!.getZoom(), 15));
   }, [picked]);
-  return <div ref={box} className="h-full min-h-72 w-full" aria-label="Map of the candidates" />;
+  return <div ref={box} className="size-full" aria-label="Map of the candidates" />;
 }
 
 function AddressTest() {
-  const [address, setAddress] = useState(""), [district, setDistrict] = useState(""), [runs, setRuns] = useState<Run[]>([]), [picked, setPicked] = useState(""), [busy, setBusy] = useState(false);
+  const [address, setAddress] = useState(""), [district, setDistrict] = useState(""), [runs, setRuns] = useState<Run[]>([]), [picked, setPicked] = useState(""), [busy, setBusy] = useState(false), [lost, setLost] = useState<Detail | null>(null);
   const known = [...new Set(db.posts.flatMap((p) => p.listings.map((l) => l.f.address?.v as string)).filter(Boolean))];
   const run = async () => {
     setBusy(true); setPicked("");
@@ -71,6 +71,7 @@ function AddressTest() {
         </Select>
         <Button type="submit" disabled={busy || (!address.trim() && !district)}>Find</Button>
       </form>
+      {lost && <div className="flex items-center gap-1"><p role="alert" className="text-body-2-regular text-text-error-primary">The map pictures did not load</p><DetailsButton onPress={() => showDetail(lost)} /></div>}
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className={cx("grid content-start gap-3", runs.length > 1 && "sm:grid-cols-2")}>
           {runs.map((r, n) => (
@@ -87,7 +88,7 @@ function AddressTest() {
             </Shell>
           ))}
         </div>
-        <Panel className="h-[32rem] flex-none"><CandidateMap runs={runs} picked={picked} onPick={setPicked} /></Panel>
+        <Panel className="h-[55dvh] min-h-72 flex-none max-xl:order-first xl:h-[32rem]"><CandidateMap runs={runs} picked={picked} onPick={setPicked} onLost={setLost} /></Panel>
       </div>
     </>
   );
@@ -132,11 +133,11 @@ function ExtractorTest() {
   );
 }
 
-export function Test({ sub, go }: { sub: string; go: (to: string) => void }) {
+export function Playground({ sub, go }: { sub: string; go: (to: string) => void }) {
   const tab = sub === "Extractor" ? "Extractor" : "Address";
   return (
     <>
-      <Head title="Test"><Seg label="Module" value={tab} options={["Address", "Extractor"] as const} onChange={go} /></Head>
+      <Head title="Playground"><Seg label="Module" value={tab} options={["Address", "Extractor"] as const} onChange={go} /></Head>
       {tab === "Address" ? <AddressTest /> : <ExtractorTest />}
     </>
   );

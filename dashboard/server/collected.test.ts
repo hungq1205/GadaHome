@@ -59,11 +59,11 @@ test("DSH-19 Changes outlive the page: what a person changed is there again afte
   load(); assert.equal(queueOf(by("Phòng").listings[1]), "Doubtful");
   keepChanges(store);
   assert.deepEqual([by("Phòng").listings[1].f.price_from.v, by("Phòng").listings[1].status, db.blocked.has("0900000009")], [5500000, "Published", true]);
-  // the same for groups and folders, but never which account
+  // the same for groups and folders, with which account reads each
   const g = db.groups.find((x) => x.key === "Nhóm mẫu B")!, again = keepChanges(store);
   Object.assign(g, { name: "Tên mới", folder: 1, owner: 5 }); db.folders = [{ id: 1, name: "Thư mục mẫu" }]; db.groups.push({ id: 9, name: "Thêm tay", link: "them.tay", fid: "", on: true, owner: null, folder: null }); again();
   load(); keepChanges(store);
-  assert.deepEqual(db.groups.filter((x) => x.name === "Tên mới" || x.name === "Thêm tay").map((x) => [x.name, x.folder, x.owner]), [["Tên mới", 1, null], ["Thêm tay", null, null]]);
+  assert.deepEqual(db.groups.filter((x) => x.name === "Tên mới" || x.name === "Thêm tay").map((x) => [x.name, x.folder, x.owner]), [["Tên mới", 1, 5], ["Thêm tay", null, null]]);
   assert.equal(db.folders.length, 1); assert.equal(db.posts.filter((p) => p.group === g.id).length, 1);
   kept.set("gada-changes", "{broken"); load(); keepChanges(store); assert.equal(db.posts.length, 3);
 });

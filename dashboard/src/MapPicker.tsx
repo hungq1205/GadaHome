@@ -6,17 +6,19 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { Button } from "@/components/base/buttons/button";
 import type { Listing } from "./data";
 import { DetailsButton } from "./ErrorDetail";
-import { type Detail, showDetail } from "./errors";
+import { type Detail, detail, showDetail } from "./errors";
 import { hasPlace, inHanoi, pick, type Point, search, unpick } from "./place";
 
 const CITY: Point = [21.0285, 105.835];
 const PIN = L.divIcon({ className: "", iconSize: [32, 32], iconAnchor: [16, 31], html: '<svg viewBox="0 0 24 24" width="32" height="32"><path d="M12 23.7l-6.4-6.3a9 9 0 1 1 12.8 0z" fill="var(--color-accent-500, #2b7fff)" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="11" r="3" fill="#fff"/></svg>' });
 const control = "absolute z-[1000] grid size-10 cursor-pointer place-items-center rounded-full border border-border-button-default bg-background-primary-default text-foreground-icon-primary shadow-card outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-default disabled:text-foreground-icon-tertiary";
 
-export function streetMap(box: HTMLElement, centre: Point = CITY, zoom = 12) {
+export function streetMap(box: HTMLElement, centre: Point = CITY, zoom = 12, onLost?: (d: Detail) => void) {
   const m = L.map(box, { zoomControl: false, attributionControl: false, minZoom: 10, maxZoom: 19 }).setView(centre, zoom);
   L.control.attribution({ prefix: false, position: "bottomleft" }).addTo(m);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, className: "gada-tiles", attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>' }).addTo(m);
+  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, className: "gada-tiles", referrerPolicy: "strict-origin-when-cross-origin", attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>' });
+  tiles.once("tileerror", (e) => onLost?.(detail("Map", "OpenStreetMap", "Loading the pictures of the map", "This device could not load them from openstreetmap.org", { input: { picture: (e.tile as HTMLImageElement).src, page: location.origin, online: navigator.onLine, browser: navigator.userAgent } })));
+  tiles.addTo(m);
   return m;
 }
 /** OpenStreetMap's own pictures of the map. It is asked only for the part in view, never for an address or a post. */

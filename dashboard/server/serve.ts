@@ -60,7 +60,10 @@ export function dashboard(check: Check, html: () => string | Buffer, collected =
     try {
       const path = (req.url ?? "/").split("?")[0];
       if (check && req.method === "POST" && path === "/login") return await login(req, res);
-      if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "");
+      // a change needs a header only the dashboard's own page can set, and must not come from another site
+      const origin = req.headers.origin;
+      const own = req.method === "POST" && path.startsWith("/collected/") && req.headers["x-gada"] === "1" && (!origin || origin === `http://${req.headers.host}`);
+      if (req.method !== "GET" && req.method !== "HEAD" && !own) return send(res, 405, "");
       if (check && !signedIn(req)) return path === "/" ? send(res, 200, page("")) : send(res, 401, "");
       if (path === "/") return send(res, 200, html());
       await collected(req, res, () => send(res, 404, ""));
@@ -71,6 +74,6 @@ export function dashboard(check: Check, html: () => string | Buffer, collected =
 if (import.meta.main) {
   const check = savedPassword(), host = check ? "0.0.0.0" : "127.0.0.1", port = Number(process.env.PORT ?? 3000);
   const server = createServer(dashboard(check, () => readFileSync(join(import.meta.dirname, "../dist/index.html"))));
-  server.headersTimeout = 10_000; server.requestTimeout = 15_000; server.maxConnections = 200;
+  server.headersTimeout = 10_000; server.requestTimeout = 60_000; server.maxConnections = 200;
   server.listen(port, host, () => console.log(`Dashboard on port ${port}, ${check ? "from any device, with the password" : "this computer only"}`));
 }

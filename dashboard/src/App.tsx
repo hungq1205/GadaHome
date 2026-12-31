@@ -1,6 +1,6 @@
 import { RiFlaskLine } from "@remixicon/react";
 import { ErrorDetail } from "./ErrorDetail";
-import { Test } from "./Test";
+import { Playground } from "./Playground";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
@@ -24,7 +24,7 @@ const NAV = [
   { id: "overview", label: "Overview", icon: RiDashboardLine },
   { id: "posts", label: "Posts", icon: RiArticleLine },
   { id: "review", label: "Review", icon: RiInboxLine },
-  { id: "test", label: "Test", icon: RiFlaskLine },
+  { id: "playground", label: "Playground", icon: RiFlaskLine },
   { id: "configuration", label: "Configuration", icon: RiSettings3Line },
 ];
 const QUEUES: Queue[] = ["Doubtful", "Reported", "Hidden"];
@@ -387,7 +387,7 @@ export default function App() {
       </aside>
       <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]")}>
         <div className="flex items-center justify-between lg:hidden"><span className="text-title-3-semibold text-text-primary">Gada</span><ThemeToggle appearance="segmented" /></div>
-        {page === "overview" ? <Overview /> : page === "posts" ? <Posts /> : page === "review" ? <Review sub={at.slice(1)} /> : page === "test" ? <Test sub={at[1] ?? ""} go={(to) => go("test", to)} /> : <Configuration />}
+        {page === "overview" ? <Overview /> : page === "posts" ? <Posts /> : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : <Configuration />}
       </main>
       <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-border-button-default bg-background-primary-default p-2 lg:hidden">{items}</nav>
       <ErrorDetail />

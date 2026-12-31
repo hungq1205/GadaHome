@@ -13,8 +13,7 @@ import { accountProblem, addFolder, age, between, change, collected, db, type Fo
 import { Hint } from "./marks";
 import { fieldClass } from "./Detail";
 import { loadCollected } from "./collected";
-import { DetailsButton } from "./ErrorDetail";
-import { showDetail } from "./errors";
+import { Programs } from "./Programs";
 import { problem } from "./problem";
 import { checkModules, choose, chosen, missing, MODULES } from "./modules";
 import { Head, Panel, Seg, Shell } from "./ui";
@@ -312,7 +311,7 @@ function Modules() {
           <div key={m.id} className="flex min-w-0 flex-col gap-2 bg-background-primary-default p-4 sm:max-xl:last:col-span-2">
             <span className="flex h-5 items-center gap-1.5 text-body-regular text-text-secondary">{m.label}
               {gone && <Hint label={`${gone.label}: ${gone.why?.toLowerCase()}`}><RiPauseCircleFill role="img" aria-label={`${gone.label}: ${gone.why?.toLowerCase()}`} className="size-4.5 text-chart-8" /></Hint>}
-              {m.versions.filter((v) => v.detail).map((v) => <DetailsButton key={v.id} onPress={() => showDetail(v.detail!)} />)}
+              <Programs module={m.id} />
               {busy && m.id === "locator" && <RiLoader4Line role="img" aria-label="Looking up every address" className="size-4.5 animate-spin text-foreground-icon-tertiary" />}
             </span>
             <Select aria-label={m.label} className="w-full" isDisabled={busy} selectedKey={chosen(m.id)} onSelectionChange={(k) => { if (k !== null) void set(m.id, String(k)); }}>
