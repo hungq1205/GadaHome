@@ -4,10 +4,11 @@ The owner's page for collected posts, in `dashboard/`. What it must do is in the
 `openspec/changes/connect-dashboard`; how it is run is in `dashboard/README.md`.
 
 - `server/` serves the page, the sign-in and the collected posts. The posts are files outside the repository.
-- `src/` is the page. Changes are kept in the browser until it is connected to the backend.
+- `src/` is the page. Changes are kept on the computer that serves it, in
+  `~/.config/gada-dashboard/state.json`, until it is connected to the backend.
 - Modules (extraction, address to map, duplicates, pipeline, exporter) are chosen in Configuration.
   Each version says why it failed or found nothing, in the shape of `backend/src/shared/detail.ts` (ARC-09).
-- Test runs the address search and the extractor on one input and changes nothing.
+- Playground runs the address search and the extractor on one input and changes nothing.
 
 It is not yet in the architecture test, which reads live specs only; `dashboard/server/requirements.test.ts`
 checks its requirements until the specs go live.

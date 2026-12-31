@@ -2,12 +2,13 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@/styles/globals.css";
 import App from "./App";
-import { loadCollected } from "./collected";
+import { loadCollected, says } from "./collected";
 import { startModules } from "./modules";
 import { db } from "./data";
 import { detail, rawError } from "./errors";
 import { problem } from "./problem";
 
+says.notSaved = (d) => problem("The change was not saved", d);
 await startModules();
 await loadCollected();
 createRoot(document.getElementById("root")!).render(<App />);

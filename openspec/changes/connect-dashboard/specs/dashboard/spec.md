@@ -275,3 +275,18 @@ The dashboard SHALL show what the chosen extraction version reads from one post,
 - **GIVEN** no model is connected
 - **WHEN** the owner tries words that no saved post has
 - **THEN** it says there is no saved label, with details
+
+### Requirement: DSH-31 Every device sees the same
+Settings, groups, folders, accounts, module choices and changes to posts SHALL be kept on the computer that serves the dashboard and shown on every device. A device SHALL send only what it changed, a browser that already kept changes SHALL hand them over once without replacing any, and no login SHALL be kept.
+
+#### Scenario: A second device
+- **GIVEN** a group added on one computer
+- **WHEN** the owner opens the dashboard on a phone
+- **THEN** the group is there
+
+### Requirement: DSH-32 Programs start and stop from the page
+For each module that runs as its own program the dashboard SHALL show whether it is running and SHALL start or stop it with one button. Only the programs on a fixed list can be run, only by the signed-in dashboard page itself.
+
+#### Scenario: Another site asks
+- **WHEN** a page of another site sends a stop
+- **THEN** nothing is stopped

@@ -6,6 +6,8 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, join, resolve } from "node:path";
 import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
+import { programs } from "./programs.ts";
+import { stateFile } from "./state.ts";
 import { createEngineLocator, engineProblem } from "./map-engine.ts";
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import type { Given, GivenPost } from "../src/collected.ts";
@@ -46,7 +48,13 @@ async function askedFirst(labels: Label[], locate: ReturnType<typeof createEngin
 }
 
 /** Where the two files are: GADA_COLLECTED, or the folder `collected` beside the repository. */
-export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected"), engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false) {
+/** The body of a change, up to a size no honest one reaches. */
+const text = (req: IncomingMessage) => new Promise<string>((done, fail) => {
+  let body = "";
+  req.setEncoding("utf8").on("data", (d: string) => { body += d; if (body.length > 8e6) { fail(new Error("The change is too large")); req.destroy(); } }).on("end", () => done(body)).on("error", fail);
+});
+type Extra = { state?: ReturnType<typeof stateFile>; programs?: ReturnType<typeof programs> };
+export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected"), engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine) }: Extra = {}) {
   const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
@@ -65,6 +73,14 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
     const detail: Detail = { module: "Pipeline", version: "Collected files", step: "Reading the collected posts", input: { folder: dir, files: files.map((f) => basename(f)), "address to map": by }, tried: [], why: "", time: new Date().toISOString() };
     try {
       if (url.pathname === "/collected/modules") return answer(200, JSON.stringify({ "map-engine": await engineProblem(engine) }));
+      if (url.pathname === "/collected/state") {
+        Object.assign(detail, { module: "Dashboard", version: "shared settings", step: req.method === "POST" ? "Saving a change" : "Reading them", input: {} });
+        return answer(200, JSON.stringify(req.method === "POST" ? state.patch(JSON.parse(await text(req))) : state.read()));
+      }
+      if (url.pathname === "/collected/programs") return answer(200, JSON.stringify(await run.list()));
+      const act = /^\/collected\/programs\/([a-z-]+)\/(start|stop)$/.exec(url.pathname);
+      if (act && req.method === "POST") { const wrong = await run.act(act[1], act[2]); return answer(wrong ? 500 : 200, JSON.stringify(wrong ? { detail: wrong } : {})); }
+      if (req.method === "POST") return answer(404, "{}");
       if (url.pathname === "/collected/spot") {
         const address = url.searchParams.get("address"), district = url.searchParams.get("district");
         Object.assign(detail, { module: "Address to map", version: by === "map-engine" ? "Local map engine" : "Map names", step: "Finding an address", input: { address, district } });

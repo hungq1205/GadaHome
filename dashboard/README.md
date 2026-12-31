@@ -56,7 +56,13 @@ The map for picking a point comes from OpenStreetMap, which sees the part of the
 
 This repository is public. An exported file holds names and phone numbers once the posts are real, so never put one here. Keep the data made up: no real posts, group names, phone numbers or cookies.
 
-## Trying a module
+## Playground
 
-Test, in the menu, runs the address search (every version that can run, side by side) or the extractor on one
+Playground, in the menu, runs the address search (every version that can run, side by side) or the extractor on one
 input. Extraction has saved labels only until a model is connected. Nothing there changes a post.
+
+## Shared settings
+
+Setup and changes are kept in `~/.config/gada-dashboard/state.json` (`GADA_STATE_FILE`), so every device sees
+them. A browser that kept changes of its own hands them over the first time. Configuration starts and stops the
+map engine; its folder is `map-engine-local` beside the repository (`GADA_MAP_ENGINE_DIR`).
