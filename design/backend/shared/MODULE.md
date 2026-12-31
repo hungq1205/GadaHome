@@ -21,12 +21,21 @@ flowchart LR
 
 ### Connection, migrations and limits
 
+```mermaid
+flowchart LR
+  u[/DATABASE_URL/] --> c[connection pool] --> o[/used by modules/]
+  m[/SQL files/] --> mg[run each once, in name order] --> o
+  mg -. a file fails .-> f[/that file undone/]:::fail
+  c -. connection dropped .-> l[/logged, a new one next time/]:::fail
+  classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
+```
+
 **Goes in and comes out**
 
 | Call | Takes | Gives |
 | --- | --- | --- |
 | `connect(url)` | a database address, else `DATABASE_URL` | a pool; an error when there is none |
-| `migrate(db)` | the pool | tables up to date |
+| `migrate(db)` | the pool | tables up to date: the SQL files in `backend/migrations/`, run once each in name order |
 | `createLimiter()` then `check(who, { minute, day })` | a key and two limits | 0 to go ahead, else seconds to wait |
 | `check.waiting(who, limit)` | the same | the wait, without counting this time |
 
@@ -48,7 +57,7 @@ flowchart LR
 | --- | --- | --- |
 | `enqueue(db, kind, key, payload)` | text, text, any JSON (may be left out) | nothing |
 | `workOne(db, handlers)` | a handler for each kind | `true` when a job was run |
-| `start(db, handlers, { daily, pause })` | kinds to ask for once a day, milliseconds between looks | `{ stop() }` |
+| `start(db, handlers, { daily, pause })` | kinds to ask for once a day, milliseconds between looks (10 s when left out) | `{ stop() }` |
 
 **Example** (made-up): `enqueue("hello", "a")` twice, then work: the handler runs once.
 
