@@ -1,12 +1,10 @@
 // Start-up file: the one place that puts the modules together.
 import { readFile } from 'node:fs/promises';
 import { connect } from './shared/db.ts';
-import { sweep } from './expiry/index.ts';
-import { createServer } from './listings-search/index.ts';
-import { createLocator } from './locator/index.ts';
-import { reportRoutes } from './reports/index.ts';
-import { reviewRoutes, TOKEN_LENGTH } from './review/index.ts';
-import { start } from './runner/index.ts';
+import { createServer, sweep } from './modules/listings/index.ts';
+import { createLocator } from './modules/locator/index.ts';
+import { reportRoutes, reviewRoutes, TOKEN_LENGTH } from './modules/moderation/index.ts';
+import { start } from './shared/runner.ts';
 
 const db = connect();
 const origins = (process.env.WEB_ORIGINS ?? 'http://localhost:5180,http://127.0.0.1:5180').split(',');

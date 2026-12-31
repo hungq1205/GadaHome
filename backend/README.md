@@ -19,7 +19,7 @@ Install on a local disk, not inside the shared project folder. With Docker, this
 
 ## Parts
 
-One folder for each module in `src/`, with one folder for each version inside. Other modules import only its `index.ts`. What each one does is in [../design/DESIGN.md](../design/DESIGN.md), and a test checks that code and design files match. `src/shared/` holds the database connection, the migrations and the request limit. `src/main.ts` puts the modules together.
+`src/modules/` has one folder for each business area: `listings`, `intake`, `locator` and `moderation`. Other code imports only a module's `index.ts`. `src/shared/` holds the database connection, the migrations, the request limit and the job runner. `src/main.ts` puts them together. What each one does is in [../design/DESIGN.md](../design/DESIGN.md), and tests check that code and design files match.
 
 ## Result on the collected data
 
@@ -27,4 +27,4 @@ One folder for each module in `src/`, with one folder for each version inside. O
 Pins of all 608: 528 on a street, building or area name, 24 at a district centre, 56 without a pin.
 503 rooms and houses are published. Pin positions have not been checked on a map. All old photo links have expired.
 
-The choices made, and what was passed over, are in [../design](../design), at the end of each module's files.
+The choices made, and what was passed over, are in [../design](../design), at the end of each file.

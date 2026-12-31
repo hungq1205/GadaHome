@@ -21,7 +21,7 @@ flowchart LR
   classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
 ```
 
-**Goes in:** cards from [Listings search](../listings-search/MODULE.md) when `VITE_API_URL` is set (`--mode real`), else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../reports/MODULE.md).
+**Goes in:** cards from [Listings search](../backend/modules/listings/MODULE.md) when `VITE_API_URL` is set (`--mode real`), else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../backend/modules/moderation/MODULE.md).
 
 Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/search/room/<id>` for one listing's page. The first view shows houses of 10 to 25 million only, so rooms appear after choosing them.
 
@@ -56,7 +56,7 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 | Listing sheet and page | `search/Room.jsx`, `Detail.jsx` |
 | Loading real listings | `search/api.js`, `main.jsx` |
 
-It needs [Listings search](../listings-search/MODULE.md), [Reports and removal](../reports/MODULE.md), [Pin placer](../pin-placer/MODULE.md), [Sentence search](../sentence-search/MODULE.md), [Saved](../saved/MODULE.md).
+It needs [Listings search](../backend/modules/listings/MODULE.md), [Reports and removal](../backend/modules/moderation/MODULE.md), [Pin placer](pin-placer/MODULE.md), [Sentence search](sentence-search/MODULE.md), [Saved](saved/MODULE.md).
 
 ## Why this way?
 

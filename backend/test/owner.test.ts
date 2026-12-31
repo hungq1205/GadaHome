@@ -1,13 +1,10 @@
 // Jobs, expiry, reports and the review page. Needs TEST_DATABASE_URL, as api.test.ts does.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { sweep } from '../src/expiry/index.ts';
-import { createServer } from '../src/listings-search/index.ts';
-import { listingId } from '../src/listing-store/index.ts';
-import { createPipeline, type Post } from '../src/pipeline/index.ts';
-import { reportRoutes } from '../src/reports/index.ts';
-import { reviewRoutes } from '../src/review/index.ts';
-import { enqueue, workOne } from '../src/runner/index.ts';
+import { sweep, createServer, listingId } from '../src/modules/listings/index.ts';
+import { createPipeline, type Post } from '../src/modules/intake/index.ts';
+import { reportRoutes, reviewRoutes } from '../src/modules/moderation/index.ts';
+import { enqueue, workOne } from '../src/shared/runner.ts';
 import { connect } from '../src/shared/db.ts';
 import { fresh } from './fresh.ts';
 
