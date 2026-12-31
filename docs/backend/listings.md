@@ -209,10 +209,6 @@ No test names these requirements yet.
 
 It needs the Locator only for the shape of a point. It also reads `raw_posts` and `listing_sources`, which Intake writes: `newestPost` (used by search and by Moderation) gives the post text and contact, and `LIVE_LINKS` finds the photos of the posts a listing came from. Search needs Fastify. The database is PostgreSQL 16 with PostGIS; the tables are in `backend/migrations/`.
 
-## Found in review
-
-A phone number written with commas, underscores or long dashes between its digits stays in the address shown on a card. Smallest fix: add those marks to the pattern in `store.ts`.
-
 ## Decisions
 
 ### Shared beds are stored, not shown on the web
