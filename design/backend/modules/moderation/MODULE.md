@@ -7,7 +7,7 @@
 | Job | Takes what visitors say is wrong, and gives the owner a page to approve, correct, reject and take down |
 | Not its job | Deciding by itself; signing people in (Accounts, not built) |
 | ID | REP (reports and removal), REV (review) |
-| Used by | the web app, the owner, Intake |
+| Used by | the web app, the owner, Intake, the start-up file |
 | Code | `backend/src/modules/moderation/` |
 
 ## How does it flow?
@@ -64,6 +64,8 @@ flowchart LR
 | `POST /review/listings/:id` | the token; `action`: `save`, `approve`, `reject`, `keep`, `hide`, `block`; `edit` (may be left out): `address`, `district`, `price_from`, `price_to`, `area_m2`, `point` as `"lat, lon"` | `{ result }`: `published`, `saved`, `rejected`, or `settled` with `hidden` (how many); 400 `bad_point`, 404 `not_found`, 409 `needs_point` or `needs_contact` |
 
 `reported` lists removal requests first; `hidden` holds the last 100 taken off, by hand or by a blocked number. A typed point is marked `building`. A corrected address is located again. If it cannot be found and no point is typed, the old pin is removed and the listing is held until it has one.
+
+The page keeps the token only in the browser tab (`sessionStorage`). When a request is refused it says why, asks for the token again if that was the reason, and keeps typed words.
 
 **Example** (made-up): `{"action":"approve","edit":{"point":"21.03, 105.78"}}` on a held listing with a phone answers `{"result":"published"}`.
 

@@ -259,7 +259,7 @@ flowchart LR
 | `overrides` | changes by hand, no link to `listings` so it outlives a row | `store.ts` |
 | `media` | link, page link, end date, order | `photos.ts` |
 
-It needs the Locator only for the shape of a point. Search needs Fastify. The database is PostgreSQL 16 with PostGIS; the tables are in `backend/migrations/`.
+It needs the Locator only for the shape of a point. It also reads `raw_posts` and `listing_sources`, which Intake writes: `newestPost` (used by search and by Moderation) gives the post text and contact, and `LIVE_LINKS` finds the photos of the posts a listing came from. Search needs Fastify. The database is PostgreSQL 16 with PostGIS; the tables are in `backend/migrations/`.
 
 ## Why this way?
 
