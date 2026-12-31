@@ -30,8 +30,8 @@ export function parse(text, { names = [], kinds = ['house'] } = {}) {
   const said = text.replace(/\s+/g, ' ').trim().normalize('NFC'), t = plain(said);
   const out = { types: null, room: null, am: {}, lo: null, hi: null, area: null, street: null };
   let rest = t;                                    // what no rule has used yet; used parts become blanks, so places keep
-  const use = m => { const at = rest.indexOf(m); if (at >= 0) rest = rest.slice(0, at) + '|'.repeat(m.length) + rest.slice(at + m.length); };
-  const take = re => { const m = rest.match(re); if (m) use(m[0]); return m; };
+  const use = m => { rest = rest.slice(0, m.index) + '|'.repeat(m[0].length) + rest.slice(m.index + m[0].length); };
+  const take = re => { const m = rest.match(re); if (m) use(m); return m; };
 
   const room = /\b(?:phong tro|nha tro|phong cho thue|thue phong|tim phong|phong (?=gia|duoi|tam|khoang|khep kin))\b|^phong\b(?! ngu)/.test(t);
   const house = /\b(nha rieng|nguyen can|ca nha|thue nha(?! tro)|tim nha(?! tro))\b/.test(t);
@@ -41,7 +41,7 @@ export function parse(text, { names = [], kinds = ['house'] } = {}) {
   // "thuê 1 phòng" asks for a room to rent, not for one bedroom
   if (r && !(r[2] === 'phong' && /(thue|tim|can) $/.test(t.slice(0, r.index)))) {
     const n = WORDS[r[1]] || Number(r[1]);
-    if (n >= 1) { out.room = n >= 4 ? '4+' : String(n); use(r[0]); }
+    if (n >= 1) { out.room = n >= 4 ? '4+' : String(n); use(r); }
   }
 
   // "3tr5" and "3 triệu rưỡi" are 3.5
@@ -65,8 +65,7 @@ export function parse(text, { names = [], kinds = ['house'] } = {}) {
   if (/vườn|sân(?! bay| vận)/.test(said.toLowerCase()) || /\b(san vuon|co vuon|co san(?! bay))\b/.test(t)) { out.am.yard = true; take(/\bsan( vuon)?\b(?! bay)|\bvuon\b/); }
   if (take(/\b(de xe|do xe|dau xe|cho xe|gara|o to|oto)\b/)) out.am.park = true;
 
-  out.area = DISTRICTS.find(a => rest.includes(plain(a))) || null;
-  if (out.area) use(plain(out.area));
+  out.area = DISTRICTS.find(a => take(new RegExp(`\\b${plain(a)}\\b`))) || null;   // whole words: "tây hoà" is not Tây Hồ
   out.street = street(said, rest, names);
   return out;
 }
