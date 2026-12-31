@@ -29,7 +29,7 @@ export function programs(engine: string, folder = process.env.GADA_MAP_ENGINE_DI
     return { id, state: s === "active" || s === "activating" ? "starting" : "stopped", detail: { ...problem, raw: [problem.raw, await log()].filter(Boolean).join("\n") } };
   }
   return {
-    list: async (): Promise<Program[]> => [await mapEngine(), { id: "extractor", state: "not installed" }],
+    list: async (): Promise<Program[]> => [await mapEngine(), { id: "lfm3", state: "not installed" }],
     /** Returns the detail when it could not be done. */
     async act(id: string, action: string): Promise<Detail | null> {
       const step = action === "start" ? "Starting" : "Stopping";

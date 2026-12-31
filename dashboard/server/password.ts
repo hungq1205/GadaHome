@@ -3,13 +3,15 @@
  * Run this file (`npm run password`) to set it: it is typed in the terminal and not shown.
  */
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 export const LEAST = 8;
 export const passwordFile = () => process.env.GADA_PASSWORD_FILE ?? join(homedir(), ".config/gada-dashboard/password");
+/** Where the hashes of the sign-ins are kept, so a restart signs nobody out. */
+export const SESSIONS = join(dirname(passwordFile()), "sessions.json");
 const hash = (password: string, salt: Buffer) => new Promise<Buffer>((done, fail) => scrypt(password.normalize("NFC"), salt, 32, { N: 2 ** 16, r: 8, p: 1, maxmem: 2 ** 27 }, (e, key) => (e ? fail(e) : done(key))));
 
 export async function setPassword(password: string, file = passwordFile()) {
@@ -18,6 +20,7 @@ export async function setPassword(password: string, file = passwordFile()) {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   writeFileSync(`${file}.new`, line, { mode: 0o600 });
   renameSync(`${file}.new`, file);
+  rmSync(join(dirname(file), "sessions.json"), { force: true });   // a new password signs every device out
 }
 /** Null when none is set. A file that cannot be understood is an error, never "no password". */
 export function savedPassword(file = passwordFile()): ((password: string) => Promise<boolean>) | null {

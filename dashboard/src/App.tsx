@@ -5,6 +5,9 @@ import { RiDeleteBinLine } from "@remixicon/react";
 import { between, trashPosts } from "./data";
 import { Tick } from "./Tick";
 import { Trash } from "./Trash";
+import { TimePick } from "./TimePick";
+import { ANY, describe, inTime } from "./when";
+import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
@@ -219,19 +222,24 @@ const reveal = (e: HTMLElement | null) => { if (matchMedia("(min-width:40rem)").
 function Posts() {
   const [sel, setSel] = useState<Set<number>>(new Set()), last = useRef<string | null>(null);
   const [f, setF] = useState<(typeof FILTERS)[number]>("All"), [q, setQ] = useState(""), [open, setOpen] = useState<number | null>(null), [li, setLi] = useState(0), [n, setN] = useState(25);
-  const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)));
+  const [time, setTime] = useState(ANY), [asked, setAsked] = useState<number[] | null>(null);
+  const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)) && inTime(p, time));
   const list = base.filter((p) => inFilter(p, f)), waiting = db.posts.filter((p) => p.waiting).length;
   const cols = "sm:grid-cols-[minmax(0,1fr)_1.5rem_7rem_6rem_1.25rem] lg:grid-cols-[minmax(0,1.6fr)_1.5rem_7.5rem_minmax(0,0.8fr)_6rem_1.25rem]";
   // only what is on screen can be deleted, never a post a filter has since hidden
-  const shown = list.slice(0, n), chosen = shown.filter((p) => sel.has(p.id)).map((p) => p.id);
+  const shown = list.slice(0, n), chosen = list.filter((p) => sel.has(p.id)).map((p) => p.id), pageTicked = shown.length > 0 && shown.every((p) => sel.has(p.id));
   const select = (id: number, shift: boolean) => {
     const some = shift && last.current ? between(shown.map((p) => ({ key: String(p.id), ids: [p.id] })), last.current, String(id)) : [id], on = shift || !sel.has(id);
     setSel((s) => { const next = new Set(s); some.forEach((i) => (on ? next.add(i) : next.delete(i))); return next; });
     last.current = String(id);
   };
-  const drop = () => {
-    const undo = trashPosts(chosen), many = chosen.length;
-    setSel(new Set()); last.current = null;
+  // what the selection was narrowed by, said before a large delete
+  const covers = [f !== "All" && f, q && `"${q}"`, db.scope !== "all" && "the chosen groups", describe(time)].filter(Boolean).join(", ") || "all posts";
+  // deletes exactly the posts counted when asked, whatever the filters match by then
+  const drop = (these = chosen) => {
+    if (these.length > 25 && !asked) return setAsked(these);
+    const undo = trashPosts(these), many = these.length;
+    setAsked(null); setSel(new Set()); last.current = null;
     toast(many > 1 ? `${many} posts moved to the trash` : "Moved to the trash", { status: "success", actions: [{ label: "Undo", onClick: undo }] });
   };
   return (
@@ -245,6 +253,7 @@ function Posts() {
       </Head>
       <div className="flex flex-wrap items-center gap-3">
         <Seg label="Status" marks={MARKS} value={f} options={FILTERS} onChange={(v) => { setF(v); setOpen(null); setN(25); }} count={(x) => base.filter((p) => inFilter(p, x)).length} />
+        <TimePick value={time} onChange={(v) => { setTime(v); setOpen(null); setN(25); }} />
         <div className="ms-auto flex gap-2 max-lg:w-full">
           <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1" />
           <ScopeSelect className="w-56 max-lg:flex-1" />
@@ -252,7 +261,9 @@ function Posts() {
       </div>
       <Shell>
         <Panel className="divide-y divide-border-button-default">
-          {shown.length > 0 && <div className="flex items-center gap-2 px-3 py-1"><Tick label="Select all shown" state={chosen.length === shown.length ? true : chosen.length ? "some" : false} onPick={() => { setSel(new Set(chosen.length === shown.length ? [] : shown.map((p) => p.id))); last.current = null; }} /></div>}
+          {shown.length > 0 && <div className="flex items-center gap-2 px-3 py-1"><Tick label="Select all shown" state={pageTicked ? true : chosen.length ? "some" : false} onPick={() => { setSel(new Set(pageTicked ? [] : shown.map((p) => p.id))); last.current = null; }} />
+            {pageTicked && chosen.length < list.length && <Button size="small" variant="secondary" onClick={() => setSel(new Set(list.map((p) => p.id)))}>Select all {list.length} matching</Button>}
+          </div>}
           {shown.map((p) => {
             const l = p.waiting || p.failed ? undefined : p.listings[0], on = open === p.id, more = p.listings.length - 1;
             return (
@@ -278,6 +289,15 @@ function Posts() {
           })}
           {!list.length && <Empty />}
         </Panel>
+        <ModalOverlay isOpen={!!asked} onOpenChange={(v) => { if (!v) setAsked(null); }} isDismissable className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+          <Modal className="w-full max-w-sm">
+            <Dialog aria-label="Delete posts" className="flex flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-4 outline-none">
+              <p className="text-body-semibold text-text-primary">Delete {asked?.length} posts?</p>
+              <p className="text-body-regular text-text-secondary">{covers}</p>
+              <div className="flex justify-end gap-2"><Button size="small" variant="secondary" onClick={() => setAsked(null)}>Cancel</Button><Button size="small" onClick={() => drop(asked!)}>Delete {asked?.length}</Button></div>
+            </Dialog>
+          </Modal>
+        </ModalOverlay>
         {list.length > n && <div className="flex justify-center p-2 pt-3"><Button variant="secondary" size="small" onClick={() => setN(n + 25)}>More</Button></div>}
       </Shell>
     </>

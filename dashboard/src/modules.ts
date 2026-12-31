@@ -6,7 +6,8 @@ import { change, db } from "./data.ts";
 import { ask, type Detail, detail } from "./errors.ts";
 import { EXPORTERS } from "./export.ts";
 
-export type Version = { id: string; label: string; ready: boolean; /** Why it cannot be chosen. */ why?: string; /** The log behind `why`. */ detail?: Detail };
+export type Version = { id: string; label: string; ready: boolean; /** Why it cannot be chosen. */ why?: string; /** The log behind `why`. */ detail?: Detail; /** It runs as a program of its own, which can be started and stopped. */ program?: boolean; state?: ProgramState };
+export type ProgramState = "not installed" | "stopped" | "starting" | "running" | "failed" | "unknown";
 export type Module = { id: string; label: string; versions: Version[] };
 const SAVED = "gada-modules";
 
@@ -14,11 +15,11 @@ const SAVED = "gada-modules";
 export const MODULES: Module[] = [
   { id: "extraction", label: "Extraction", versions: [
     { id: "labels", label: "Saved labels", ready: true },
-    { id: "lfm3", label: "LFM3 1.7B", ready: false, why: "Not connected" },
+    { id: "lfm3", label: "LFM3 1.7B", ready: false, why: "Not installed", program: true, state: "not installed" },
   ] },
   { id: "locator", label: "Address to map", versions: [
     { id: "map-names", label: "Map names", ready: true },
-    { id: "map-engine", label: "Local map engine", ready: false, why: "Not running" },
+    { id: "map-engine", label: "Local map engine", ready: false, why: "Not checked yet", program: true, state: "unknown" },
   ] },
   { id: "duplicates", label: "Duplicates", versions: [
     { id: "exact", label: "Exact copies", ready: true },
@@ -31,6 +32,9 @@ export const MODULES: Module[] = [
   { id: "exporter", label: "Exporter", versions: EXPORTERS.map((e) => ({ id: e.id, label: e.label, ready: e.ready, why: e.ready ? undefined : "Switched off" })) },
 ];
 
+/** A stopped program can be chosen: another does the work until it runs. */
+export const canChoose = (v: Version) => v.ready || (!!v.program && !!v.state && !["not installed", "unknown"].includes(v.state));
+
 /** What the owner chose, or the first that can run when that one cannot. */
 export function chosen(id: string) {
   const { versions } = MODULES.find((m) => m.id === id)!;
@@ -40,18 +44,25 @@ export function chosen(id: string) {
 export const missing = (m: Module) => m.versions.find((v) => v.id === db.modules[m.id] && !v.ready);
 
 export function choose(id: string, version: string) {
-  if (!MODULES.find((m) => m.id === id)?.versions.some((v) => v.id === version && v.ready)) return false;
+  if (!MODULES.find((m) => m.id === id)?.versions.some((v) => v.id === version && canChoose(v))) return false;
   change(() => { db.modules = { ...db.modules, [id]: version }; });
   try { localStorage.setItem(SAVED, JSON.stringify(db.modules)); } catch { /* chosen until the page is closed */ }
   return true;
 }
 
-/** Asks the local server which versions can run. Without a server only the built-in ones can. */
+/** Asks the local server how each program is. A check that fails says so, never that the program is stopped. */
 export async function checkModules() {
-  const r = await ask<Record<string, Detail | null>>("/collected/modules", detail("Address to map", "Local map engine", "Checking that it runs", ""));
-  const engine = MODULES.flatMap((m) => m.versions).find((v) => v.id === "map-engine")!;
-  const wrong = r.ok ? r.ok["map-engine"] : r.detail;
-  change(() => { engine.ready = wrong === null; engine.detail = wrong ?? undefined; });
+  const r = await ask<{ id: string; state: ProgramState; detail?: Detail }[]>("/collected/programs", detail("Modules", "programs", "Checking what runs", ""));
+  const programs = MODULES.flatMap((m) => m.versions).filter((v) => v.program);
+  let moved = false;
+  for (const v of programs) {
+    const found = r.ok?.find((p) => p.id === v.id);
+    const state = found?.state ?? "unknown", why = state === "running" ? undefined : state === "unknown" ? "Cannot be checked" : state[0].toUpperCase() + state.slice(1);
+    // the extractor has nothing that reads with it yet, running or not
+    const ready = state === "running" && v.id !== "lfm3", was = v.detail?.why;
+    if (v.state !== state || v.ready !== ready || was !== (found?.detail ?? r.detail)?.why) { Object.assign(v, { state, ready, why, detail: found?.detail ?? r.detail }); moved = true; }
+  }
+  if (moved) change(() => {});
 }
 export async function startModules() {
   try { db.modules = JSON.parse(localStorage.getItem(SAVED) ?? "{}") as Record<string, string>; } catch { db.modules = {}; }

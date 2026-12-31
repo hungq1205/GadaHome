@@ -16,7 +16,7 @@ import { DetailsButton } from "./ErrorDetail";
 import { type Detail, detail, showDetail } from "./errors";
 import { streetMap } from "./MapPicker";
 import { chosen, MODULES } from "./modules";
-import { Programs } from "./Programs";
+import { Program, useProgramStates } from "./Programs";
 import { Head, Seg, Shell } from "./ui";
 
 type Run = { version: string; list: Candidate[]; answer: string; detail: Detail };
@@ -87,6 +87,7 @@ function CandidateMap({ runs, open, picked, onPick, onOpen, onLost }: { runs: Ru
 function AddressTest() {
   const [address, setAddress] = useState(""), [district, setDistrict] = useState(""), [asked, setAsked] = useState<{ address: string | null; district: string | null } | null>(null);
   const [runs, setRuns] = useState<Run[]>([]), [open, setOpen] = useState(() => chosen("locator")), [picked, setPicked] = useState<number | null>(null), [busy, setBusy] = useState(false), [lost, setLost] = useState<Detail | null>(null);
+  useProgramStates();
   const known = [...new Set(db.posts.flatMap((p) => p.listings.map((l) => l.f.address?.v as string)).filter(Boolean))];
   const ready = versionsOf("locator").filter((v) => v.ready).map((v) => v.id).join();
   // also runs again when a version is started, so its tab fills without another press
@@ -107,7 +108,7 @@ function AddressTest() {
     return (
       <>
         <div className="flex items-center justify-end gap-2 px-3 py-1 empty:hidden">
-          {id === "map-engine" && <Programs module="locator" />}
+          {v.program && <Program version={v} />}
           {r && <DetailsButton onPress={() => showDetail(r.detail)} />}
         </div>
         {!v.ready && <p className="px-3 py-2 text-body-regular text-text-secondary">{v.why}</p>}
@@ -154,7 +155,7 @@ function ExtractorTest() {
   const panel = (id: string) => {
     const v = versionsOf("extraction").find((x) => x.id === id)!;
     // a version that can read gets its own result here; only the saved labels can so far
-    if (id !== "labels") return <div className="flex items-center justify-between gap-2 px-3 py-2"><p className="text-body-regular text-text-secondary">{v.why ?? "Not connected"}</p><Programs module="extraction" /></div>;
+    if (id !== "labels") return <div className="flex items-center justify-between gap-2 px-3 py-2"><p className="text-body-regular text-text-secondary">{v.why ?? "Not connected"}</p>{v.program && <Program version={v} />}</div>;
     return (
       <>
         {sent !== null && !saved && <div className="flex items-center justify-between gap-2 px-3 py-2"><p role="alert" className="text-body-regular text-text-error-primary">No saved label for this text</p><DetailsButton onPress={() => showDetail(missing())} /></div>}

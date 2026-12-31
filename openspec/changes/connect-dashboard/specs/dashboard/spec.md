@@ -200,7 +200,7 @@ When an edited address is not found, the listing SHALL wait for a person, unless
 - **THEN** the point stays and the listing is in Review
 
 ### Requirement: DSH-23 The version of each module is chosen
-Configuration SHALL list the versions of each module, and MUST NOT let one be chosen that cannot run.
+Configuration SHALL list the versions of each module, and MUST NOT let one be chosen that cannot run, except an installed program that is not running: it can be chosen, another version works until it runs, and that is said.
 
 #### Scenario: Another address search
 - **GIVEN** the local map engine is running
@@ -221,7 +221,7 @@ Looking up an address and showing the map MUST NOT send an address or a post to 
 - **THEN** it is refused
 
 ### Requirement: DSH-25 Other devices need the password
-Without a password the dashboard SHALL answer its own computer only. With one it SHALL answer other devices, and MUST NOT give the page or any data before the password.
+Without a password the dashboard SHALL answer its own computer only. With one it SHALL answer other devices, and MUST NOT give the page or any data before the password. A sign-in SHALL last a week also when the dashboard restarts, SHALL end when the password changes, and a page whose sign-in has ended SHALL show the sign-in page.
 
 #### Scenario: No password set
 - **GIVEN** no password
@@ -285,7 +285,7 @@ Settings, groups, folders, accounts, module choices and changes to posts SHALL b
 - **THEN** the group is there
 
 ### Requirement: DSH-32 Programs start and stop from the page
-For each module that runs as its own program the dashboard SHALL show whether it is running and SHALL start or stop it with one button. Only the programs on a fixed list can be run, only by the signed-in dashboard page itself.
+For each version of a module that runs as its own program, chosen or not, the dashboard SHALL show its state and SHALL start or stop it with one button. Choosing a version SHALL start and stop nothing. A state that could not be checked SHALL be shown as that, never as stopped. Only the programs on a fixed list can be run, only by the signed-in dashboard page itself.
 
 #### Scenario: Another site asks
 - **WHEN** a page of another site sends a stop
@@ -298,3 +298,11 @@ The owner SHALL be able to delete one or several posts, with undo. A deleted pos
 - **GIVEN** a deleted post
 - **WHEN** 7 days have passed
 - **THEN** it is not in the trash or anywhere else, also after the files are read again
+
+### Requirement: DSH-34 Posts are found and deleted by time
+Posts SHALL be filterable by when they were collected or posted: the last hour, 24 hours or 7 days, or from one minute to another. The owner SHALL be able to select every post the filters match, not only those shown. Before deleting more than 25 the dashboard SHALL give the count and what it covers, SHALL delete exactly those, with one undo, and the trash SHALL restore them together.
+
+#### Scenario: More than a page
+- **GIVEN** 300 posts collected yesterday
+- **WHEN** the owner filters on yesterday, selects all matching and deletes
+- **THEN** it asks with the number 300, and one restore brings the 300 back

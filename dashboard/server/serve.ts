@@ -3,11 +3,11 @@
  * Without a password it answers this computer only. With one it answers other devices too, and everything needs the password.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { serveCollected } from "./collected.ts";
-import { savedPassword } from "./password.ts";
+import { savedPassword, SESSIONS } from "./password.ts";
 import { stateFile } from "./state.ts";
 
 const DAYS = 7, COOKIE = "gada_session", TRIES = 5, MINUTE = 60_000;
@@ -19,8 +19,10 @@ form{display:grid;gap:12px;width:min(18rem,calc(100vw - 3rem))}h1{font-size:20px
 button{background:#2b7fff;border-color:#2b7fff;color:#fff;cursor:pointer}p{margin:0;color:light-dark(#c00,#f77);font-size:14px}</style>
 <form method="post" action="/login"><h1>Gada</h1><input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" required autofocus>${note && `<p role="alert">${note}</p>`}<button>Sign in</button></form></html>`;
 
-export function dashboard(check: Check, html: () => string | Buffer, collected = serveCollected(undefined, undefined, !!check), now = Date.now) {
-  const sessions = new Map<string, number>(), wrong = new Map<string, { n: number; until: number }>();
+const readSessions = (path: string): [string, number][] => { try { return path ? JSON.parse(readFileSync(path, "utf8")) : []; } catch { return []; } };
+
+export function dashboard(check: Check, html: () => string | Buffer, collected = serveCollected(undefined, undefined, !!check), now = Date.now, kept = "") {
+  const sessions = new Map<string, number>(readSessions(kept)), wrong = new Map<string, { n: number; until: number }>();
   let checking = 0, turn: Promise<unknown> = Promise.resolve();
   const id = (token: string) => createHash("sha256").update(token).digest("hex");
   const signedIn = (req: IncomingMessage) => {
@@ -55,6 +57,8 @@ export function dashboard(check: Check, html: () => string | Buffer, collected =
     for (const [k, until] of sessions) if (until <= now()) sessions.delete(k);
     const token = randomBytes(32).toString("base64url");
     sessions.set(id(token), now() + DAYS * 86400_000);
+    // only hashes are written, so the file signs nobody in
+    if (kept) { try { writeFileSync(kept, JSON.stringify([...sessions]), { mode: 0o600 }); } catch (e) { console.error("The sign-in is forgotten at the next restart:", (e as Error).message); } }
     send(res, 303, "", { location: "/", "set-cookie": `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${DAYS * 86400}` });
   }
   return async (req: IncomingMessage, res: ServerResponse) => {
@@ -74,7 +78,7 @@ export function dashboard(check: Check, html: () => string | Buffer, collected =
 
 if (import.meta.main) {
   const check = savedPassword(), host = check ? "0.0.0.0" : "127.0.0.1", port = Number(process.env.PORT ?? 3000);
-  const server = createServer(dashboard(check, () => readFileSync(join(import.meta.dirname, "../dist/index.html"))));
+  const server = createServer(dashboard(check, () => readFileSync(join(import.meta.dirname, "../dist/index.html")), undefined, undefined, SESSIONS));
   server.headersTimeout = 10_000; server.requestTimeout = 60_000; server.maxConnections = 200;
   // the week in the trash passes whether or not a page is open
   setInterval(() => { try { stateFile().read(); } catch (e) { console.error("The trash could not be emptied:", (e as Error).message); } }, 3600_000).unref();

@@ -12,6 +12,8 @@ export async function ask<T>(url: string, what: Detail): Promise<{ ok: T; detail
   try {
     const r = await fetch(url);
     status = r.status;
+    // the sign-in has ended: only the sign-in page can help
+    if (status === 401 && typeof location !== "undefined") location.reload();
     const body = r.headers.get("content-type")?.includes("json") ? ((await r.json()) as T & { detail?: Detail }) : null;
     if (r.ok && body) return { ok: body };
     const why = status === 401 ? "The sign-in has ended. Reload the page and sign in again" : `The dashboard's server answered ${status}`;

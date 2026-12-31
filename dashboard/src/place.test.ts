@@ -1,7 +1,8 @@
 /** Placing a listing, and choosing versions, on made-up ones. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canPublish, db, type Listing, changed, remember, revert, trashPosts } from "./data.ts";
+import { canPublish, db, type Listing, changed, remember, revert, setToday, trashPosts } from "./data.ts";
+import { ANY, inTime } from "./when.ts";
 import { toExport } from "./export.ts";
 import { choose, chosen, missing, MODULES } from "./modules.ts";
 import { find, pick, unpick } from "./place.ts";
@@ -41,6 +42,10 @@ test("a version that cannot run cannot be chosen, and one that stops gives way t
   const locator = MODULES.find((m) => m.id === "locator")!, engine = locator.versions.find((v) => v.id === "map-engine")!;
   engine.ready = true; assert.equal(choose("locator", "map-engine"), true); assert.equal(chosen("locator"), "map-engine"); assert.equal(missing(locator), undefined);
   engine.ready = false; assert.equal(chosen("locator"), "map-names"); assert.equal(missing(locator), engine);
+  // a stopped program can be chosen, one that is not installed or could not be checked cannot
+  choose("locator", "map-names");
+  engine.state = "stopped"; assert.equal(choose("locator", "map-engine"), true); assert.equal(chosen("locator"), "map-names");
+  for (const state of ["unknown", "not installed"] as const) { engine.state = state; assert.equal(choose("locator", "map-engine"), false); }
 });
 
 test("DSH-27 A point can be not detected: it has no point and waits for a person", () => {
@@ -67,4 +72,14 @@ test("a deleted post leaves every list and comes back where it was", () => {
   assert.deepEqual([db.posts.length, db.trash.length, db.posts.some((p) => two.includes(p.id))], [before.length - 2, 2, false]);
   undo();
   assert.deepEqual([db.posts.map((p) => p.id), db.trash], [before, []]);
+});
+test("DSH-34 Posts are found and deleted by time: by the minute, by any time it was collected, or by when it was posted", () => {
+  const day = (d: number, time: string) => ({ group: 0, day: d, time }), now = Date.parse("2026-12-31T12:00:00+07:00");
+  setToday("2026-12-31", "12:00");
+  const p = { seen: [day(0, "11:30"), day(3, "08:00")], posted: { day: 9, time: "09:00" } } as never;
+  const t = (more: object) => inTime(p, { ...ANY, ...more }, now);
+  assert.deepEqual([t({}), t({ when: "hour" }), t({ when: "hour", by: "posted" }), t({ when: "week", by: "posted" })], [true, true, false, false]);
+  assert.equal(t({ when: "range", from: "2026-12-28T08:00", to: "2026-12-28T08:00" }), true);
+  assert.equal(t({ when: "range", from: "2026-12-28T08:01", to: "2026-12-31T11:29" }), false);
+  assert.equal(t({ when: "range", from: "2026-12-22T00:00", to: "2026-12-22T23:59", by: "posted" }), true);
 });

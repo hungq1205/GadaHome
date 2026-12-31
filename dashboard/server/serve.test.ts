@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { rmSync } from "node:fs";
 /** The password in front of the dashboard. */
 import assert from "node:assert/strict";
 import { mkdtempSync, statSync, writeFileSync } from "node:fs";
@@ -69,4 +72,21 @@ test("without a password only this computer's own names work", async () => {
   assert.equal((await d.ask("/collected/posts", { headers: { host: "192.0.2.7:3000" } })).code, 403);
   assert.equal((await d.ask("/login", { method: "POST" })).code, 405);
   d.close();
+});
+
+// also: DSH-25 Other devices need the password
+test("a sign-in is still good after a restart, until the password changes, and the file holds no token", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sessions-")), kept = join(dir, "sessions.json");
+  const open = async () => { const s = createServer(dashboard(async () => true, () => "page", undefined, Date.now, kept)); await new Promise<void>((r) => s.listen(0, "127.0.0.1", r)); return { s, at: `http://127.0.0.1:${(s.address() as AddressInfo).port}` }; };
+  try {
+    const a = await open();
+    const cookie = (await fetch(`${a.at}/login`, { method: "POST", body: "password=x", redirect: "manual" })).headers.get("set-cookie")!.split(";")[0];
+    a.s.close();
+    const b = await open();
+    assert.equal(await (await fetch(b.at, { headers: { cookie } })).text(), "page");
+    b.s.close();
+    assert.doesNotMatch(readFileSync(kept, "utf8"), new RegExp(cookie.split("=")[1]));
+    await setPassword("another one", join(dir, "password"));
+    assert.equal(existsSync(kept), false);
+  } finally { rmSync(dir, { recursive: true }); }
 });
