@@ -1,17 +1,13 @@
 // The owner's page: approve, correct or reject held listings, and answer reports. Off unless a long enough token is set.
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { changeListing, newestPost, publishStatus, type Change } from '../listings/index.ts';
+import { changeListing, inTheWay, newestPost, type Change } from '../listings/index.ts';
 import type { Spot } from '../locator/index.ts';
 import { isBlocked, openReports, settle, unblock } from './reports.ts';
-import { createLimiter } from '../../shared/limit.ts';
+import { ownerOnly } from '../../shared/owner.ts';
 
-export const TOKEN_LENGTH = 16;
-const WRONG_TOKENS = { minute: 10, day: 100 };
 const file = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8');
-const digest = (s: string) => createHash('sha256').update(s).digest();
 const HANOI = { south: 20.5, north: 21.4, west: 105.2, east: 106.1 };
 
 const LISTING = `l.id::text, l.kind, l.status, l.address, l.district, l.price_from, l.price_to, l.area_m2, l.phones, l.posted_at,
@@ -63,12 +59,12 @@ export async function correct(db: pg.Pool, id: string, edit: Edit, locate?: (add
   return 'saved';
 }
 
-/** Puts a listing on the map, if the Publish rule allows it now. */
+/** Puts a listing on the map, if the Publish rule lets the owner do so now. A missing price does not stop them. */
 export async function approve(db: pg.Pool, id: string) {
   const l = (await db.query(`SELECT l.phones, l.geom IS NOT NULL AS pinned, p.url, p.poster_url FROM ${FROM} WHERE l.id = $1`, [id])).rows[0];
   if (!l) return 'not_found';
-  if (publishStatus({ pinned: l.pinned, phones: l.phones, posterUrl: l.poster_url, postUrl: l.url }) !== 'published')
-    return l.pinned ? 'needs_contact' : 'needs_point';
+  const lacks = inTheWay({ pinned: l.pinned, phones: l.phones, posterUrl: l.poster_url, postUrl: l.url });
+  if (lacks) return lacks === 'contact' ? 'needs_contact' : 'needs_point';
   await unblock(db, l.phones);
   await changeListing(db, id, { status: 'published' });
   return 'published';
@@ -76,16 +72,8 @@ export async function approve(db: pg.Pool, id: string) {
 
 export function reviewRoutes(app: FastifyInstance, db: pg.Pool,
   { token, locate }: { token?: string; locate?: (address: string | null, district: string | null) => Spot }) {
-  if (!token || token.length < TOKEN_LENGTH) return false;
-  const wanted = digest(token), wrong = createLimiter();
-  const guard = async (request: FastifyRequest, reply: FastifyReply) => {
-    const refuse = (wait: number) => reply.code(429).header('retry-after', wait).send({ error: 'too_many_requests' });
-    const blocked = wrong.waiting(request.ip, WRONG_TOKENS);
-    if (blocked) return refuse(blocked);                    // before comparing, or guessing would go on
-    if (timingSafeEqual(digest(request.headers.authorization?.replace(/^Bearer /, '') ?? ''), wanted)) return;
-    const wait = wrong(request.ip, WRONG_TOKENS);
-    return wait ? refuse(wait) : reply.code(401).send({ error: 'wrong_token' });
-  };
+  const guard = ownerOnly(app, token);
+  if (!guard) return false;
   // the page holds no data; post text is untrusted, so it may run only its own script
   const page = (type: string, body: string) => async (_: FastifyRequest, reply: FastifyReply) => reply
     .header('content-security-policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
@@ -96,7 +84,7 @@ export function reviewRoutes(app: FastifyInstance, db: pg.Pool,
 
   const params = { type: 'object', properties: { id: { type: 'string', pattern: '^\\d{1,18}$' } } };
   const money = { type: ['integer', 'null'], minimum: 1, maximum: 2000000000 };
-  app.get('/review/queue', { preHandler: guard }, async (_, reply) => { reply.header('cache-control', 'no-store'); return queue(db); });
+  app.get('/review/queue', { preHandler: guard }, async () => queue(db));
   app.post('/review/listings/:id', {
     preHandler: guard,
     schema: {

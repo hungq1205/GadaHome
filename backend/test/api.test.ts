@@ -28,7 +28,7 @@ function describe() {
   // also: INT-04 Import reports its counts
   // also: LIS-15 Reposts move the date
   test('INT-09 Word-for-word repeats join: a repeated post joins the first listing, and a second run adds nothing', async () => {
-    assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, published: 1, review: 0, blocked: 0 });
+    assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, updates: 0, published: 1, review: 0, blocked: 0 });
     assert.equal((await importPosts(db, posts, collected, map)).skipped, 2);
     const { rows } = await db.query('SELECT count(*)::int AS n, max(posted_at) AS at FROM listings');
     assert.equal(rows[0].n, 1);

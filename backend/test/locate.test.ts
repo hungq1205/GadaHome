@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createLocator } from '../src/modules/locator/index.ts';
-import { publishStatus, toRecord } from '../src/modules/listings/index.ts';
+import { missing, publishStatus, toRecord } from '../src/modules/listings/index.ts';
 
 const locate = createLocator({
   streets: {
@@ -27,12 +27,18 @@ test('LOC-21 A far village does not stand in: a far village does not stand in fo
 test('LOC-21 A far village does not stand in: a village in the city with that name is still used', () => assert.equal(locate('999 Yên Xá', null).match, 'area'));
 test('LOC-18 District as a fallback: only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
 // also: LIS-12 Held for review
-test('LIS-11 When a listing is shown: publishing needs a pin and a way to reach someone', () => {
-  assert.equal(publishStatus({ pinned: true, phones: ['09'], posterUrl: null, postUrl: null }), 'published');
-  assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: 'u' }), 'published');
-  assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: null }), 'review');
-  assert.equal(publishStatus({ pinned: false, phones: ['09'], posterUrl: null, postUrl: null }), 'review');
-  assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: 'u', postUrl: null }), 'published');
+// also: LIS-13 Rough listings are still shown
+test('LIS-11 When a listing is shown: publishing needs a pin, a price and a way to reach someone', () => {
+  const whole = { pinned: true, priced: true, phones: ['09'], posterUrl: null, postUrl: null };
+  assert.equal(publishStatus(whole), 'published');
+  assert.equal(publishStatus({ ...whole, phones: [], postUrl: 'u' }), 'published');
+  assert.equal(publishStatus({ ...whole, phones: [], posterUrl: 'u' }), 'published');
+  assert.equal(publishStatus({ ...whole, phones: [] }), 'review');
+  assert.equal(publishStatus({ ...whole, pinned: false }), 'review');
+  assert.equal(publishStatus({ ...whole, priced: false }), 'review');
+  assert.deepEqual(missing({ ...whole, pinned: false, priced: false, phones: [] }), ['location', 'price', 'contact']);
+  // a point that is only the district's centre is a point
+  assert.equal(publishStatus({ ...whole, pinned: locate('168 ngõ nhỏ', 'Hoàng Mai').lat !== null }), 'published');
 });
 // also: LIS-05 No phone numbers in card text
 test('LIS-03 Hidden price kept as written: a hidden price is kept as written, and a phone number never stays in the address', () => {

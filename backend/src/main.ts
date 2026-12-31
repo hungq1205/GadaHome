@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { connect } from './shared/db.ts';
 import { createServer, sweep } from './modules/listings/index.ts';
 import { createLocator } from './modules/locator/index.ts';
-import { reportRoutes, reviewRoutes, TOKEN_LENGTH } from './modules/moderation/index.ts';
+import { postRoutes } from './modules/intake/index.ts';
+import { reportRoutes, reviewRoutes } from './modules/moderation/index.ts';
+import { TOKEN_LENGTH } from './shared/owner.ts';
 import { start } from './shared/runner.ts';
 
 const db = connect();
@@ -13,6 +15,7 @@ const app = createServer(db, { origins, logger: true, trustProxy: process.env.TR
 // without the map names the review page still works, but a corrected address does not move the pin
 const names = await readFile(process.env.MAP_NAMES ?? new URL('../../extractor/address-rules/geo.json', import.meta.url), 'utf8').catch(() => null);
 reportRoutes(app, db);
+postRoutes(app, db, { token: process.env.ADMIN_TOKEN });
 if (!reviewRoutes(app, db, { token: process.env.ADMIN_TOKEN, locate: names ? createLocator(JSON.parse(names)) : undefined }))
   app.log.info(`Review page is off. Set ADMIN_TOKEN (${TOKEN_LENGTH} characters or more) to turn it on.`);
 

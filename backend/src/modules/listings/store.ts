@@ -55,6 +55,32 @@ export async function addListing(db: pg.ClientBase, id: string, unit: Unit, spot
   if (byHand) await apply(db, id, byHand);
 }
 
+/**
+ * The post of a listing was updated: what is read now replaces what was read before. What a person set by hand stays.
+ * Gives what is needed to decide if it still shows.
+ */
+export async function rereadListing(db: pg.ClientBase, id: string, unit: Unit, spot: Spot, postedAt: string | null) {
+  const { columns, details, phones } = toRecord(unit);
+  const now = `SELECT status, phones, geom IS NOT NULL AS pinned, coalesce(price_from, price_to) IS NOT NULL AS priced FROM listings WHERE id = $1`;
+  const before = (await db.query(now, [id])).rows[0];
+  const names = ['kind', ...COLUMNS, 'phones', 'details', 'place_match'];
+  const values = [id, unit.type, ...COLUMNS.map(c => columns[c] ?? null), phones, details, spot.match];
+  await db.query(
+    `UPDATE listings SET ${names.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = now(),
+       posted_at = greatest(posted_at, $${values.length + 1}::timestamptz),
+       geom = ST_SetSRID(ST_MakePoint($${values.length + 2}::float8, $${values.length + 3}::float8), 4326) WHERE id = $1`,
+    [...values, postedAt, spot.lon, spot.lat]);
+  const byHand = (await db.query('SELECT change FROM overrides WHERE listing_id = $1', [id])).rows[0]?.change;
+  if (byHand) await apply(db, id, { ...byHand, status: undefined });
+  return { before, after: (await db.query(now, [id])).rows[0] } as Record<'before' | 'after', { status: string; phones: string[]; pinned: boolean; priced: boolean }>;
+}
+
+/** A status that follows from an update. An earlier decision about the old words no longer counts. */
+export async function restatus(db: pg.ClientBase, id: string, status: string) {
+  await db.query('UPDATE listings SET status = $2, updated_at = now() WHERE id = $1 AND status <> $2', [id, status]);
+  await db.query("UPDATE overrides SET change = change - 'status' WHERE listing_id = $1", [id]);
+}
+
 /** The same words posted again: the listing is still on offer, so it takes the newer date, and comes back if it had expired. */
 export const seenAgain = (db: pg.ClientBase, listingId: string, postedAt: string | null) =>
   db.query(`UPDATE listings SET posted_at = greatest(posted_at, $2::timestamptz), updated_at = now(),

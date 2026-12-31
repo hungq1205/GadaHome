@@ -125,6 +125,7 @@ const OWNS: Record<string, string> = {
   listings: 'modules/listings/store.ts', overrides: 'modules/listings/store.ts', media: 'modules/listings/photos.ts',
   reports: 'modules/moderation/reports.ts', blocked_phones: 'modules/moderation/reports.ts', jobs: 'shared/runner.ts',
   raw_posts: 'modules/intake/pipeline.ts', extractions: 'modules/intake/pipeline.ts', listing_sources: 'modules/intake/pipeline.ts',
+  sightings: 'modules/intake/pipeline.ts', post_versions: 'modules/intake/pipeline.ts',
   migrations: 'shared/migrate.ts',
 };
 

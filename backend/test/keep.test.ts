@@ -59,7 +59,7 @@ function describe() {
     const before = [await count('raw_posts'), await count('extractions'), await count('listings'), await count('listing_sources')];
     await assert.rejects(take(post('2', 'hai phong', [room(), room({ price_from: 1e12 })])));       // too big for the column
     assert.deepEqual([await count('raw_posts'), await count('extractions'), await count('listings'), await count('listing_sources')], before);
-    assert.equal((await take(post('2', 'hai phong', [room(), room()]))).published, 2);
+    assert.equal((await take(post('2', 'hai phong', [room({ price_from: 3000000 }), room({ price_from: 3500000 })]))).published, 2);
   });
 
   test('LIS-18 Removed stays removed: a listing taken off by hand stays off after a repost and a sweep', async () => {

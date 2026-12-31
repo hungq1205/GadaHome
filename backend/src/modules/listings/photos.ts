@@ -17,6 +17,13 @@ export async function addPhotos(db: pg.ClientBase, rawPostId: string, photos: Ph
   }
 }
 
+/** An update brings its own photos. With none, the old ones stay. */
+export async function replacePhotos(db: pg.ClientBase, rawPostId: string, photos: Photo[]) {
+  if (!photos.some(p => p.image)) return;
+  await db.query('DELETE FROM media WHERE raw_post_id = $1', [rawPostId]);
+  await addPhotos(db, rawPostId, photos);
+}
+
 /** SQL for the links that still work, for a query where the listing is `l`. Newest post first, at most 8. */
 export const LIVE_LINKS = `ARRAY(SELECT m.url FROM listing_sources s JOIN media m USING (raw_post_id) JOIN raw_posts r ON r.id = s.raw_post_id
   WHERE s.listing_id = l.id AND (m.expires_at IS NULL OR m.expires_at > now())
