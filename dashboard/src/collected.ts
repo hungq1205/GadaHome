@@ -1,5 +1,6 @@
 /** Puts the collected posts in place of the made-up ones, and keeps what is changed by hand in this browser. */
 import { age, change, db, doubts, type Field, type Folder, type Group, isListing, type Kind, KINDS, type Listing, type Match, type Post, type Seg, setToday, subscribe, type Value } from "./data.ts";
+import { chosen } from "./modules.ts";
 
 type Spot = { lat: number | null; lon: number | null; match: string };
 export type GivenPost = {
@@ -89,24 +90,26 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   };
 }
 
-/** Finds an address with the backend's own locator, through the local server. */
+/** Finds an address with the chosen version of the locator, through the local server. */
 export async function findSpot(address: string | null, district: string | null): Promise<Spot | null> {
-  const q = new URLSearchParams();
+  const q = new URLSearchParams({ by: chosen("locator") });
   if (address) q.set("address", address);
   if (district) q.set("district", district);
   try { const r = await fetch(`/collected/spot?${q}`); return r.ok ? ((await r.json()) as Spot) : null; } catch { return null; }
 }
 
-/** False when there are none here: then the made-up posts stay. */
+let stop = () => {};
+/** False when there are none here: then the made-up posts stay. Run again, it finds every place anew; what was changed by hand stays. */
 export async function loadCollected() {
   try {
-    const r = await fetch("/collected/posts");
+    const r = await fetch(`/collected/posts?by=${chosen("locator")}`);
     if (!r.ok || !r.headers.get("content-type")?.includes("json")) return false;
-    const t = new Date(Date.now() + 7 * 3600_000).toISOString();
-    putCollected((await r.json()) as Given, [t.slice(0, 10), t.slice(11, 16)]);
+    const given = (await r.json()) as Given, t = new Date(Date.now() + 7 * 3600_000).toISOString(), { accounts, single, scope } = db, again = db.real;
+    stop();
+    putCollected(given, [t.slice(0, 10), t.slice(11, 16)]);
+    if (again) Object.assign(db, { accounts, single, scope });
   } catch { return false; }
-  const save = keepChanges(localStorage);
-  subscribe(save);
+  stop = subscribe(keepChanges(localStorage));
   change(() => {});
   return true;
 }

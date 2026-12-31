@@ -20,6 +20,10 @@ export type Listing = {
   status: Status;
   report?: "Rented" | "Wrong" | "Scam" | "Remove";
   blocked?: boolean;
+  /** A person put the point on the map: a corrected address no longer moves it. */
+  picked?: boolean;
+  /** The address was changed and not found, so the point is of the earlier one and a person has to look. */
+  lost?: boolean;
   /** A person settled it. Only the fact is kept, not when. */
   reviewed?: boolean;
 };
@@ -96,7 +100,7 @@ export const QUALITY: Record<"Room" | "House", [string, number, number, number][
  * A later check adds its own line here. `must`: it cannot go on the site until this is fixed.
  */
 export const CHECKS: { reason: string; field: string; must: boolean; fails: (l: Listing) => boolean }[] = [
-  { reason: "No location", field: "match", must: true, fails: (l) => l.match === "None" },
+  { reason: "No location", field: "match", must: true, fails: (l) => l.match === "None" || !!l.lost },
   { reason: "No price", field: "price_from", must: false, fails: (l) => l.f.price_from?.v == null },
 ];
 export const doubts = (l: Listing) => CHECKS.filter((c) => c.fails(l));
@@ -116,8 +120,6 @@ const read = (s: string): Value => (s === "true" ? true : s === "false" ? false 
 type Opt = Partial<Omit<Listing, "f" | "id">> & { add?: Record<string, Value>; photos?: number; waiting?: boolean; failed?: boolean };
 /** Stands in for the locator: finds a street by name, or nothing. A wrong point is worse than none. */
 export const locate = (address: string) => { const s = plain(address); const k = Object.keys(AT).find((n) => s.includes(plain(n))); return k ? AT[k] : undefined; };
-/** Points outside Hanoi are refused. */
-export const parsePoint = (s: string): [number, number] | null => { const m = s.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/); return m && +m[1] > 20.5 && +m[1] < 21.4 && +m[2] > 105.2 && +m[2] < 106.1 ? [+m[1], +m[2]] : null; };
 export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 let ids = 0;
 function post(day: number, time: string, group: number, kind: Kind, src: string, o: Opt = {}): Post {
@@ -344,6 +346,8 @@ export const db = {
   scope: "all",
   stop: { known: 3, minutes: 5, posts: 100, age: 3 },
   every: 3, from: 6, to: 24, expire: 30,
+  /** Which version each module uses. See modules.ts. */
+  modules: {} as Record<string, string>,
 };
 
 /** Takes in one post. The same words again is a repost: it joins the first one, moves its date forward and revives it if expired. */

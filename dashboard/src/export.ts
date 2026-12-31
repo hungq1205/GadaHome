@@ -33,7 +33,7 @@ const room = (l: Listing, i: number): ExportRoom => {
     if (f.v !== null) fields[k] = f.v;
     else if (f.raw) fields[`${k}_text`] = f.raw;                  // a hidden price such as "5x", as written
   }
-  return { room: i + 1, status: l.status, missing: doubts(l).map((d) => d.reason.replace("No ", "")), lat: l.at?.[0] ?? null, lon: l.at?.[1] ?? null, place_match: l.match, fields };
+  return { room: i + 1, status: l.status, missing: doubts(l).map((d) => d.reason.replace("No ", "")), lat: l.at?.[0] ?? null, lon: l.at?.[1] ?? null, place_match: l.picked ? "Picked" : l.match, fields };
 };
 export const toExport = (p: Post): ExportPost => {
   const at = (s: { day: number; time: string }) => `${dateOf(s.day)} ${s.time}`.trim();

@@ -22,6 +22,12 @@ Put `facebook-posts-merged.json` (the posts) and `extractions-621.json` (what wa
 - What you change is kept in the browser. Clearing the browser's data for this address clears it. Accounts are not kept.
 - Photos are only counted. Their links have expired, and opening them would ask Facebook.
 
+## Versions of the modules
+
+Configuration lists the versions each module can use. **Address to map** has two: the backend's map names, and the local map engine of [pull request 1](https://github.com/hungq1205/GadaHome/pull/1), which can be chosen while it runs at `http://127.0.0.1:8080` (or the address in `GADA_MAP_ENGINE`, on this computer only).
+
+The map for picking a point comes from OpenStreetMap, which sees the part of the map in view and no address.
+
 ## Parts
 
 | File | What it holds |
@@ -31,6 +37,9 @@ Put `facebook-posts-merged.json` (the posts) and `extractions-621.json` (what wa
 | `src/Configuration.tsx` | groups, folders, accounts, stop rules and schedule |
 | `src/Detail.tsx`, `src/Photos.tsx` | one post beside what was read from it |
 | `server/collected.ts`, `src/collected.ts` | reading the collected posts from this computer, and putting them in place of the made-up ones |
+| `src/modules.ts` | the versions of each module, and which one is chosen |
+| `src/place.ts`, `src/MapPicker.tsx` | finding an address, and picking a point on the map |
+| `server/map-engine.ts` | asking the local map engine |
 | `src/export.ts`, `src/ExportPosts.tsx` | exporting posts: what is exported, the places it can go, and the window for it |
 | `src/marks.tsx`, `src/ui.tsx` | status icons with their hints, and shared pieces |
 | `src/components/`, `src/styles/`, `src/utils/` | [BoardUI](https://www.boardui.com) free components, MIT licence in `src/components/LICENSE` |

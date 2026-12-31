@@ -304,7 +304,7 @@ Code lives in `backend/src/modules/<module>/`, `backend/src/shared/` and `web/sr
 | Keep eleven small modules | any step is easy to swap | many folders and files for a small app |
 | Four modules, each split into domain, application and infrastructure | suits complex rules and large teams | much extra code for one person |
 
-This replaces the one module for each job, including the separate Pipeline module chosen earlier. A part gets a version folder only where a swap is expected; today that is the Locator and the web modules.
+This replaces the one module for each job, including the separate Pipeline module chosen earlier. A part gets a version folder only where a swap is expected; today that is the Locator and the web modules. On 2026-12-31 the owner asked to choose the version of every module: the [dashboard's plan](../openspec/changes/connect-dashboard/design.md) says how.
 
 ### Specifications in OpenSpec
 

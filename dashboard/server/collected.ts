@@ -5,13 +5,14 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
-import { createLocator, type NameMap } from "../../backend/src/modules/locator/index.ts";
+import { createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
+import { createEngineLocator, engineRuns } from "./map-engine.ts";
 import type { Given, GivenPost } from "../src/collected.ts";
 
 type Row = { source: string; source_row: number };
 export type Collected = Row & { group?: string; poster?: string; url?: string; posted_at?: string | null; collected_at?: string; photos?: unknown[]; more_photos?: number; photo_count?: number; text: string };
 export type Label = Row & { kind: string; posted_at?: string; text: string; listings?: Record<string, unknown>[] };
-type Locate = ReturnType<typeof createLocator>;
+type Locate = (address: string | null, district: string | null) => Spot;
 
 /** A date in Hanoi as [day, time]. The time is empty when only the day is known. */
 const hanoi = (s: string): [string, string] => { const t = new Date(Date.parse(s) + 7 * 3600_000).toISOString(); return [t.slice(0, 10), t.slice(11, 16)]; };
@@ -29,33 +30,45 @@ export function joined(posts: Collected[], labels: Label[], locate: Locate, grou
         // only how many: opening the links would ask Facebook for them
         photos: p?.photo_count ?? (p?.photos?.length ?? 0) + (p?.more_photos ?? 0),
         collected: at ? hanoi(at) : [day ?? (posted ? hanoi(posted)[0] : "1970-01-01"), ""], posted: posted ? hanoi(posted) : null,
-        units: (e.listings ?? []).map((u) => ({ ...u, spot: locate((u.address as string) ?? null, (u.district as string) ?? null) })),
+        units: (e.listings ?? []).map((u) => ({ ...u, spot: locate(...place(u)) })),
       };
     }),
   };
 }
 
+const place = (u: Record<string, unknown>) => [(u.address as string) ?? null, (u.district as string) ?? null] as const;
+/** The map engine answers one question at a time, so every place of the posts is asked first. */
+async function askedFirst(labels: Label[], locate: ReturnType<typeof createEngineLocator>): Promise<Locate> {
+  const all = new Map(labels.flatMap((e) => (e.listings ?? []).map((u) => [JSON.stringify(place(u)), place(u)] as const))), found = new Map<string, Spot>(), todo = [...all];
+  await Promise.all(Array.from({ length: 8 }, async () => { for (let x = todo.pop(); x; x = todo.pop()) found.set(x[0], await locate(...x[1])); }));
+  return (...of) => found.get(JSON.stringify(of))!;
+}
+
 /** Where the two files are: GADA_COLLECTED, or the folder `collected` beside the repository. */
-export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected")) {
+export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected"), engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080") {
   const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
   let locate: Locate | undefined, made = "", body = "";
   const locator = () => (locate ??= createLocator(read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap));
-  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+  const byEngine = createEngineLocator(engine);
+  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/collected/")) return next();
     const answer = (code: number, text: string) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(text); };
     // another site open in the same browser may not read them
     const host = req.headers.host ?? "", site = req.headers["sec-fetch-site"];
     if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || (site && site !== "same-origin" && site !== "none")) return answer(403, "{}");
+    const by = url.searchParams.get("by") ?? "map-names";
+    if (by !== "map-names" && by !== "map-engine") return answer(400, "{}");
     try {
+      if (url.pathname === "/collected/modules") return answer(200, JSON.stringify({ "map-engine": await engineRuns(engine) }));
+      if (url.pathname === "/collected/spot") return answer(200, JSON.stringify(await (by === "map-engine" ? byEngine : locator())(url.searchParams.get("address"), url.searchParams.get("district"))));
       if (!files.every((f) => existsSync(f))) return answer(404, "{}");
-      if (url.pathname === "/collected/spot") return answer(200, JSON.stringify(locator()(url.searchParams.get("address"), url.searchParams.get("district"))));
       if (url.pathname !== "/collected/posts") return answer(404, "{}");
-      const now = files.map((f) => statSync(f).mtimeMs).join();
-      if (now !== made) { body = JSON.stringify(joined(read(files[0]), read(files[1]), locator(), existsSync(list) ? read(list) : [])); made = now; }
+      const now = [by, ...files.map((f) => statSync(f).mtimeMs)].join();
+      if (now !== made) { const labels = read(files[1]) as Label[]; body = JSON.stringify(joined(read(files[0]), labels, by === "map-engine" ? await askedFirst(labels, byEngine) : locator(), existsSync(list) ? read(list) : [])); made = now; }
       answer(200, body);
-    } catch (e) { console.error("The collected posts could not be read:", (e as Error).message); answer(500, "{}"); }
+    } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, "{}"); }
   };
 }

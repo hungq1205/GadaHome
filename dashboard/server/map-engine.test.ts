@@ -1,0 +1,36 @@
+/** The locator that asks the local map engine, on made-up answers in the engine's own form. */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createEngineLocator, engineRuns } from "./map-engine.ts";
+
+const f = (name: string, type: string, lat: number, lon: number, more = {}) => ({ geometry: { coordinates: [lon, lat] as [number, number] }, properties: { name, type, ...more } });
+const PLACES: Record<string, ReturnType<typeof f>[]> = {
+  "hoa bang": [f("Quán Hoa Bằng Lăng", "cafe", 21.0, 105.8), f("Phố Hoa Bằng", "street", 21.03, 105.79)],
+  "5 hoa bang": [f("5 Phố Hoa Bằng", "house", 21.031, 105.791, { housenumber: "5", street: "Phố Hoa Bằng" })],
+  "nguyen trai": [f("Đường Nguyễn Trãi", "street", 21.3, 105.6), f("Đường Nguyễn Trãi", "street", 20.995, 105.81)],
+  "dinh cong": [f("Định Công", "suburb", 20.98, 105.83)],
+};
+const asked: string[] = [];
+const locate = createEngineLocator("", async q => { asked.push(q); return PLACES[q] ?? []; });
+
+test("a house number finds the house, and an alley number does not", async () => {
+  assert.deepEqual(await locate("Số 5 Hoa Bằng, Cầu Giấy", null), { lat: 21.031, lon: 105.791, match: "building", name: "5 Phố Hoa Bằng" });
+  asked.length = 0;
+  assert.equal((await locate("Ngõ 5 Hoa Bằng", null)).match, "street");
+  assert.deepEqual(asked, ["hoa bang"]);
+});
+test("a name that only starts the same is not taken", async () => assert.equal((await locate("Phố Hoa Bằng", null)).name, "Phố Hoa Bằng"));
+test("with a district, the same name in another part of the city is passed over", async () => assert.equal((await locate("Nguyễn Trãi", "Thanh Xuân")).lat, 20.995));
+test("it goes from small to large, then to the district, then to nothing", async () => {
+  assert.equal((await locate("Phố Không Có, Định Công", null)).match, "area");
+  assert.equal((await locate("Phố Không Có", "Thanh Xuân")).match, "district");
+  assert.deepEqual(await locate("Phố Không Có, Hà Nội", null), { lat: null, lon: null, match: "none", name: null });
+  assert.equal((await locate(null, null)).match, "none");
+});
+test("an engine that does not answer is an error, not a missing place", async () => {
+  await assert.rejects(createEngineLocator("", async () => { throw new Error("off"); })("Hoa Bằng", null));
+});
+test("an address is never sent to another computer", async () => {
+  await assert.rejects(createEngineLocator("http://maps.example")("Hoa Bằng", null), /this computer/);
+  assert.equal(await engineRuns("http://maps.example"), false);
+});

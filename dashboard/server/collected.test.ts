@@ -8,7 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { createLocator } from "../../backend/src/modules/locator/index.ts";
 import { keepChanges, putCollected } from "../src/collected.ts";
-import { collected, db, parsePoint, queueOf } from "../src/data.ts";
+import { collected, db, queueOf } from "../src/data.ts";
 import { collectedIn, toCSV, toExport } from "../src/export.ts";
 import { type Collected, joined, type Label, serveCollected } from "./collected.ts";
 
@@ -32,7 +32,7 @@ test("each post gets its readings, its group, its days and a place on the map", 
   const p = by("Phòng");
   assert.deepEqual([p.day, p.time, p.posted, p.photos], [8, "", { day: 9, time: "23:30" }, 3]);
   assert.deepEqual(p.listings.map((l) => [l.status, l.match, l.f.price_from.raw]), [["Published", "Street", undefined], ["Review", "Street", "5x"], ["Review", "None", undefined]]);
-  assert.deepEqual(p.listings[0].at, parsePoint("21.04, 105.775"));
+  assert.deepEqual(p.listings[0].at, [21.04, 105.775]);
   assert.equal(p.segs.map((s) => s.t).join(""), p.text);
   assert.deepEqual(p.segs.filter((s) => s.key).map((s) => [s.key, s.t]), [["address", "Trần Vỹ"], ["phone", "0900000001"]]);
   const w = by("Cần");
@@ -73,10 +73,30 @@ test("only a page of this computer gets them, and without the files there are no
   const port = (server.address() as AddressInfo).port;
   const ask = (path: string, headers = {}) => new Promise<number>((done) => { request({ host: "127.0.0.1", port, path, headers }, (r) => { r.resume(); done(r.statusCode!); }).end(); });
   assert.equal(await ask("/collected/posts"), 404);
+  assert.equal(await ask("/collected/spot?address=x&by=something"), 400);
+  assert.equal(await ask("/collected/spot?address=x", { "sec-fetch-site": "cross-site" }), 403);
   writeFileSync(join(dir, "facebook-posts-merged.json"), JSON.stringify(posts)); writeFileSync(join(dir, "extractions-621.json"), JSON.stringify(labels));
   assert.equal(await ask("/collected/posts"), 200);
   assert.equal(await ask("/collected/posts", { "sec-fetch-site": "cross-site" }), 403);
   assert.equal(await ask("/collected/posts", { host: "evil.example" }), 403);
   assert.equal(await ask("/collected/../package.json"), 299);
   server.close();
+});
+test("with the map engine chosen every place comes from it, and without it running nothing is made up", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "collected-"));
+  writeFileSync(join(dir, "facebook-posts-merged.json"), JSON.stringify(posts)); writeFileSync(join(dir, "extractions-621.json"), JSON.stringify(labels));
+  const listen = async (f: Parameters<typeof createServer>[1]) => { const s = createServer(f).listen(0, "127.0.0.1"); await new Promise((done) => s.once("listening", done)); return { s, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}` }; };
+  const asked: string[] = [];
+  const engine = await listen((q, r) => { asked.push(new URL(q.url!, "http://x").searchParams.get("q")!); r.end(JSON.stringify({ features: [{ geometry: { coordinates: [105.7, 21.01] }, properties: { name: "Phố Trần Vỹ", type: "street" } }] })); });
+  const page = await listen((q, r) => { void serveCollected(dir, engine.url)(q, r, () => r.end()); });
+  const get = async (path: string) => { const r = await fetch(page.url + path); return [r.status, await r.json()] as const; };
+  assert.deepEqual(await get("/collected/modules"), [200, { "map-engine": true }]);
+  const [, given] = await get("/collected/posts?by=map-engine") as [number, { posts: { units: { spot: object }[] }[] }];
+  assert.deepEqual(given.posts[0].units.map((u) => u.spot), [{ lat: 21.01, lon: 105.7, match: "street", name: "Phố Trần Vỹ" }, { lat: 21.01, lon: 105.7, match: "street", name: "Phố Trần Vỹ" }, { lat: null, lon: null, match: "none", name: null }]);
+  assert.equal(asked.filter((x) => x === "tran vy").length, 1, "the same address is asked once");
+  await new Promise((done) => { engine.s.closeAllConnections(); engine.s.close(done); });
+  assert.deepEqual(await get("/collected/modules"), [200, { "map-engine": false }]);
+  assert.equal((await get("/collected/spot?address=Tr%E1%BA%A7n%20V%E1%BB%B9&by=map-engine"))[0], 500);
+  assert.equal((await get("/collected/spot?address=Tr%E1%BA%A7n%20V%E1%BB%B9"))[0], 200);
+  page.s.closeAllConnections(); page.s.close();
 });
