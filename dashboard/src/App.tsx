@@ -408,7 +408,7 @@ export default function App() {
           <div className="mt-auto flex items-center justify-between ps-2"><span className="text-body-2-regular text-text-secondary">{!db.real && "Sample data"}</span><ThemeToggle appearance="sidebar-segmented" /></div>
         </div>
       </aside>
-      <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]")}>
+      <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]", page === "playground" && "h-dvh min-h-[34rem] gap-3")}>
         <div className="flex items-center justify-between lg:hidden"><span className="text-title-3-semibold text-text-primary">Gada</span><ThemeToggle appearance="segmented" /></div>
         {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : <Configuration />}
       </main>
