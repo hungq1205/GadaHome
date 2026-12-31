@@ -21,7 +21,7 @@ export type Listing = {
   report?: "Rented" | "Wrong" | "Scam" | "Remove";
   blocked?: boolean;
   /** A person put the point on the map: a corrected address no longer moves it. */
-  picked?: boolean;
+  unset?: boolean; picked?: boolean;
   /** The address was changed and not found, so the point is of the earlier one and a person has to look. */
   lost?: boolean;
   /** A person settled it. Only the fact is kept, not when. */
@@ -448,3 +448,21 @@ export function parseMoney(s: string): number | null {
   const d = t.replace(/[^\d]/g, "");
   return d ? +d : null;
 }
+
+/* What was first read from each post, to go back to. */
+const firstRead = new Map<number, string>();
+const reading = (p: Post) => JSON.stringify({ kind: p.kind, listings: p.listings });
+/** Takes the posts as they are now as what was first read. */
+export const remember = () => { firstRead.clear(); db.posts.forEach((p) => firstRead.set(p.id, reading(p))); };
+export const firstOf = (p: Post): Pick<Post, "kind" | "listings"> => JSON.parse(firstRead.get(p.id) ?? reading(p));
+export const changed = (p: Post) => firstRead.has(p.id) && firstRead.get(p.id) !== reading(p);
+/** Puts a post back to what was first read, so nothing on it counts as checked. Blocked numbers stay hidden. Returns how to undo it. */
+export function revert(p: Post) {
+  const was = { kind: p.kind, listings: p.listings };
+  change(() => {
+    Object.assign(p, firstOf(p));
+    for (const l of p.listings) if (db.blocked.has(String(l.f.phone?.v))) Object.assign(l, { status: "Hidden", blocked: true });
+  });
+  return () => change(() => Object.assign(p, was));
+}
+remember();

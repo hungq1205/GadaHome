@@ -10,7 +10,11 @@
 - [x] 0.6 Pick a point on a map, and a button that finds the address; tests in `dashboard/src/place.test.ts` pass, and it was tried in the browser
 - [x] 0.7 Choose the version of each module in Configuration; tests pass, and switching was tried in the browser with a stand-in for the map engine
 - [x] 0.9 A password in front of the page and the data before other devices can reach it; tests in `dashboard/server/serve.test.ts` pass, and it was tried over the network address
-- [ ] 0.8 Run the real map engine and compare its points with the map names on the 608 collected homes
+- [x] 0.8 Run the real map engine and compare its points with the map names on the 608 collected homes; 138 of 522 are over 1 km apart, so map names stays chosen until the owner has judged them
+- [x] 0.10 Details for every error, in one shape for all modules; tests in `dashboard/server/collected.test.ts` pass
+- [x] 0.11 A point set to not detected, and a post put back to its first reading; tests pass, and both were tried in the browser
+- [x] 0.12 Pages that try the address search and the extractor; tried in the browser
+- [x] 0.13 `docs/dashboard.md`, and a test that every dashboard requirement is tested or listed as not tested
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

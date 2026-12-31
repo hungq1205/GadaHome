@@ -30,7 +30,7 @@ test("it goes from small to large, then to the district, then to nothing", async
 test("an engine that does not answer is an error, not a missing place", async () => {
   await assert.rejects(createEngineLocator("", async () => { throw new Error("off"); })("Hoa Bằng", null));
 });
-test("an address is never sent to another computer", async () => {
+test("DSH-24 Addresses stay on this computer: an address is never sent to another computer", async () => {
   await assert.rejects(createEngineLocator("http://maps.example")("Hoa Bằng", null), /this computer/);
   assert.match((await engineProblem("http://maps.example"))!.raw!, /this computer/);
 });

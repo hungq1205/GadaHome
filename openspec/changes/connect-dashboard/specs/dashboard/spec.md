@@ -237,3 +237,41 @@ Without a password the dashboard SHALL answer its own computer only. With one it
 - **GIVEN** five wrong passwords from one address
 - **WHEN** it tries again
 - **THEN** it has to wait, longer each time
+
+### Requirement: DSH-26 Every error opens its details
+Every error the dashboard shows SHALL offer its details as ARC-09 gives them, and a button that copies them.
+
+#### Scenario: An address is not found
+- **WHEN** the owner opens the details of "Address not found"
+- **THEN** they show the words searched and why each name was passed over
+
+### Requirement: DSH-27 A point can be not detected
+The owner SHALL be able to set a listing's point to not detected. A listing without a point SHALL show that, and SHALL wait in Review.
+
+#### Scenario: A wrong point is cleared
+- **WHEN** the owner sets a point to not detected
+- **THEN** the listing has no point and cannot be published
+
+### Requirement: DSH-28 A post can go back to its first reading
+The owner SHALL be able to put a changed post back to what was first read from it. Nothing on it then counts as checked, numbers that were blocked stay hidden, and the step can be undone.
+
+#### Scenario: Back and undone
+- **GIVEN** a published listing the owner corrected
+- **WHEN** the owner puts the post back
+- **THEN** it has its first values and waits as it did before, and undo brings the correction back
+
+### Requirement: DSH-29 The address search can be tried
+The dashboard SHALL run every version of the address search that can run on one address, and show each version's candidates in its order, on a map, with why each was taken or passed over. It SHALL change no post.
+
+#### Scenario: Two versions
+- **GIVEN** the map engine runs
+- **WHEN** the owner tries an address
+- **THEN** both lists are shown and the chosen point of each is marked
+
+### Requirement: DSH-30 The extractor can be tried
+The dashboard SHALL show what the chosen extraction version reads from one post, SHALL say when that is a saved label and not a model's reading, and SHALL change no post.
+
+#### Scenario: New words
+- **GIVEN** no model is connected
+- **WHEN** the owner tries words that no saved post has
+- **THEN** it says there is no saved label, with details

@@ -27,7 +27,7 @@ const labels: Label[] = [
 const load = () => putCollected(joined(posts, labels, locate), ["2026-12-31", "15:00"]);
 const by = (text: string) => db.posts.find((p) => p.text.startsWith(text))!;
 
-test("each post gets its readings, its group, its days and a place on the map", () => {
+test("DSH-18 Collected posts stay on the computer: each post gets its readings, its group, its days and a place on the map", () => {
   load();
   assert.equal(db.posts.length, 3);
   const p = by("Phòng");
@@ -50,7 +50,7 @@ test("they can be exported, by the day they were collected", () => {
   assert.match(csv, /2026-12-22 23:30/); assert.match(csv, /0900 000 001/); assert.match(csv, /Người Mẫu/);
   assert.equal(csv.trim().split("\r\n").length, 1 + 3 + 1 + 1);
 });
-test("what a person changed is there again after the page is closed", () => {
+test("DSH-19 Changes outlive the page: what a person changed is there again after the page is closed", () => {
   const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
   load();
   const save = keepChanges(store), l = by("Phòng").listings[1];
@@ -67,7 +67,7 @@ test("what a person changed is there again after the page is closed", () => {
   assert.equal(db.folders.length, 1); assert.equal(db.posts.filter((p) => p.group === g.id).length, 1);
   kept.set("gada-changes", "{broken"); load(); keepChanges(store); assert.equal(db.posts.length, 3);
 });
-test("only a page of this computer gets them, and without the files there are none", async () => {
+test("DSH-17 Runs without the backend: only a page of this computer gets them, and without the files there are none", async () => {
   const dir = mkdtempSync(join(tmpdir(), "collected-"));
   const server = createServer((q, r) => serveCollected(dir)(q, r, () => { r.statusCode = 299; r.end(); })).listen(0, "127.0.0.1");
   await new Promise((done) => server.once("listening", done));
@@ -83,7 +83,8 @@ test("only a page of this computer gets them, and without the files there are no
   assert.equal(await ask("/collected/../package.json"), 299);
   server.close();
 });
-test("with the map engine chosen every place comes from it, and without it running nothing is made up", async () => {
+// also: DSH-26 Every error opens its details
+test("DSH-23 The version of each module is chosen: with the map engine chosen every place comes from it, and without it running nothing is made up", async () => {
   const dir = mkdtempSync(join(tmpdir(), "collected-"));
   writeFileSync(join(dir, "facebook-posts-merged.json"), JSON.stringify(posts)); writeFileSync(join(dir, "extractions-621.json"), JSON.stringify(labels));
   const listen = async (f: Parameters<typeof createServer>[1]) => { const s = createServer(f).listen(0, "127.0.0.1"); await new Promise((done) => s.once("listening", done)); return { s, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}` }; };
