@@ -23,20 +23,20 @@ function describe() {
   const posts = [post(1, 'Cho thuê phòng 0900000000', '2026-12-01T00:00:00Z'), post(2, 'cho thuê  phòng 0900000000', '2026-12-05T00:00:00Z')];
   const collected = [{ source: 'test', source_row: 1, photos: [{ image: photo + '10000000' }, { image: photo + 'f0000000' }] }, { source: 'test', source_row: 2, poster_id: '2' }];
 
-  // also: Labelled posts are imported
-  // also: Same post twice
-  // also: Import reports its counts
-  // also: Reposts move the date
-  test('Word-for-word repeats join: a repeated post joins the first listing, and a second run adds nothing', async () => {
+  // also: INT-01 Labelled posts are imported
+  // also: INT-06 Same post twice
+  // also: INT-04 Import reports its counts
+  // also: LIS-15 Reposts move the date
+  test('INT-09 Word-for-word repeats join: a repeated post joins the first listing, and a second run adds nothing', async () => {
     assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, published: 1, review: 0, blocked: 0 });
     assert.equal((await importPosts(db, posts, collected, map)).skipped, 2);
     const { rows } = await db.query('SELECT count(*)::int AS n, max(posted_at) AS at FROM listings');
     assert.equal(rows[0].n, 1);
     assert.equal(rows[0].at.toISOString(), '2026-12-05T00:00:00.000Z');
   });
-  // also: Expired photo links left out
-  // also: Phone numbers kept apart
-  test('No contact in lists: cards and search carry no contact or post text', async () => {
+  // also: LIS-36 Expired photo links left out
+  // also: LIS-04 Phone numbers kept apart
+  test('LIS-24 No contact in lists: cards and search carry no contact or post text', async () => {
     for (const path of ['/cards', '/search?kinds=room&priceMax=4000000&bbox=105.7,21,105.8,21.1']) {
       const res = await app.inject(path);
       assert.equal(res.statusCode, 200);
@@ -45,9 +45,9 @@ function describe() {
     const card = (await app.inject('/cards')).json().cards[0];
     assert.deepEqual(card.photos, [photo + 'f0000000']);        // the expired link is left out
   });
-  // also: Bad requests
-  // also: Unknown listing
-  test('One listing gives the contact: details give the contact; unknown and malformed ids do not', async () => {
+  // also: LIS-31 Bad requests
+  // also: LIS-32 Unknown listing
+  test('LIS-25 One listing gives the contact: details give the contact; unknown and malformed ids do not', async () => {
     const id = (await app.inject('/search')).json().listings[0].id;
     const contact = (await app.inject('/listings/' + id)).json().contact;
     assert.deepEqual([contact.phones, contact.posterUrl, contact.postUrl], [['0900000000'], 'https://www.facebook.com/profile.php?id=2', null]);
@@ -56,14 +56,14 @@ function describe() {
     assert.equal((await app.inject('/listings/1;drop')).statusCode, 400);
     assert.equal((await app.inject('/search?bbox=a')).statusCode, 400);
   });
-  test('Stable listing number: a listing number comes from its source post, so a rebuild gives the same one', async () => {
+  test('LIS-06 Stable listing number: a listing number comes from its source post, so a rebuild gives the same one', async () => {
     const { rows } = await db.query('SELECT id::text FROM listings');
     assert.equal(rows[0].id, listingId('test', '1', 0));
     assert.equal(rows[0].id, String(parseInt(createHash('sha256').update('test\n1\n0').digest('hex').slice(0, 13), 16)));
   });
-  // also: Limit on other requests
-  // also: Over a limit says how long
-  test('Limit on listing details: details are refused after too many in a minute, while cards still load', async () => {
+  // also: LIS-38 Limit on other requests
+  // also: LIS-39 Over a limit says how long
+  test('LIS-37 Limit on listing details: details are refused after too many in a minute, while cards still load', async () => {
     assert.deepEqual([LIMITS.details, LIMITS.rest], [{ minute: 40, day: 300 }, { minute: 120, day: 5000 }]);
     const strict = createServer(db, { limits: { details: { minute: 2, day: 9 }, rest: { minute: 100, day: 100 } } });
     const id = listingId('test', '1', 0), codes = [];
@@ -78,7 +78,7 @@ function describe() {
     assert.ok(Number(refused.headers['retry-after']) > 0);
     await busy.close();
   });
-  test('Published only: a listing under review is not shown', async () => {
+  test('LIS-19 Published only: a listing under review is not shown', async () => {
     const id = listingId('test', '1', 0);
     for (const status of ['review', 'hidden', 'expired']) {
       await db.query('UPDATE listings SET status = $1', [status]);

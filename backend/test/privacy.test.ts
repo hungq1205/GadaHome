@@ -9,7 +9,7 @@ import { reviewRoutes } from '../src/modules/moderation/index.ts';
 
 const src = new URL('../src/', import.meta.url);
 
-test('Local by default: started with no HOST, the server can be reached from this computer only', async () => {
+test('ARC-09 Local by default: started with no HOST, the server can be reached from this computer only', async () => {
   const { HOST, ADMIN_TOKEN, MAP_NAMES, ...env } = process.env;
   // a database address where nothing answers: listening does not need one
   const server = spawn(process.execPath, [fileURLToPath(new URL('main.ts', src))], { env: { ...env, PORT: '0', DATABASE_URL: 'postgres://nobody:none@127.0.0.1:1/none' } });
@@ -37,7 +37,7 @@ test('LOC-25 Nothing sent out: the Locator asks nobody: its code uses no package
   }
 });
 
-test('Wrong tokens wait: after a hundred wrong tokens in a day, even the right one waits', async t => {
+test('MOD-10 Wrong tokens wait: after a hundred wrong tokens in a day, even the right one waits', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 0 });
   const app = Fastify(), token = 'a-made-up-token-for-tests';
   reviewRoutes(app, {} as never, { token });
@@ -52,7 +52,7 @@ test('Wrong tokens wait: after a hundred wrong tokens in a day, even the right o
   await app.close();
 });
 
-test('Post text never runs: the review page puts post text on screen as text only', async () => {
+test('MOD-14 Post text never runs: the review page puts post text on screen as text only', async () => {
   const code = await readFile(new URL('modules/moderation/page.js', src), 'utf8');
   assert.doesNotMatch(code, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\b|new Function|setAttribute|srcdoc/);
   assert.match(code, /textContent: l\.text/);

@@ -79,10 +79,10 @@ flowchart LR
 
 No test names these requirements yet.
 
-- Oldest posts first
-- Post identity
-- Import ends with a sweep
-- Only homes become listings
+- INT-02 Oldest posts first
+- INT-03 Post identity
+- INT-05 Import ends with a sweep
+- INT-10 Only homes become listings
 
 ## What it is made of
 

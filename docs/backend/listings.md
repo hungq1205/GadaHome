@@ -185,22 +185,22 @@ flowchart LR
 
 No test names these requirements yet.
 
-- The newest change wins
-- The newest post speaks
-- Search filters
-- Price filters skip unpriced listings
-- Unknown parameters are ignored
-- Search answers are small
-- Cards by number
-- Newest first
-- Answer size
-- Behind a proxy
-- No proxy setting
-- Search changes nothing
-- Photos stay links
-- Eight photos on a card
-- Photos without an image are skipped
-- Rough listings are still shown
+- LIS-08 The newest change wins
+- LIS-13 Rough listings are still shown
+- LIS-20 Cards by number
+- LIS-21 Search answers are small
+- LIS-22 Newest first
+- LIS-23 Answer size
+- LIS-26 The newest post speaks
+- LIS-27 Search changes nothing
+- LIS-28 Search filters
+- LIS-29 Price filters skip unpriced listings
+- LIS-30 Unknown parameters are ignored
+- LIS-33 Photos stay links
+- LIS-34 Eight photos on a card
+- LIS-35 Photos without an image are skipped
+- LIS-40 Behind a proxy
+- LIS-41 No proxy setting
 
 ## What it is made of
 
