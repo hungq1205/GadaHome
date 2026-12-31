@@ -13,7 +13,7 @@
 <text x="105" y="245" text-anchor="middle">Bến Cũ</text>
 <text x="230" y="155" text-anchor="middle">Bến Cũ</text>
 <text x="160" y="302" text-anchor="middle">District = Hà Đông: the pin goes there.</text>
-<text x="160" y="320" text-anchor="middle" fill="#666">Dashed circle: the district's radius.</text>
+<text x="160" y="320" text-anchor="middle" fill="#666">Dashed circle: the district's radius (not to scale).</text>
 <text x="480" y="34" text-anchor="middle" font-weight="600">No district</text>
 <text x="480" y="54" text-anchor="middle">one place, or no point</text>
 <circle cx="415" cy="160" r="52" fill="none" stroke="#777" stroke-dasharray="5 4"/>
