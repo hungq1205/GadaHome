@@ -53,7 +53,7 @@ test('Nothing sent out: No network', async () => {
   }
 });
 
-test('every scenario in the Locator spec has its test, and every test its scenario', async () => {
+test('Requirements have tests: every Locator scenario has one, and every test here a scenario', async () => {
   const spec = await readFile(new URL('openspec/specs/backend/locator/spec.md', root), 'utf8');
   const scenarios: string[] = [];
   let requirement = '';
@@ -62,6 +62,6 @@ test('every scenario in the Locator spec has its test, and every test its scenar
     if (line.startsWith('#### Scenario: ')) scenarios.push(`${requirement}: ${line.slice(15)}`);
   }
   const code = await readFile(import.meta.filename, 'utf8');
-  const titles = [...code.matchAll(/^test\((['"])([A-Z][^:]+: .+?)\1,/gm)].map(m => m[2]);
+  const titles = [...code.matchAll(/^test\((['"])([A-Z][^:]+: .+?)\1,/gm)].map(m => m[2]).filter(t => !t.startsWith('Requirements have tests: '));
   assert.deepEqual(titles.sort(), scenarios.sort());
 });
