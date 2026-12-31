@@ -327,3 +327,11 @@ With the local map engine the owner SHALL be able to choose the map data it read
 - **GIVEN** the choice is OpenStreetMap
 - **WHEN** an address is looked up
 - **THEN** no house number from Overture Maps is used
+
+### Requirement: DSH-37 Loading posts waits for the map engine
+Loading the posts with the map engine SHALL wait its turn rather than fail while the engine is busy, and SHALL ask each address once.
+
+#### Scenario: Two pages load together
+- **GIVEN** two pages load the posts at the same time
+- **WHEN** the posts are placed
+- **THEN** each address is asked once and both get them

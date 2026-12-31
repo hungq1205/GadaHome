@@ -52,9 +52,18 @@ export function joined(posts: Collected[], labels: Label[], locate: Locate, grou
 
 const place = (u: Record<string, unknown>) => [(u.address as string) ?? null, (u.district as string) ?? null] as const;
 /** The map engine answers one question at a time, so every place of the posts is asked first. */
-async function askedFirst(labels: Label[], locate: ReturnType<typeof createEngineLocator>): Promise<Locate> {
+async function askedFirst(labels: Label[], locate: ReturnType<typeof createEngineLocator>, known: Map<string, Promise<Spot>>): Promise<Locate> {
   const all = new Map(labels.flatMap((e) => (e.listings ?? []).map((u) => [JSON.stringify(place(u)), place(u)] as const))), found = new Map<string, Spot>(), todo = [...all];
-  await Promise.all(Array.from({ length: 8 }, async () => { for (let x = todo.pop(); x; x = todo.pop()) found.set(x[0], await locate(...x[1])); }));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let x = todo.pop(); x; x = todo.pop()) {
+      // an address is asked once, also when two pages load at the same time or the posts are built again
+      const [key, of] = x;
+      let asked = known.get(key);
+      if (!asked) known.set(key, asked = locate(...of));
+      try { found.set(key, await asked); }
+      catch (e) { known.delete(key); todo.length = 0; throw new Error(`Looking up "${of[0]}": ${(e as Error).message}`, { cause: e }); }
+    }
+  }));
   return (...of) => found.get(JSON.stringify(of))!;
 }
 
@@ -75,6 +84,8 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
   let locate: Locate | undefined, made = "", body = "";
   const locator = () => (locate ??= bestEffort(createLocator(read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap)));
   const engines = Object.fromEntries(Object.entries(ENGINE).map(([id, e]) => [id, createEngineLocator(engine, e.source)]));
+  // what each choice of map data has answered, until the engine is started or stopped
+  const known = Object.fromEntries(Object.keys(ENGINE).map((id) => [id, new Map<string, Promise<Spot>>()]));
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/collected/")) return next();
@@ -94,7 +105,7 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       }
       if (url.pathname === "/collected/programs") return answer(200, JSON.stringify(await run.list()));
       const act = /^\/collected\/programs\/([a-z-]+)\/(start|stop)$/.exec(url.pathname);
-      if (act && req.method === "POST") { const wrong = await run.act(act[1], act[2]); return answer(wrong ? 500 : 200, JSON.stringify(wrong ? { detail: wrong } : {})); }
+      if (act && req.method === "POST") { const wrong = await run.act(act[1], act[2]); Object.values(known).forEach((m) => m.clear()); return answer(wrong ? 500 : 200, JSON.stringify(wrong ? { detail: wrong } : {})); }
       if (req.method === "POST") return answer(404, "{}");
       if (url.pathname === "/collected/spot") {
         const address = url.searchParams.get("address"), district = url.searchParams.get("district");
@@ -109,7 +120,7 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       // what was removed for good is left out; the collected files themselves are never changed
       const gone = new Set(state.read().data.gone);
       const now = [by, gone.size, ...files.map((f) => statSync(f).mtimeMs)].join();
-      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, byEngine ? await askedFirst(labels, byEngine) : locator(), existsSync(list) ? read(list) : []); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
+      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, byEngine ? await askedFirst(labels, byEngine, known[by]) : locator(), existsSync(list) ? read(list) : []); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
       answer(200, body);
     } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, JSON.stringify({ detail: { ...detail, why: `It stopped with an error: ${(e as Error).message}`, raw: rawError(e) } })); }
   };

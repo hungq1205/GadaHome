@@ -123,3 +123,18 @@ test("DSH-36 The map data is chosen: each choice asks the engine for its own dat
   assert.deepEqual(asked, [null, "osm", "overture"]);
   for (const x of [engine, page]) { x.s.closeAllConnections(); x.s.close(); }
 });
+
+test("DSH-37 Loading posts waits for the map engine: each address is asked once, also when pages load together", async () => {
+  const asked: string[] = [];
+  const listen = async (f: Parameters<typeof createServer>[1]) => { const s = createServer(f).listen(0, "127.0.0.1"); await new Promise((done) => s.once("listening", done)); return { s, url: `http://127.0.0.1:${(s.address() as { port: number }).port}` }; };
+  const engine = await listen((q, r) => { asked.push(new URL(q.url!, "http://x").searchParams.get("q")!); setTimeout(() => r.end(JSON.stringify({ features: [] })), 20); });
+  const dir = mkdtempSync(join(tmpdir(), "collected-"));
+  writeFileSync(join(dir, "facebook-posts-merged.json"), JSON.stringify(posts)); writeFileSync(join(dir, "extractions-621.json"), JSON.stringify(labels));
+  const page = await listen((q, r) => { void serveCollected(dir, engine.url)(q, r, () => r.end()); });
+  const one = serveCollected(dir, engine.url), shared = await listen((q, r) => { void one(q, r, () => r.end()); });
+  const load = () => fetch(`${shared.url}/collected/posts?by=map-engine`).then((r) => r.status);
+  assert.deepEqual(await Promise.all([load(), load()]), [200, 200]);
+  assert.equal(await load(), 200);
+  assert.equal(asked.length, new Set(asked).size);
+  for (const x of [engine, page, shared]) { x.s.closeAllConnections(); x.s.close(); }
+});
