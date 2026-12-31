@@ -5,6 +5,8 @@ import { RiCloseLine, RiFocus3Line } from "@remixicon/react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { Button } from "@/components/base/buttons/button";
 import type { Listing } from "./data";
+import { DetailsButton } from "./ErrorDetail";
+import { type Detail, showDetail } from "./errors";
 import { hasPlace, inHanoi, pick, type Point, search } from "./place";
 
 const CITY: Point = [21.0285, 105.835];
@@ -14,10 +16,10 @@ const control = "absolute z-[1000] grid size-10 cursor-pointer place-items-cente
 /** OpenStreetMap's own pictures of the map. It is asked only for the part in view, never for an address or a post. */
 function Picker({ l, onClose }: { l: Listing; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), pin = useRef<L.Marker>(null);
-  const [at, setAt] = useState<Point | null>(l.at ?? null), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  const [at, setAt] = useState<Point | null>(l.at ?? null), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [why, setWhy] = useState<Detail | null>(null);
   const put = (p: Point) => {
-    if (!inHanoi(p)) return setNote("Not in Hanoi");
-    setNote(""); setAt(p);
+    if (!inHanoi(p)) { setWhy(null); return setNote("Not in Hanoi"); }
+    setNote(""); setWhy(null); setAt(p);
     if (pin.current) pin.current.setLatLng(p);
     else pin.current = L.marker(p, { icon: PIN, draggable: true, keyboard: false }).addTo(map.current!).on("dragend", (e) => { const q = (e.target as L.Marker).getLatLng(); put([q.lat, q.lng]); });
   };
@@ -36,7 +38,8 @@ function Picker({ l, onClose }: { l: Listing; onClose: () => void }) {
     const found = await search(l);
     setBusy(false);
     if (!map.current?.getContainer().isConnected) return;
-    if (typeof found === "string") return setNote(found === "none" ? "Address not found" : "The address could not be looked up");
+    setWhy("none" in found ? found.detail : null);
+    if ("none" in found) return setNote(found.none === "none" ? "Address not found" : "The address could not be looked up");
     put(found.at); map.current.setView(found.at, found.match === "District" || found.match === "Area" ? 15 : 17);
   };
   return (
@@ -49,6 +52,7 @@ function Picker({ l, onClose }: { l: Listing; onClose: () => void }) {
       <div className="flex shrink-0 items-center gap-3 p-3">
         <span className="min-w-0 flex-1 truncate text-body-regular text-text-primary" lang="vi">{[l.f.address?.v, l.f.district?.v].filter(Boolean).join(", ")}</span>
         {note && <span role="alert" className="text-body-2-regular text-text-error-primary">{note}</span>}
+        {note && why && <DetailsButton onPress={() => showDetail(why)} />}
         <Button size="small" disabled={!at || (String(at) === String(l.at) && !l.lost)} onClick={() => { pick(l, at!); onClose(); }}>Set point</Button>
       </div>
     </>

@@ -7,7 +7,10 @@ import { cx } from "@/utils/cx";
 import { Hint, listingMarks, MarkIcon, Marks, MARKS, postMarks } from "./marks";
 import { Photos } from "./Photos";
 import { MapPicker } from "./MapPicker";
-import { find, hasPlace } from "./place";
+import { detailOf, find, hasPlace, search } from "./place";
+import { DetailsButton } from "./ErrorDetail";
+import { detail, showDetail } from "./errors";
+import { problem } from "./problem";
 import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, parseMoney, recheck, setKind, addListing, type Kind, type Post, type Value, when } from "./data";
 
 export const fieldClass = "bg-background-secondary-default";
@@ -20,7 +23,7 @@ function setField(l: Listing, d: Def, v: Value) {
     if (!place) recheck(l);
   });
   // a corrected place moves the point, unless a person put it there
-  if (place && !l.picked) void find(l, true).then((r) => { if (r === "failed") toast("The address could not be looked up", { status: "error" }); });
+  if (place && !l.picked) void find(l, true).then((r) => { if (r === "failed") problem("The address could not be looked up", detailOf(l)!); });
 }
 
 function Row({ d, l, old, doubt, hot, setHot }: { d: Def; old?: Value; l: Listing; doubt: boolean; hot: boolean; setHot: (k: string | null) => void }) {
@@ -104,8 +107,13 @@ function PointRow({ l, doubt }: { l: Listing; doubt: boolean }) {
     const r = await find(l);
     setBusy(false);
     if (r === "moved" && String(was.at) !== String(l.at)) toast("Point moved to the address", { status: "success", actions: [{ label: "Undo", onClick: () => change(() => Object.assign(l, was)) }] });
-    else if (r === "none") toast(l.at ? "Address not found, the point stays" : "Address not found", { status: "error" });
-    else if (r === "failed") toast("The address could not be looked up", { status: "error" });
+    else if (r === "none") problem(l.at ? "Address not found, the point stays" : "Address not found", detailOf(l)!);
+    else if (r === "failed") problem("The address could not be looked up", detailOf(l)!);
+  };
+  // why there is no point: asked again when nothing is kept, without moving anything
+  const why = async () => {
+    const d = detailOf(l) ?? (await search(l)).detail;
+    if (d) showDetail(d);
   };
   return (
     <div data-field="match" className={cx("rounded-2lg ps-3 pe-1", doubt && "bg-status-yellow-background/50 ring-1 ring-inset ring-chart-8")}>
@@ -120,7 +128,12 @@ function PointRow({ l, doubt }: { l: Listing; doubt: boolean }) {
           </Hint>
         </div>
       </div>
-      {l.lost && <p role="alert" className="pe-2 pb-2 text-end text-body-2-regular text-text-error-primary">Address not found</p>}
+      {hasPlace(l) && (l.lost || l.match === "None") && (
+        <div className="flex items-center justify-end gap-1 pb-1">
+          <p role="alert" className="text-body-2-regular text-text-error-primary">Address not found</p>
+          <DetailsButton onPress={why} />
+        </div>
+      )}
       <MapPicker l={l} open={open} onClose={() => setOpen(false)} />
     </div>
   );
@@ -186,7 +199,11 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
               </Hint>
             )}
           </div>
-        ) : <div className="flex-1" />}
+        ) : (
+          <div className="flex flex-1 items-start justify-center p-4">
+            {post.failed && <DetailsButton onPress={() => showDetail(detail("Extraction", "Made-up reading", "Reading the post", "This made-up post stands for one that could not be read", { input: { post: post.id, text: post.text } }))} />}
+          </div>
+        )}
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-separator-border bg-background-primary-default p-2.5">{actions}</div>}
       </div>
     </div>

@@ -3,9 +3,10 @@
  * To add one, write it and put it here.
  */
 import { change, db } from "./data.ts";
+import { ask, type Detail, detail } from "./errors.ts";
 import { EXPORTERS } from "./export.ts";
 
-export type Version = { id: string; label: string; ready: boolean; /** Why it cannot be chosen. */ why?: string };
+export type Version = { id: string; label: string; ready: boolean; /** Why it cannot be chosen. */ why?: string; /** The log behind `why`. */ detail?: Detail };
 export type Module = { id: string; label: string; versions: Version[] };
 const SAVED = "gada-modules";
 
@@ -47,10 +48,10 @@ export function choose(id: string, version: string) {
 
 /** Asks the local server which versions can run. Without a server only the built-in ones can. */
 export async function checkModules() {
-  let runs: Record<string, boolean> = {};
-  try { const r = await fetch("/collected/modules"); if (r.ok) runs = (await r.json()) as Record<string, boolean>; } catch { /* no server */ }
+  const r = await ask<Record<string, Detail | null>>("/collected/modules", detail("Address to map", "Local map engine", "Checking that it runs", ""));
   const engine = MODULES.flatMap((m) => m.versions).find((v) => v.id === "map-engine")!;
-  if (engine.ready !== !!runs["map-engine"]) change(() => { engine.ready = !!runs["map-engine"]; });
+  const wrong = r.ok ? r.ok["map-engine"] : r.detail;
+  change(() => { engine.ready = wrong === null; engine.detail = wrong ?? undefined; });
 }
 export async function startModules() {
   try { db.modules = JSON.parse(localStorage.getItem(SAVED) ?? "{}") as Record<string, string>; } catch { db.modules = {}; }

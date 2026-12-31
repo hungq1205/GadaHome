@@ -7,7 +7,8 @@ import { choose, chosen, missing, MODULES } from "./modules.ts";
 import { find, pick } from "./place.ts";
 
 const home = (): Listing => ({ id: "x", f: { address: { v: "Phố Mẫu" }, price_from: { v: 3e6 } }, at: [21, 105.8], match: "Street", status: "Published" });
-const none = async () => "none" as const, there = async () => ({ at: [21.05, 105.85] as [number, number], match: "Building" as const });
+const why = { module: "", version: "", step: "", why: "", input: {}, tried: [], time: "" };
+const none = async () => ({ none: "none" as const, detail: why }), there = async () => ({ at: [21.05, 105.85] as [number, number], match: "Building" as const });
 
 test("the button moves the point when the address is found", async () => {
   const l = { ...home(), picked: true };
@@ -19,7 +20,7 @@ test("when it is not found the old point stays, also when there was none", async
   assert.deepEqual([l.at, l.match, l.status], [[21, 105.8], "Street", "Published"]);
   const e: Listing = { ...home(), at: undefined, match: "None", status: "Review" }; await find(e, false, none);
   assert.deepEqual([e.at, e.match], [undefined, "None"]);
-  assert.equal(await find(home(), false, async () => "failed"), "failed");
+  assert.equal(await find(home(), false, async () => ({ none: "failed" as const, detail: why })), "failed");
 });
 test("an edited address that is not found keeps the point but waits for a person", async () => {
   const l = home(); await find(l, true, none);

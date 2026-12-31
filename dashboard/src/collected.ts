@@ -1,5 +1,6 @@
 /** Puts the collected posts in place of the made-up ones, and keeps what is changed by hand in this browser. */
 import { age, change, db, doubts, type Field, type Folder, type Group, isListing, type Kind, KINDS, type Listing, type Match, type Post, type Seg, setToday, subscribe, type Value } from "./data.ts";
+import { ask, type Detail, detail, rawError } from "./errors.ts";
 import { chosen } from "./modules.ts";
 
 type Spot = { lat: number | null; lon: number | null; match: string };
@@ -90,25 +91,29 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   };
 }
 
-/** Finds an address with the chosen version of the locator, through the local server. */
-export async function findSpot(address: string | null, district: string | null): Promise<Spot | null> {
-  const q = new URLSearchParams({ by: chosen("locator") });
+const VERSIONS: Record<string, string> = { "map-names": "Map names", "map-engine": "Local map engine" };
+/** Finds an address with the chosen version of the locator, through the local server. The answer says how it got there. */
+export async function findSpot(address: string | null, district: string | null): Promise<{ spot?: Spot; detail: Detail }> {
+  const by = chosen("locator"), q = new URLSearchParams({ by });
   if (address) q.set("address", address);
   if (district) q.set("district", district);
-  try { const r = await fetch(`/collected/spot?${q}`); return r.ok ? ((await r.json()) as Spot) : null; } catch { return null; }
+  const r = await ask<Spot & { detail: Detail }>(`/collected/spot?${q}`, detail("Address to map", VERSIONS[by], "Finding an address", "", { input: { address, district } }));
+  return r.ok ? { spot: r.ok, detail: r.ok.detail } : { detail: r.detail };
 }
 
 let stop = () => {};
 /** False when there are none here: then the made-up posts stay. Run again, it finds every place anew; what was changed by hand stays. */
 export async function loadCollected() {
+  const r = await ask<Given>(`/collected/posts?by=${chosen("locator")}`, detail("Pipeline", "Collected files", "Reading the collected posts", ""));
+  // 404: there are none here, which is no error
+  if (!r.ok) { if (r.status !== 404) db.problem = r.detail; return false; }
   try {
-    const r = await fetch(`/collected/posts?by=${chosen("locator")}`);
-    if (!r.ok || !r.headers.get("content-type")?.includes("json")) return false;
-    const given = (await r.json()) as Given, t = new Date(Date.now() + 7 * 3600_000).toISOString(), { accounts, single, scope } = db, again = db.real;
+    const t = new Date(Date.now() + 7 * 3600_000).toISOString(), { accounts, single, scope } = db, again = db.real;
     stop();
-    putCollected(given, [t.slice(0, 10), t.slice(11, 16)]);
+    putCollected(r.ok, [t.slice(0, 10), t.slice(11, 16)]);
     if (again) Object.assign(db, { accounts, single, scope });
-  } catch { return false; }
+    db.problem = null;
+  } catch (e) { db.problem = detail("Pipeline", "Collected files", "Putting the posts on the page", "The posts arrived but could not be shown", { raw: rawError(e) }); return false; }
   stop = subscribe(keepChanges(localStorage));
   change(() => {});
   return true;
