@@ -66,3 +66,9 @@ input. Extraction has saved labels only until a model is connected. Nothing ther
 Setup and changes are kept in `~/.config/gada-dashboard/state.json` (`GADA_STATE_FILE`), so every device sees
 them. A browser that kept changes of its own hands them over the first time. Configuration starts and stops the
 map engine; its folder is `map-engine-local` beside the repository (`GADA_MAP_ENGINE_DIR`).
+
+## Map engine
+
+The whole address is sent to the engine as written. The engine of pull request 1 finds only places that hold every
+word, so `engine/whole-address.patch` adds a second search for places named inside the address. Apply it in the
+engine's `map-engine/` folder with `patch -p1 < whole-address.patch`; without it, long addresses find only the district.

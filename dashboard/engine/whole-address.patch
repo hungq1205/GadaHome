@@ -1,0 +1,60 @@
+--- a/python_server/server.py
++++ b/python_server/server.py
+@@ -458,6 +458,39 @@
+     }
+ 
+ 
++ROADS = {"duong", "pho"}
++COMMON = ROADS | {"ngo", "ngach", "hem", "kiet", "so", "nha", "ha", "noi", "quan", "phuong", "gan"}
++
++
++def plain_words(text: str) -> list[str]:
++    """Words without roads, and without the "truong" (school) that goes before "dai hoc"."""
++    w = [t for t in re.findall(r"[a-z0-9]+", text) if t not in ROADS]
++    return w[1:] if w[:2] == ["truong", "dai"] else w
++
++
++def places_in(conn: sqlite3.Connection, tokens: list[str]) -> list[tuple]:
++    """Places whose whole name is written in the query, the longest name first. "duong" and "pho" are optional on both sides."""
++    asked = [t for t in tokens if t not in ROADS]
++    text = f" {' '.join(asked)} "
++    # A name written in the query shares two words in a row with it, or is one word the query calls a road.
++    look = {f'"{a} {b}"' for a, b in zip(asked, asked[1:]) if not (a in COMMON and b in COMMON)}
++    look |= {b for a, b in zip(tokens, tokens[1:]) if a in ROADS and b not in COMMON and not b.isdigit()}
++    if not look:
++        return []
++    found = []
++    cursor = conn.execute("SELECT p.* FROM places_fts f JOIN places p ON p.id = f.rowid WHERE places_fts MATCH ?", (" OR ".join(sorted(look)),))
++    for r in cursor:
++        name = plain_words(r[2])
++        # a single word is too often an ordinary word, unless the query calls it a road
++        if not name or f" {' '.join(name)} " not in text:
++            continue
++        if len(name) < 2 and not any(f"{road} {name[0]}" in " ".join(tokens) for road in ROADS):
++            continue
++        found.append((len(name), r[8], r))
++    found.sort(key=lambda x: (-x[0], -x[1]))
++    return [r for _, _, r in found[:60]]
++
++
+ @app.get("/geocode/api")
+ def forward_geocode(
+     q: str = Query(..., min_length=1),
+@@ -496,6 +529,8 @@
+             """,
+             (fts_query, q_ascii, f"{q_ascii}%", f"%{q_ascii}%", max(limit * 10, 60)),
+         ).fetchall()
++        # An address has more in it than one place's name, so the places written in it are found too and go first.
++        named = places_in(conn, tokens)[:12]
+     finally:
+         conn.close()
+ 
+@@ -527,6 +562,8 @@
+ 
+         rows.sort(key=rank_key)
+ 
++    seen = {r[0] for r in named}
++    rows = named + [r for r in rows if r[0] not in seen]
+     features = [row_to_photon_feature(r) for r in rows[:limit]]
+     return JSONResponse(
+         content={"type": "FeatureCollection", "features": features},

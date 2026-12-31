@@ -95,13 +95,13 @@ test("DSH-23 The version of each module is chosen: with the map engine chosen ev
   assert.deepEqual(await get("/collected/modules"), [200, { "map-engine": null }]);
   const [, given] = await get("/collected/posts?by=map-engine") as [number, { posts: { units: { spot: object }[] }[] }];
   assert.deepEqual(given.posts[0].units.map((u) => u.spot), [{ lat: 21.01, lon: 105.7, match: "street", name: "Phố Trần Vỹ" }, { lat: 21.01, lon: 105.7, match: "street", name: "Phố Trần Vỹ" }, { lat: null, lon: null, match: "none", name: null }]);
-  assert.equal(asked.filter((x) => x === "tran vy").length, 1, "the same address is asked once");
+  assert.equal(asked.length, new Set(asked).size, "the same address is asked once");
   await new Promise((done) => { engine.s.closeAllConnections(); engine.s.close(done); });
   const [, down] = await get("/collected/modules") as [number, Record<string, { why: string; raw: string }>];
   assert.match(down["map-engine"].why, /does not answer/); assert.match(down["map-engine"].raw, /ECONNREFUSED/);
   const [code, failed] = await get("/collected/spot?address=Tr%E1%BA%A7n%20V%E1%BB%B9&by=map-engine") as [number, { detail: Detail }];
   assert.equal(code, 500);
-  assert.deepEqual([failed.detail.module, failed.detail.version, failed.detail.input.address, failed.detail.tried.at(-1)], ["Address to map", "Local map engine", "Trần Vỹ", { what: "tran vy", result: "no answer from the map engine" }]);
+  assert.deepEqual([failed.detail.module, failed.detail.version, failed.detail.input.address, failed.detail.tried.at(-1)], ["Address to map", "Local map engine", "Trần Vỹ", { what: "Trần Vỹ", result: "no answer from the map engine" }]);
   assert.match(asText(failed.detail), /ECONNREFUSED/);
   const [ok, spot] = await get("/collected/spot?address=Ph%E1%BB%91%20Kh%C3%B4ng") as [number, { match: string; detail: Detail }];
   assert.deepEqual([ok, spot.match], [200, "none"]);

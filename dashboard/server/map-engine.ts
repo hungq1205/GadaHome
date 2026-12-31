@@ -1,6 +1,7 @@
 /**
  * A second way to find an address: asks the local map engine (`map-engine/`, pull request 1), a program on this computer that
- * answers like Photon. It wants every word of a question in one place's name, so an address is asked in parts.
+ * answers like Photon. The whole address is sent as it was written, nothing cut out; the engine
+ * finds the places named in it (`dashboard/engine/whole-address.patch` adds that to it).
  * It is here and not in the backend's Locator, which never contacts another program (LOC-25).
  */
 import { type Candidate, DISTRICTS, km, words, type Match, type Spot } from "../../backend/src/modules/locator/index.ts";
@@ -10,20 +11,27 @@ interface Feature { geometry: { coordinates: [number, number] }; properties: { n
 type Ask = (question: string) => Promise<Feature[]>;
 const ROADS = new Set(["duong", "pho"]);
 const AREAS = new Set(["city", "town", "suburb", "quarter", "neighbourhood", "village", "hamlet"]);
-/** Kinds of place a post can mean by name alone. A shop or a café that borrows the name is not one. */
+/** Kinds of place a post can mean by part of its name. A shop or a café that borrows the name is not one. */
 const LANDMARKS = new Set(["university", "hospital", "lake", "mall", "station", "transportation", "attraction", "marketplace", "park", "stadium", "street", ...AREAS]);
-/** A loose match counts only when every place it could be lies this close to the engine's first, in km. */
+/** A part of a name counts only when every place it could be lies this close to the engine's first, in km. */
 const TOGETHER = 0.8;
 const DISTRICT_NAMES = new Set(Object.keys(DISTRICTS).map((d) => words(d).join(" ")));
+const CENTRE: [number, number] = [21.028, 105.852], CITY_KM = 18;
+const NOWHERE: Spot = { lat: null, lon: null, match: "none", name: null };
+/** A name or an address as plain words, without "đường", "phố" and the "trường" before "đại học": the map and a post differ in them. */
+export function bare(s: string) {
+  const t: string[] = words(s).filter((w: string) => !ROADS.has(w));
+  return (t[0] === "truong" && t[1] === "dai" ? t.slice(1) : t).join(" ");
+}
+const kindOf = (type: string): Match => (type === "street" ? "street" : AREAS.has(type) || type === "lake" || type === "park" ? "area" : "building");
 /**
- * A district is where to look, never where a home is. A district's name alone also names a street or a station, so
+ * A district is where to look, never more. A district's name alone also names a street or a station, so
  * that counts only when the address calls it a road.
  */
 export const onlyDistrict = (name: string | null, address: string | null) => {
   const n = bare(name ?? "");
   return DISTRICT_NAMES.has(n) && !` ${words(address ?? "").join(" ")} `.match(new RegExp(` (duong|pho|ngo|ngach|hem) (\\d+[a-z]? )*${n} `));
 };
-const kindOf = (type: string): Match => (type === "street" ? "street" : AREAS.has(type) || type === "lake" || type === "park" ? "area" : "building");
 /** The best estimate when nothing more exact is found: the district picked, or else the last one the address names. */
 export function districtEstimate(address: string | null, district: string | null): Spot {
   const text = ` ${words(address ?? "").join(" ")} `;
@@ -31,40 +39,6 @@ export function districtEstimate(address: string | null, district: string | null
   const d = district && Object.hasOwn(DISTRICTS, district) ? district : named;
   return d ? { lat: DISTRICTS[d].lat, lon: DISTRICTS[d].lon, match: "district", name: d } : NOWHERE;
 }
-/** Shorter runs of words inside a part, longest first: "gan cho nha xanh" also holds "nha xanh". */
-export function shorter(asks: { text: string }[]) {
-  const seen = new Set(asks.map((q) => q.text)), out: string[] = [];
-  for (const q of asks) { const t = q.text.split(" "); for (let n = Math.min(4, t.length - 1); n >= 2; n--) for (let i = 0; i + n <= t.length; i++) { const s = bare(t.slice(i, i + n).join(" ")); if (s.includes(" ") && s !== CITY && !seen.has(s)) { seen.add(s); out.push(s); } } }
-  return out.slice(0, 10);
-}
-const CENTRE: [number, number] = [21.028, 105.852], CITY_KM = 18;
-/** "Ngõ 218 Phố Tây Sơn" and "ngõ 218 Tây Sơn" are one alley. */
-const same = (name: string, asked: string) => (/^(ngo|ngach|hem|kiet) /.test(asked) ? words(name).filter((w: string) => !ROADS.has(w)).join(" ") : bare(name)) === asked;
-const CITY = "ha noi", NOWHERE: Spot = { lat: null, lon: null, match: "none", name: null };
-const bare = (s: string) => { const t: string[] = words(s); return (t.length > 1 && (ROADS.has(t[0]) || (t[0] === "truong" && t[1] === "dai")) ? t.slice(1) : t).join(" "); };
-
-/** What to ask, the most exact first: "Số 5 ngõ 72 Hoa Bằng, Cầu Giấy" gives "5 hoa bang", then "hoa bang", then "cau giay". */
-export function questions(address: string): { text: string; number: string | null; road?: boolean }[] {
-  const out: { text: string; number: string | null; road?: boolean }[] = [];
-  for (const part of address.split(/[,;()\n–]| - /)) {
-    const t: string[] = words(part);
-    let at = 0, number: string | null = null;
-    while (at < t.length && (/^(so|nha|ngo|ngach|hem|kiet)$/.test(t[at]) || /^\d+[a-z]?$/.test(t[at]))) {
-      // only a house number names a house: "ngõ 72" is an alley, which exists on many streets
-      if (/^\d/.test(t[at]) && number === null && !/^(ngo|ngach|hem|kiet)$/.test(t[at - 1] ?? "")) number = t[at];
-      at++;
-    }
-    const name = bare(t.slice(at).join(" ")), road = ROADS.has(t[at]);
-    if (name.length < 3 || name === CITY) continue;
-    if (number) out.push({ text: name, number, road });
-    // an alley has its own name on the map, "Ngõ 218 Phố Tây Sơn": it is asked for before the street it leaves
-    const alley = t.findIndex((w, i) => i < at && /^(ngo|ngach|hem|kiet)$/.test(w) && /^\d/.test(t[i + 1] ?? ""));
-    if (alley >= 0) out.push({ text: `${t[alley]} ${t[alley + 1]} ${name}`, number: null, road: true });
-    out.push({ text: name, number: null, road });
-  }
-  return out;
-}
-
 /** An address may hold a name or a phone number, so it goes to a program on this computer and nowhere else. */
 const photon = (base: string): Ask => async (question) => {
   if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(base).hostname)) throw new Error("The map engine has to run on this computer");
@@ -73,65 +47,51 @@ const photon = (base: string): Ask => async (question) => {
   return ((await r.json()) as { features: Feature[] }).features;
 };
 
-/** Throws when the engine does not answer, so that "not running" is never taken for "no such place". */
 const said = (f: Feature) => `${f.properties.name ?? "no name"} (${f.properties.type ?? "?"})`;
 export function createEngineLocator(base: string, ask: Ask = photon(base)) {
   return async function locate(address: string | null, district: string | null, note?: Note, all?: Candidate[]): Promise<Spot> {
     const area = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
-    const asks = address ? questions(address) : [];
     note?.("District", area ? `${district}, within ${area.km} km of its centre` : district ? `"${district}" is not a known district` : "not given");
-    note?.("Questions made from the address", asks.map((q) => (q.number ? `${q.number} ${q.text}` : q.text)).join(", ") || "none");
     let chosen: Spot | undefined;
-    for (const q of asks) {
-      const question = q.number ? `${q.number} ${q.text}` : q.text;
-      if (area && q.text === words(district!).join(" ")) { note?.(question, "not asked: only the district again"); continue; }
+    if (address?.trim()) {
       let given: Feature[];
-      try { given = await ask(question); } catch (e) { note?.(question, "no answer from the map engine"); throw e; }
-      if (!given.length) note?.(question, "nothing found");
-      // of places with one name: those in the city first, and the street when the address calls it one
-      const rank = (f: Feature) => (km([f.geometry.coordinates[1], f.geometry.coordinates[0]], CENTRE) > CITY_KM ? 2 : 0) + (q.road && f.properties.type !== "street" ? 1 : 0);
-      for (const f of [...given].sort((a, b) => rank(a) - rank(b))) {
-        const p = f.properties, [lon, lat] = f.geometry.coordinates;
+      try { given = await ask(address); } catch (e) { note?.(address, "no answer from the map engine"); throw e; }
+      note?.("Asked for", `"${address}", as written`);
+      if (!given.length) note?.("Engine", "no place is named in it");
+      const text = ` ${bare(address)} `, written = ` ${words(address).join(" ")} `;
+      const judged = given.map((f, order) => {
+        const p = f.properties, [lon, lat] = f.geometry.coordinates, name = bare(p.name ?? "");
         const far = area ? km([lat, lon], [area.lat, area.lon]) : 0;
-        let match: Match | null = null, passed = "";
+        const house = !!p.housenumber && !!p.street && text.includes(` ${words(p.housenumber).join(" ")} ${bare(p.street)} `);
+        // how the place's name stands to the address: all of it, written inside it, or only holding it
+        // "số 10" or "ngõ 72" alone is a number any street has, unless the address calls "số 10" a road
+        const number = /^(so|ngo|ngach|hem) \d+[a-z]?$/.test(name) && ![...ROADS].some((r) => written.includes(` ${r} ${name} `));
+        const how = house || name === text.trim() ? 0 : name && !number && text.includes(` ${name} `) && (name.includes(" ") || [...ROADS].some((r) => written.includes(` ${r} ${name} `))) ? 1 : ` ${name} `.includes(text) && LANDMARKS.has(p.type ?? "") ? 2 : 3;
+        let passed = "";
         if (area && far > area.km) passed = `${far.toFixed(1)} km from the centre of ${district}`;          // same name, other part of the city
-        else if (q.number) { if (words(p.housenumber ?? "").join(" ") === q.number && bare(p.street ?? "") === q.text) match = "building"; }
-        // the engine also gives names that only start like the question, such as a shop named after the street
-        else if (same(p.name ?? "", q.text)) { if (onlyDistrict(p.name ?? null, address)) passed = "only the district, so something more exact comes first"; else match = kindOf(p.type ?? ""); }
-        if (!match && !passed) passed = q.number ? "not that house number on that street" : "the name is not exactly that";
-        const taken = !!match && !chosen;
-        if (taken) chosen = { lat, lon, match: match!, name: p.name ?? null };
-        if (!chosen || taken) note?.(`${question}: ${said(f)}`, taken ? `taken: ${lat}, ${lon}` : `passed over: ${passed}`);
-        all?.push({ name: p.name ?? "no name", match: match ?? "none", lat, lon, taken, why: `Asked "${question}". ${passed || (taken ? "First with that name" : "Ranked lower")}` });
-        if (chosen && !all) return chosen;
+        else if (onlyDistrict(p.name ?? null, address)) passed = "only the district, so something more exact comes first";
+        else if (how === 3) passed = "its name is not in the address";
+        const nearby = ["gan", "doi dien", "canh"].some((w) => written.includes(` ${w} `) && written.split(` ${w} `)[1].includes(name)) ? 1 : 0;
+        const road = [...ROADS].some((r) => written.includes(` ${r} ${name} `)) && p.type !== "street" ? 1 : 0;
+        const outside = km([lat, lon], CENTRE) > CITY_KM ? 1 : 0;
+        return { f, lat, lon, passed, how, house, order, rank: [how, nearby, outside, road, how === 1 ? -name.split(" ").length : 0, order] };
+      });
+      const usable = judged.filter((x) => !x.passed).sort((a, b) => a.rank.reduce((d, v, i) => d || v - b.rank[i], 0));
+      let best = usable[0];
+      // a part of a name: only when there is one place it can be
+      if (best?.how === 2 && !usable.every((x) => km([x.lat, x.lon], [best.lat, best.lon]) <= TOGETHER)) {
+        note?.(address, `not chosen: ${usable.length} places hold these words, more than ${TOGETHER} km apart. Pick one by hand`);
+        for (const x of usable) x.passed = "one of several places that hold these words";
+        best = undefined!;
       }
-      if (chosen && !all) return chosen;
+      if (best) chosen = { lat: best.lat, lon: best.lon, match: best.house ? "building" : kindOf(best.f.properties.type ?? ""), name: best.f.properties.name ?? null };
+      for (const x of judged) {
+        const taken = x === best, why = x.passed || (taken ? ["The whole address is this name", "Its name is written in the address", "Its name holds the address"][x.how] : "Ranked lower");
+        note?.(said(x.f), taken ? `taken: ${x.lat}, ${x.lon}` : `passed over: ${why}`);
+        all?.push({ name: x.f.properties.name ?? "no name", match: x.how === 3 ? "none" : x.house ? "building" : kindOf(x.f.properties.type ?? ""), lat: x.lat, lon: x.lon, taken, why });
+      }
     }
     if (chosen) return chosen;
-    // nothing has exactly that name: a landmark whose name holds the words, when there is only one place it could be
-    const inArea = (f: Feature) => !area || km([f.geometry.coordinates[1], f.geometry.coordinates[0]], [area.lat, area.lon]) <= area.km;
-    const near = (a: Feature, b: Feature) => km([a.geometry.coordinates[1], a.geometry.coordinates[0]], [b.geometry.coordinates[1], b.geometry.coordinates[0]]) <= TOGETHER;
-    const take = (question: string, f: Feature, why: string) => {
-      const [lon, lat] = f.geometry.coordinates, match = kindOf(f.properties.type ?? "");
-      note?.(`${question}: ${said(f)}`, `taken: ${why}`);
-      const listed = all?.find((c) => c.lat === lat && c.lon === lon);
-      if (listed) Object.assign(listed, { taken: true, match, why: `Asked "${question}". ${why}` });
-      else all?.push({ name: f.properties.name ?? "no name", match, lat, lon, taken: true, why: `Asked "${question}". ${why}` });
-      return { lat, lon, match, name: f.properties.name ?? null };
-    };
-    const usable = (f: Feature) => inArea(f) && LANDMARKS.has(f.properties.type ?? "") && !onlyDistrict(f.properties.name ?? null, address);
-    for (const q of asks.filter((x) => !x.number && x.text.includes(" ") && !DISTRICT_NAMES.has(x.text))) {
-      const holds = (await ask(q.text)).filter((f) => usable(f) && ` ${bare(f.properties.name ?? "")} `.includes(` ${q.text} `));
-      if (!holds.length) continue;
-      if (holds.every((f) => near(f, holds[0]))) return take(q.text, holds[0], "the only place whose name holds these words");
-      note?.(q.text, `not chosen: ${holds.length} places hold these words, more than ${TOGETHER} km apart. Pick one by hand`);
-    }
-    // words around a name: a street or landmark with exactly a shorter run of them
-    for (const text of shorter(asks)) {
-      if (DISTRICT_NAMES.has(text)) continue;
-      const exact = (await ask(text)).filter((f) => usable(f) && bare(f.properties.name ?? "") === text);
-      if (exact.length && exact.every((f) => near(f, exact[0]))) return take(text, exact[0], "that name is inside the address");
-    }
     const estimate = districtEstimate(address, district);
     if (estimate.name) note?.("Estimate", `nothing more exact, so the centre of ${estimate.name}`);
     return estimate;
