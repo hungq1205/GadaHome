@@ -41,8 +41,6 @@ No test names these requirements yet.
 - Amenity filters
 - A balcony counts as a yard
 - Text box
-- A place in the text narrows
-- Text that is not understood narrows
 - Nothing matches
 - A way out of no matches
 - Search page address
