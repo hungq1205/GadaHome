@@ -9,9 +9,10 @@ context: |
     openspec/specs/web/<name>      web/src/<name>
     openspec/specs/architecture    the rules that keep modules apart
     docs/                          a note for each spec: how it flows, gaps, parts, past decisions
-  A module is a folder with an index file, used only through that file. backend/src/main.ts puts the backend together.
+  A module is a folder used only through its index file. The web screens (home, search) are folders with specs but no index. backend/src/main.ts puts the backend together.
 
   Principles. When two rules clash: correct and safe data first, then a fast feel, then easy to run, then more features.
+  In doubt, a person decides. Share no more personal data than the task needs.
   One module has one job. Make a part swappable only where it will really change. Stay simple until a measurement says otherwise.
   Aimed for in the screens, not all true yet: nobody waits on an action, nothing typed is lost, mistakes can be undone,
   uncertainty is shown honestly, and the phone comes first.
@@ -19,7 +20,7 @@ context: |
   Deciding: if a choice is hard to undo (stored data, public addresses, anything sent out or paid for), ask the owner with options
   and one recommended. Otherwise choose, write it under Decisions in the module's note with what was passed over, and carry on.
 
-  Before the owner sees a module, a reviewer that did not write it checks it against its spec. After each stage, remove code
+  After building, try it in the running app, not only in tests. Before the owner sees a module, a reviewer that did not write it checks it against its spec. After each stage, remove code
   written twice or unused, and text that is no longer true.
 
   Where records live: OpenSpec wins over other skills. A skill that says to write docs/adr/ writes under Decisions in the module's

@@ -21,7 +21,7 @@ Double-click `serve.bat` in the Gada folder. It serves the folder with Python an
 ```
 cd web
 npm install
-npm test         # the sentence rules
+npm test         # the tests of the web modules
 npm run dev      # opens http://localhost:5180 (or double-click dev.bat in the Gada folder)
 npm run build    # writes ../site here; in GitHub Actions writes dist/, deployed to GitHub Pages on every push to main
 ```

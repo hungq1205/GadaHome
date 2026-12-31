@@ -89,7 +89,7 @@ The search page SHALL have the address `#/search`, or `#/search/room` or `#/sear
 - **THEN** that room's own page opens
 
 ### Requirement: Ways to reach
-An opened listing SHALL offer to call and to open a Zalo chat with the post's phone number, and when the post has no number, to message the poster.
+An opened listing SHALL offer to call the post's phone number, or to message the poster when the post has no number. The listing's own page SHALL also offer a Zalo chat with the number.
 
 #### Scenario: No number
 - **GIVEN** a real listing whose post has no phone number
@@ -119,3 +119,32 @@ A home known only to its district SHALL be drawn faded.
 - **GIVEN** a home placed at a district centre
 - **WHEN** the map is drawn
 - **THEN** its pin is faded
+
+### Requirement: Starting view
+The search page SHALL start with houses up to 25 million a month. Clearing the filters SHALL return to the starting price range of the chosen kinds.
+
+#### Scenario: First visit
+- **WHEN** the search page is opened with no filters
+- **THEN** houses up to 25 million are listed, and no rooms
+
+### Requirement: Kind and bedroom filters
+The list SHALL show the chosen kinds only, and all kinds when none is chosen. 1, 2 and 3 bedrooms are exact, and `4+` means four or more. Shared beds are never shown.
+
+#### Scenario: Four or more
+- **WHEN** the visitor chooses `4+`
+- **THEN** homes with 4 bedrooms and homes with 6 are listed
+
+### Requirement: Text box
+Words typed in the search box SHALL set the matching filters. A street or district narrows by name and address, and so do words that are not understood.
+
+#### Scenario: Unknown words
+- **WHEN** the visitor types a building name the rules do not know
+- **THEN** only homes whose name or address holds those words are listed
+
+### Requirement: Unknown is not no
+A yes or no fact the post did not say SHALL be shown with a `?`, not as a no.
+
+#### Scenario: Lift not mentioned
+- **GIVEN** a post that says nothing of a lift
+- **WHEN** the listing is opened
+- **THEN** the lift is shown with a question mark

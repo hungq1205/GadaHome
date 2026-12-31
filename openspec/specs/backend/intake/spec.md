@@ -6,7 +6,7 @@ Gets a post into the system in one fixed order of steps. Today the only way in i
 ## Requirements
 
 ### Requirement: Labelled posts are imported
-The importer SHALL send every labelled post through the same steps, joined with its collected post, and report how many posts were added, skipped, joined, published, held and blocked. Running it again SHALL add nothing.
+The importer SHALL send every labelled post through the same steps, joined with its collected post, and report how many posts were added, skipped and joined, and how many homes were published, held and blocked. Running it again SHALL add nothing.
 
 #### Scenario: Run twice
 - **GIVEN** two labelled posts already imported
@@ -30,7 +30,7 @@ A post SHALL be known by the app's own post id when the collected post has one, 
 - **THEN** it is stored under that id
 
 ### Requirement: Import ends with a sweep
-After an import from the command line, listings older than 30 days SHALL be taken off the map at once.
+After an import from the command line, published listings older than 30 days SHALL be taken off the map at once.
 
 #### Scenario: Old collected posts
 - **GIVEN** a collected post 40 days old

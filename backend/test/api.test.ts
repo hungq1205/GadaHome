@@ -46,7 +46,8 @@ function describe() {
   test('One listing gives the contact: details give the contact; unknown and malformed ids do not', async () => {
     const id = (await app.inject('/search')).json().listings[0].id;
     const contact = (await app.inject('/listings/' + id)).json().contact;
-    assert.deepEqual([contact.phones, contact.posterUrl], [['0900000000'], 'https://www.facebook.com/profile.php?id=2']);
+    assert.deepEqual([contact.phones, contact.posterUrl, contact.postUrl], [['0900000000'], 'https://www.facebook.com/profile.php?id=2', null]);
+    assert.match((await app.inject('/listings/' + id)).json().text, /phòng/);
     assert.equal((await app.inject('/listings/999999')).statusCode, 404);
     assert.equal((await app.inject('/listings/1;drop')).statusCode, 400);
     assert.equal((await app.inject('/search?bbox=a')).statusCode, 400);

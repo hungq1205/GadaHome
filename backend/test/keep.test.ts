@@ -78,6 +78,8 @@ function describe() {
     await take(post('4', 'phong bon', [room()]));
     const l = (await db.query('SELECT price_from, price_to, area_m2, bedrooms, furnishing, pets, elevator FROM listings WHERE id = $1', [id])).rows[0];
     assert.deepEqual(Object.values(l), Array(7).fill(null));
+    await take(post('4b', 'phong bon gia khong', [room({ price_from: 0 })]));
+    assert.equal((await db.query('SELECT price_from FROM listings WHERE id = $1', [listingId('test', '4b', 0)])).rows[0].price_from, null);
     await assert.rejects(db.query("UPDATE listings SET status = 'sold' WHERE id = $1", [id]), /check/);
     await assert.rejects(db.query("UPDATE listings SET kind = 'office' WHERE id = $1", [id]), /check/);
   });

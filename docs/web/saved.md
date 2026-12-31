@@ -29,7 +29,7 @@ flowchart LR
 
 ## Known gaps and limits
 
-**Limits:** lost when the browser data is cleared. No automated test; tried in a test browser at desktop and phone size.
+**Limits:** lost when the browser data is cleared. The storing has automated tests; the screen was tried in a test browser at desktop and phone size.
 
 ## Not tested
 

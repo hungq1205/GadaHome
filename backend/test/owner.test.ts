@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test';
 import { sweep, createServer, listingId } from '../src/modules/listings/index.ts';
 import { createPipeline, type Post } from '../src/modules/intake/index.ts';
 import { reportRoutes, reviewRoutes } from '../src/modules/moderation/index.ts';
+import { createLocator } from '../src/modules/locator/index.ts';
 import { enqueue, workOne } from '../src/shared/runner.ts';
 import { connect } from '../src/shared/db.ts';
 import { fresh } from './fresh.ts';
@@ -168,6 +169,14 @@ function describe() {
     await save({ action: 'save', edit: { address: 'ngo khong co tren ban do' } });
     assert.deepEqual(await pin(), { status: 'review', place_match: 'none', pinned: false });
     assert.equal((await save({ action: 'approve' })).json().result, 'needs_point');
+    // with a known district the pin moves to its centre instead, and the listing stays up
+    await take(post('moved too', 'phong doi cho', { phones: ['0900000008'], district: 'Cầu Giấy' }));
+    const near = listingId('test', 'moved too', 0), real = createServer(db);
+    reviewRoutes(real, db, { token, locate: createLocator(map) });
+    await real.inject({ method: 'POST', url: '/review/listings/' + near, headers: owner, payload: { action: 'save', edit: { address: 'ngo khong co tren ban do' } } });
+    const moved = (await db.query('SELECT status, place_match FROM listings WHERE id = $1', [near])).rows[0];
+    assert.deepEqual(moved, { status: 'published', place_match: 'district' });
+    await real.close();
     await save({ action: 'approve', edit: { address: 'van khong co', point: '21.03, 105.8' } });
     assert.deepEqual(await pin(), { status: 'published', place_match: 'building', pinned: true });
     await lost.close();

@@ -80,7 +80,7 @@ The Locator SHALL accept these districts, spelled so: Ba Đình, Hoàn Kiếm, �
 - **THEN** `match` is `none`
 
 ### Requirement: District as a fallback
-When the district is known and no name fits, the Locator SHALL answer with the district's centre and `match` `district`. The district's own name in the address SHALL NOT count as a street there.
+When the district is known and no name fits, the Locator SHALL answer with the district's centre and `match` `district`. The district's own name in the address SHALL NOT count as a street there, unless a road word comes before it.
 
 #### Scenario: Only the district helps
 - **WHEN** the address is `168 ngõ nhỏ` in `Hoàng Mai`
@@ -92,7 +92,7 @@ When the district is known and no name fits, the Locator SHALL answer with the d
 - **THEN** `match` is `district`
 
 ### Requirement: No district and several places
-Without a district, the Locator SHALL give a point only for a name whose places all lie within 1.5 km of each other. When a street name is that widely spread, an area with the same name SHALL count only within 12 km of the city centre.
+Without a district, the Locator SHALL give a point only for a name whose places all lie within 1.5 km of the most central one. When a street name is that widely spread, an area with the same name SHALL count only within 12 km of the city centre.
 
 #### Scenario: Two streets far apart
 - **GIVEN** a street name used in two places kilometres apart

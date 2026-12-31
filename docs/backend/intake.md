@@ -100,6 +100,8 @@ It needs Locator, Listings, and Moderation (for blocked numbers).
 
 ### The order of the steps is a module of its own
 
+Replaced on 2026-12-31: the pipeline is now part of Intake.
+
 |  |  |
 | --- | --- |
 | Date | 2026-12-30 |
