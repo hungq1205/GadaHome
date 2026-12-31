@@ -1,51 +1,122 @@
 # Locator: map-names
 
-## Approach
+## What is it?
 
-Find OpenStreetMap street, building and village names inside the address text.
+| At a glance |  |
+| --- | --- |
+| Job | One version of the [Locator](../MODULE.md): finds OpenStreetMap names inside the address text |
+| Version of | Locator (LOC), in use |
+| Needs | `extractor/address-rules/geo.json`: 20,636 street names, 1,825 buildings, 1,283 places |
+| Network | none |
+| Cost | free (OpenStreetMap, ODbL) |
+| Code | `backend/src/locator/map-names/` |
 
-## Steps
+## How does it flow?
 
-Find every known name. Put district names and "gần X" last and names said to be a road first. Within a known district, take the matching part of the street. Without one, take a name only if it lies in one place.
+```mermaid
+flowchart LR
+  a[/address/] --> w[words without accents] --> f[find known names] --> o[order them] --> k{district known?}
+  k -- yes --> in[keep points inside the district] --> pin[/middle point of the name/]
+  k -- no --> one[take a name that lies in one place] --> pin
+  in -. none inside .-> centre[/district centre/]:::fail
+  one -. every name is spread out .-> none[/none/]:::fail
+  classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
+```
 
-## Inner failures
+**Map knowledge** given at the start: `{ streets, buildings, places }`, each a set of name to a list of `[latitude, longitude]` points.
 
-Numbered alley names are ignored. A one-word name counts only after a road word.
+## What must be true?
 
-## Libraries, data, services and cost
+| Rule | Must | Done by | Checked by | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| LOC-M1 | Compare text as lower-case words with accents removed; drop a leading `đường` or `phố` from map names | `locate.ts` | LOC-T1 | — | ✅ |
+| LOC-M2 | Not names: under 3 characters, a road word with only numbers, `Hà Nội`, `chung cư`, `tập thể`, `khu tập thể`, `khu đô thị`, `toà nhà`, `trung tâm` | `locate.ts` | LOC-T1 (numbers only) | — | 🟡 |
+| LOC-M3 | Find names of up to 6 words, longest first, without overlapping | `locate.ts` | — | — | 🟡 |
+| LOC-M4 | A one-word name counts only after `đường`, `phố`, `ngõ`, `ngách` or `hẻm`, with an optional number between | `locate.ts` | LOC-T2 | LOC-D4 | ✅ |
+| LOC-M5 | Try in this order: not a district's name, not "near", a road, then first in the address | `locate.ts` | LOC-T3 (road only) | — | 🟡 |
+| LOC-M6 | Same words for several things: building, then street, then area | `locate.ts` | — | — | 🟡 |
+| LOC-M7 | District known: keep the points within that district's radius and skip district names | `locate.ts`, `districts.ts` | LOC-T4, LOC-T8 | — | ✅ |
+| LOC-M8 | District unknown: take a name only if all its points are within 1.5 km of the most central one | `locate.ts` | LOC-T4 | LOC-D3 | ✅ |
+| LOC-M9 | District unknown: after a name failed LOC-M8, the same words more than 12 km from (21.02, 105.82) are not used | `locate.ts` | LOC-T5, LOC-T6 | LOC-D5 | ✅ |
+| LOC-M10 | The pin is the point of the name closest to all its other points | `locate.ts` | — | LOC-D2 | 🟡 |
 
-`extractor/address-rules/geo.json`, from OpenStreetMap (ODbL). District centres typed by hand. Free.
+**Limits:** makeshift until a real address service. On a long street a pin can be far from the home. A long street with no district gets no point (LOC-M8). Most pins are not checked on a map.
 
-## Limits and makeshift parts
+## What is it made of?
 
-Makeshift until a real address service. On a long road a pin can be far from the home. Most pins are not checked on a map.
+| Part | What it holds |
+| --- | --- |
+| `locate.ts` | the index of names and the steps above |
+| `districts.ts` | 16 district centres and radiuses, typed by hand |
+| `geo.json` | names and points from OpenStreetMap |
 
-## Tests and results
+## Why this way?
 
-On 608 homes: 528 on a street, building or area name, 24 at a district centre, 56 with no point. 30 addresses were read against their names by hand.
+### LOC-D2 Pin in the middle of the matched street
 
-## Decisions
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | Most posts name a street, not a house. |
+| Chosen | The middle, because an approximate pin is useful when it is marked. |
+| Evidence | 492 of 608 homes are placed by a street name |
+| Cost to us | A renter may see a pin some way from the home. |
+| Who | Claude |
+| Look again when | readers are misled |
 
-### 2026-12-30 Pin in the middle of the matched street
-Passed over: no pin until the house is known
-Why: an approximate pin is useful when it is marked
-Who: Claude chose it
-Look again when: readers are misled
+| Option | For | Against |
+| --- | --- | --- |
+| A pin in the middle of the street | the home shows on the map, marked as approximate | on a long street it can be far off |
+| No pin until the house is known | never misleading | most listings would not be on the map at all |
 
-### 2026-12-30 A shared street name with no district gets no pin
-Passed over: take the first one
-Why: a wrong pin is worse than none
-Who: Claude chose it
-Look again when: a geocoder can tell them apart
+### LOC-D3 A shared street name with no district gets no pin
 
-### 2026-12-30 A one-word name counts only after duong, pho or ngo
-Passed over: match every word
-Why: single words are too often ordinary words
-Who: Claude chose it
-Look again when: real places are being missed
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | Many street names exist in more than one part of the city. |
+| Chosen | No pin, because a wrong pin is worse than none. |
+| Evidence | not measured how often the first one would have been right |
+| Cost to us | More for the owner to review. |
+| Who | Claude |
+| Look again when | an address service can tell them apart |
 
-### 2026-12-30 A village sharing its name with streets is used only within 12 km of the centre
-Passed over: never use it, which also unpins about 20 places that look right
-Why: six pins had landed 27 to 40 km away
-Who: Claude chose it
-Look again when: a geocoder replaces this
+| Option | For | Against |
+| --- | --- | --- |
+| No pin | never in the wrong part of the city | the listing is held for review |
+| Take the first one | more listings shown | some would be kilometres wrong, and nothing would say so |
+
+### LOC-D4 A one-word name counts only after a road word
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | Many one-word street names are also ordinary words. |
+| Chosen | Only after a road word, because single words are too often ordinary words. |
+| Evidence | no count was recorded |
+| Cost to us | Some real streets are missed. |
+| Who | Claude |
+| Look again when | real places are being missed |
+
+| Option | For | Against |
+| --- | --- | --- |
+| Only after `đường`, `phố`, `ngõ` | ordinary words do not place homes | misses a street written without its road word |
+| Every word | misses nothing | ordinary words would place homes wrongly |
+
+### LOC-D5 A village sharing its name with streets is used only within 12 km of the centre
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-30 |
+| Situation | Six pins had landed 27 to 40 km away, on villages that share a name with city streets. |
+| Chosen | Within 12 km: it removes the wrong pins and keeps the ones that look right. |
+| Evidence | six far pins removed, about 20 good ones kept |
+| Cost to us | A home really in such a far village gets no pin. |
+| Who | Claude |
+| Look again when | an address service replaces this |
+
+| Option | For | Against |
+| --- | --- | --- |
+| Use it only within 12 km | removes the far pins, keeps near villages | 12 km is a rough line |
+| Never use it | simplest | also removes about 20 places that look right |
+| Always use it | most pins | the six far ones stay |

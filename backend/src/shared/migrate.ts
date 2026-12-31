@@ -4,8 +4,7 @@ import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
 import { connect } from './db.ts';
 
-export async function migrate(db: pg.Pool) {
-  const dir = new URL('../../migrations/', import.meta.url);
+export async function migrate(db: pg.Pool, dir = new URL('../../migrations/', import.meta.url)) {
   await db.query('CREATE TABLE IF NOT EXISTS migrations (name text PRIMARY KEY, run_at timestamptz NOT NULL DEFAULT now())');
   for (const name of (await readdir(dir)).filter(n => n.endsWith('.sql')).sort()) {
     const client = await db.connect();

@@ -25,8 +25,9 @@ export async function queue(db: pg.Pool) {
   const reports = await openReports(db);
   const rows = async (where: string, values: unknown[] = [], order = 'l.posted_at DESC NULLS LAST, l.id') =>
     (await db.query(`SELECT ${LISTING} FROM ${FROM} WHERE ${where} ORDER BY ${order} LIMIT 100`, values)).rows;
-  const reported = reports.length ? await rows('l.id = ANY($1::bigint[])', [[...new Set(reports.map(r => r.listing_id))]]) : [];
-  const hidden = await rows("l.status = 'hidden' AND EXISTS (SELECT 1 FROM overrides o WHERE o.listing_id = l.id)", [], 'l.updated_at DESC');
+  const first = [...new Set(reports.map(r => r.listing_id))].slice(0, 100);       // in the order of the reports: removals first
+  const reported = first.length ? (await rows('l.id = ANY($1::bigint[])', [first])).sort((a, b) => first.indexOf(a.id) - first.indexOf(b.id)) : [];
+  const hidden = await rows("l.status = 'hidden'", [], 'l.updated_at DESC');
   for (const l of hidden) l.blocked = await isBlocked(db, l.phones);
   return {
     reported: reported.map(l => ({ ...l, reports: reports.filter(r => r.listing_id === l.id) })),
@@ -36,9 +37,9 @@ export async function queue(db: pg.Pool) {
   };
 }
 
-/** Saves corrections. A new address is located again, and a typed point wins over it. */
+/** Saves corrections. A new address is located again, and a typed point wins over it. With neither, the old pin goes and the listing is held. */
 export async function correct(db: pg.Pool, id: string, edit: Edit, locate?: (address: string | null, district: string | null) => Spot) {
-  const now = (await db.query('SELECT address, district FROM listings WHERE id = $1', [id])).rows[0];
+  const now = (await db.query('SELECT address, district, status FROM listings WHERE id = $1', [id])).rows[0];
   if (!now) return 'not_found';
   const change: Change = {};
   for (const key of ['address', 'district'] as const) {
@@ -46,15 +47,19 @@ export async function correct(db: pg.Pool, id: string, edit: Edit, locate?: (add
     if (value !== undefined && value !== now[key]) change[key] = value;
   }
   for (const key of ['price_from', 'price_to', 'area_m2'] as const) if (edit[key] !== undefined) change[key] = edit[key];
-  if (locate && (change.address !== undefined || change.district !== undefined)) {
-    const spot = locate(change.address !== undefined ? change.address : now.address, change.district !== undefined ? change.district : now.district);
-    if (spot.lat !== null && spot.lon !== null) Object.assign(change, { lat: spot.lat, lon: spot.lon, place_match: spot.match });
+  if (change.address !== undefined || change.district !== undefined) {
+    const spot = locate?.(change.address !== undefined ? change.address : now.address, change.district !== undefined ? change.district : now.district);
+    Object.assign(change, spot && spot.lat !== null && spot.lon !== null
+      ? { lat: spot.lat, lon: spot.lon, place_match: spot.match }
+      : { lat: null, lon: null, place_match: 'none' });
   }
   if (edit.point?.trim()) {
     const [lat, lon] = edit.point.split(',').map(Number);
     if (!(lat > HANOI.south && lat < HANOI.north && lon > HANOI.west && lon < HANOI.east)) return 'bad_point';
     Object.assign(change, { lat, lon, place_match: 'building' });
   }
+  // expired is held too, or a repost would put it back on the map with no pin
+  if (change.lat === null && (now.status === 'published' || now.status === 'expired')) change.status = 'review';
   if (Object.keys(change).length) await changeListing(db, id, change);
   return 'saved';
 }

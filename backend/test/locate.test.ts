@@ -12,26 +12,28 @@ const locate = createLocator({
   buildings: {}, places: { 'Lê Lợi': [[20.75, 105.5]], 'Yên Xá': [[20.975, 105.795]] },
 });
 
-test('a numbered alley name is ignored in favour of the street', () => assert.equal(locate('Ngõ 72 trần vỹ', null).name, 'Phố Trần Vỹ'));
-test('a one-word street needs a road word before it', () => {
+test('LOC-T1 a numbered alley name is ignored in favour of the street', () => assert.equal(locate('Ngõ 72 trần vỹ', null).name, 'Phố Trần Vỹ'));
+test('LOC-T2 a one-word street needs a road word before it', () => {
   assert.equal(locate('1002 đường Láng', 'Đống Đa').name, 'Đường Láng');
   assert.equal(locate('toà Láng', null).match, 'none');
 });
-test('the road said to be a road wins over an earlier name', () => assert.equal(locate('Phú Đô, đường Lê Quang Đạo', null).name, 'Phố Lê Quang Đạo'));
-test('a shared street name is chosen by district, and left alone without one', () => {
+test('LOC-T3 the road said to be a road wins over an earlier name', () => assert.equal(locate('Phú Đô, đường Lê Quang Đạo', null).name, 'Phố Lê Quang Đạo'));
+test('LOC-T4 a shared street name is chosen by district, and left alone without one', () => {
   assert.equal(locate('Lê Lợi', 'Hà Đông').lat, 20.97);
   assert.equal(locate('Lê Lợi', 'Đông Anh').lat, 21.14);
   assert.equal(locate('Lê Lợi', null).match, 'none');
 });
-test('a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
-test('a village in the city with that name is still used', () => assert.equal(locate('87 Yên Xá', null).match, 'area'));
-test('only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
-test('publishing needs a pin and a way to reach someone', () => {
+test('LOC-T5 a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
+test('LOC-T6 a village in the city with that name is still used', () => assert.equal(locate('87 Yên Xá', null).match, 'area'));
+test('LOC-T7 only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
+test('PUB-T1 publishing needs a pin and a way to reach someone', () => {
+  assert.equal(publishStatus({ pinned: true, phones: ['09'], posterUrl: null, postUrl: null }), 'published');
+  assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: 'u' }), 'published');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: null, postUrl: null }), 'review');
   assert.equal(publishStatus({ pinned: false, phones: ['09'], posterUrl: null, postUrl: null }), 'review');
   assert.equal(publishStatus({ pinned: true, phones: [], posterUrl: 'u', postUrl: null }), 'published');
 });
-test('a hidden price is kept as written, and a phone number never stays in the address', () => {
+test('LST-T1 a hidden price is kept as written, and a phone number never stays in the address', () => {
   const r = toRecord({ type: 'room', price_from: '5x', address: 'ngõ 1 Láng 0900 000 000', phones: ['0900000000'], deposit_months: 1 });
   assert.equal(r.columns.price_from, undefined);
   assert.equal(r.details.price_from_text, '5x');
@@ -39,11 +41,16 @@ test('a hidden price is kept as written, and a phone number never stays in the a
   assert.equal(r.columns.address, 'ngõ 1 Láng');
 });
 
-test('a phone number is taken out of any text, however it is spelled', () => {
-  const spelled = ['0900 - 000 - 000', '(090) 000 0000', '+84 900.000.000', '(+84) 900-000-000', '0900000000'];
+test('LOC-T8 the district\'s own name is not taken for a street in it, and an unheard-of district counts as unknown', () => {
+  assert.equal(locate('Cầu Giấy', 'Cầu Giấy').match, 'district');
+  assert.deepEqual(locate('ngõ nhỏ', 'toString'), { lat: null, lon: null, match: 'none', name: null });
+});
+
+test('LST-T2 a phone number is taken out of any text, however it is spelled', () => {
+  const spelled = ['0900/000/000', '0900\u00a0000\u00a0000', '0900 - 000 - 000', '(090) 000 0000', '+84 900.000.000', '(+84) 900-000-000', '0900000000'];
   for (const phone of spelled) {
-    const { columns, details } = toRecord({ type: 'room', address: 'ngõ 10 Trần Vỹ ' + phone, available: 'gọi ' + phone });
-    assert.doesNotMatch(JSON.stringify([columns, details]), /\d{3}[ .)-]*\d{3}/, phone);
+    const { columns, details } = toRecord({ type: 'room', address: 'ngõ 10 Trần Vỹ ' + phone, available: 'gọi ' + phone, budget: [{ note: 'gọi ' + phone }] });
+    assert.doesNotMatch(JSON.stringify([columns, details]), /\d{3}[\s.)\/-]*\d{3}/, phone);
     assert.match(String(columns.address), /^ngõ 10 Trần Vỹ/);
   }
 });

@@ -37,7 +37,7 @@ function describe() {
   before(async () => { await fresh(db); await take(post('1', 'phong mot')); });
   after(async () => { await app.close(); await db.end(); });
 
-  test('a job asked for twice runs once, and a failing one waits and is tried again', async () => {
+  test('RUN-T1 a job asked for twice runs once, and a failing one waits and is tried again', async () => {
     let runs = 0;
     const handlers = { hello: async () => { runs++; }, broken: async () => { throw new Error('no'); } };
     await enqueue(db, 'hello', 'a'); await enqueue(db, 'hello', 'a'); await enqueue(db, 'broken', 'b');
@@ -45,18 +45,23 @@ function describe() {
     assert.equal(runs, 1);
     const job = (await db.query("SELECT state, tries, last_error, run_after > now() AS later FROM jobs WHERE kind = 'broken'")).rows[0];
     assert.deepEqual(job, { state: 'waiting', tries: 1, last_error: 'no', later: true });
-    for (let i = 0; i < 4; i++) { await db.query("UPDATE jobs SET run_after = now() WHERE kind = 'broken'"); await workOne(db, handlers); }
-    assert.equal((await db.query("SELECT state FROM jobs WHERE kind = 'broken'")).rows[0].state, 'failed');
+    // it waits tries × tries minutes, and gives up at the fifth
+    for (let tries = 2; tries <= 5; tries++) {
+      await db.query("UPDATE jobs SET run_after = now() WHERE kind = 'broken'");
+      await workOne(db, handlers);
+      const now = (await db.query("SELECT state, tries, round(extract(epoch FROM run_after - now()) / 60)::int AS wait FROM jobs WHERE kind = 'broken'")).rows[0];
+      assert.deepEqual(now, { state: tries < 5 ? 'waiting' : 'failed', tries, wait: tries * tries });
+    }
   });
 
-  test('the details limit holds however the address is written', async () => {
+  test('SRCH-T5 the details limit holds however the address is written', async () => {
     const strict = createServer(db, { limits: { details: { minute: 1, day: 9 }, rest: { minute: 100, day: 100 } } });
     assert.equal((await strict.inject('/listings/' + first)).statusCode, 200);
     assert.equal((await strict.inject('/%6Cistings/' + first)).statusCode, 429);
     await strict.close();
   });
 
-  test('a listing not seen for 30 days expires, and the same words posted again bring it back', async () => {
+  test('EXP-T1 a listing not seen for 30 days expires, and the same words posted again bring it back', async () => {
     await take(post('old', 'phong cu', { phones: ['0900000002'] }, new Date(Date.now() - 40 * 86400_000).toISOString()));
     const old = listingId('test', 'old', 0);
     assert.equal(await sweep(db), 1);
@@ -64,18 +69,28 @@ function describe() {
     assert.ok(!(await shown()).includes(old));
     await take(post('again', 'phong cu', { phones: ['0900000002'] }));
     assert.equal(await status(old), 'published');
+    // a post with no date counts from when it was stored
+    await take({ ...post('undated', 'phong khong ngay', { phones: ['0900000005'] }), postedAt: null });
+    const undated = listingId('test', 'undated', 0);
+    assert.equal(await sweep(db), 0);
+    await db.query("UPDATE listings SET created_at = now() - interval '40 days' WHERE id = $1", [undated]);
+    assert.equal(await sweep(db), 1);
   });
 
-  test('a report changes nothing by itself', async () => {
+  test('REP-T1 a report changes nothing by itself', async () => {
     const res = await app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason: 'rented' } });
     assert.equal(res.statusCode, 202);
     assert.ok((await shown()).includes(first));
     assert.equal((await queue()).reported[0].reports[0].reason, 'rented');
     assert.equal((await app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason: 'nope' } })).statusCode, 400);
     assert.equal((await app.inject({ method: 'POST', url: '/listings/5/report', payload: { reason: 'rented' } })).statusCode, 404);
+    await take(post('gone', 'phong da go', { phones: ['0900000006'] }));
+    const gone = listingId('test', 'gone', 0);
+    await db.query("UPDATE listings SET status = 'hidden' WHERE id = $1", [gone]);
+    assert.equal((await app.inject({ method: 'POST', url: `/listings/${gone}/report`, payload: { reason: 'rented' } })).statusCode, 404);
   });
 
-  test('many reports of one kind do not crowd out a removal request', async () => {
+  test('REP-T2 many reports of one kind do not crowd out a removal request', async () => {
     const send = (reason: string) => app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason } });
     for (let i = 0; i < 25; i++) await send('rented');
     await send('remove');
@@ -83,7 +98,7 @@ function describe() {
     assert.deepEqual(n, [{ reason: 'remove', n: 1 }, { reason: 'rented', n: 20 }]);
   });
 
-  test('the site may send a report from its own address, and nobody else is told they may', async () => {
+  test('SRCH-T6 the site may send a report from its own address, and nobody else is told they may', async () => {
     const ask = (origin: string) => app.inject({ method: 'OPTIONS', url: `/listings/${first}/report`, headers: { origin } });
     const ours = await ask('http://site.test');
     assert.equal(ours.statusCode, 204);
@@ -91,7 +106,7 @@ function describe() {
     assert.equal((await ask('http://other.test')).headers['access-control-allow-origin'], undefined);
   });
 
-  test('the review queue needs the token, and is absent without one', async () => {
+  test('REV-T1 the review queue needs the token, and is absent without one', async () => {
     assert.equal((await app.inject('/review/queue')).statusCode, 401);
     assert.equal((await app.inject({ url: '/review/queue', headers: { authorization: 'Bearer wrong' } })).statusCode, 401);
     assert.equal((await app.inject({ method: 'POST', url: '/review/listings/' + first, payload: { action: 'reject' } })).statusCode, 401);
@@ -106,7 +121,7 @@ function describe() {
     assert.match((await app.inject('/review')).headers['content-security-policy'] as string, /default-src 'none'/);
   });
 
-  test('a held listing is approved only once it has a point, and the correction survives a rebuild', async () => {
+  test('REV-T2 a held listing is approved only once it has a point, and the correction survives a rebuild', async () => {
     await take(post('nowhere', 'phong khong dia chi', { address: null, phones: ['0900000003'] }));
     const id = listingId('test', 'nowhere', 0);
     assert.equal(await status(id), 'review');
@@ -123,7 +138,38 @@ function describe() {
     assert.deepEqual(again, { status: 'published', price_from: 3500000, lat: 21.03 });
   });
 
-  test('blocking takes down every listing with the number and hides later ones, and can be undone', async () => {
+  test('REV-T3 a listing with nobody to reach is not approved, a removal request is listed first, and typed numbers are removed', async () => {
+    await take(post('silent', 'phong khong lien he', { phones: [] }));
+    const id = listingId('test', 'silent', 0);
+    assert.equal(await status(id), 'review');
+    assert.equal((await act(id, { action: 'approve' })).json().result, 'needs_contact');
+    await act(id, { action: 'save', edit: { address: 'Trần Vỹ 0900 000 000' } });
+    assert.equal((await db.query('SELECT address FROM listings WHERE id = $1', [id])).rows[0].address, 'Trần Vỹ');
+    const other = listingId('test', 'rebuilt', 0);
+    await db.query("INSERT INTO reports (listing_id, reason, created_at) VALUES ($1, 'rented', now() - interval '1 day'), ($2, 'remove', now())", [other, id]);
+    const order = (await queue()).reported.map((l: { id: string }) => l.id);
+    assert.ok(order.includes(other) && order.indexOf(id) < order.indexOf(other), 'a removal request comes before an older report');
+    await act(id, { action: 'keep' });
+    await act(other, { action: 'keep' });
+  });
+
+  test('REV-T4 a corrected address that cannot be found takes the old pin off and holds the listing', async () => {
+    await take(post('moved', 'phong chuyen cho', { phones: ['0900000007'] }));
+    const id = listingId('test', 'moved', 0);
+    const lost = createServer(db);
+    reviewRoutes(lost, db, { token, locate: () => ({ lat: null, lon: null, match: 'none' }) });
+    const save = (payload: object) => lost.inject({ method: 'POST', url: '/review/listings/' + id, headers: owner, payload });
+    const pin = async () => (await db.query('SELECT status, place_match, geom IS NOT NULL AS pinned FROM listings WHERE id = $1', [id])).rows[0];
+    assert.equal(await status(id), 'published');
+    await save({ action: 'save', edit: { address: 'ngo khong co tren ban do' } });
+    assert.deepEqual(await pin(), { status: 'review', place_match: 'none', pinned: false });
+    assert.equal((await save({ action: 'approve' })).json().result, 'needs_point');
+    await save({ action: 'approve', edit: { address: 'van khong co', point: '21.03, 105.8' } });
+    assert.deepEqual(await pin(), { status: 'published', place_match: 'building', pinned: true });
+    await lost.close();
+  });
+
+  test('REP-T3 blocking takes down every listing with the number and hides later ones, and can be undone', async () => {
     await take(post('2', 'phong hai', { phones: ['+84 900 000 001'] }));
     const second = listingId('test', '2', 0);
     assert.deepEqual((await act(first, { action: 'block' })).json(), { result: 'settled', hidden: 2 });
@@ -131,6 +177,7 @@ function describe() {
     assert.equal((await queue()).reported.length, 0);
     const later = await take(post('3', 'phong ba', { phones: ['0900000001'] }));
     assert.equal(later.blocked, 1);
+    assert.ok((await queue()).hidden.some((l: { id: string }) => l.id === listingId('test', '3', 0)), 'one hidden on arrival can be put back');
     assert.equal((await act(first, { action: 'approve' })).json().result, 'published');
     assert.equal((await take(post('4', 'phong bon', { phones: ['0900000001'] }))).published, 1);
   });
