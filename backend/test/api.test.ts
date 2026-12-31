@@ -1,10 +1,11 @@
 // Needs an empty PostGIS database in TEST_DATABASE_URL. Skipped without it.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { connect } from '../src/shared/db.ts';
 import { importPosts } from '../src/importer/index.ts';
 import { fresh } from './fresh.ts';
-import { createServer } from '../src/listings-search/index.ts';
+import { createServer, LIMITS } from '../src/listings-search/index.ts';
 import { listingId } from '../src/listing-store/index.ts';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -21,16 +22,16 @@ function describe() {
   after(async () => { await app.close(); await db.end(); });
 
   const posts = [post(1, 'Cho thuê phòng 0900000000', '2026-12-01T00:00:00Z'), post(2, 'cho thuê  phòng 0900000000', '2026-12-05T00:00:00Z')];
-  const collected = [{ source: 'test', source_row: 1, photos: [{ image: photo + '10000000' }, { image: photo + 'f0000000' }] }];
+  const collected = [{ source: 'test', source_row: 1, photos: [{ image: photo + '10000000' }, { image: photo + 'f0000000' }] }, { source: 'test', source_row: 2, poster_id: '2' }];
 
-  test('a repeated post joins the first listing, and a second run adds nothing', async () => {
+  test('IMP-T1 a repeated post joins the first listing, and a second run adds nothing', async () => {
     assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, published: 1, review: 0, blocked: 0 });
     assert.equal((await importPosts(db, posts, collected, map)).skipped, 2);
     const { rows } = await db.query('SELECT count(*)::int AS n, max(posted_at) AS at FROM listings');
     assert.equal(rows[0].n, 1);
     assert.equal(rows[0].at.toISOString(), '2026-12-05T00:00:00.000Z');
   });
-  test('cards and search carry no contact or post text', async () => {
+  test('SRCH-T1 cards and search carry no contact or post text', async () => {
     for (const path of ['/cards', '/search?kinds=room&priceMax=4000000&bbox=105.7,21,105.8,21.1']) {
       const res = await app.inject(path);
       assert.equal(res.statusCode, 200);
@@ -39,18 +40,21 @@ function describe() {
     const card = (await app.inject('/cards')).json().cards[0];
     assert.deepEqual(card.photos, [photo + 'f0000000']);        // the expired link is left out
   });
-  test('details give the contact; unknown and malformed ids do not', async () => {
+  test('SRCH-T2 details give the contact; unknown and malformed ids do not', async () => {
     const id = (await app.inject('/search')).json().listings[0].id;
-    assert.deepEqual((await app.inject('/listings/' + id)).json().contact.phones, ['0900000000']);
+    const contact = (await app.inject('/listings/' + id)).json().contact;
+    assert.deepEqual([contact.phones, contact.posterUrl], [['0900000000'], 'https://www.facebook.com/profile.php?id=2']);
     assert.equal((await app.inject('/listings/999999')).statusCode, 404);
     assert.equal((await app.inject('/listings/1;drop')).statusCode, 400);
     assert.equal((await app.inject('/search?bbox=a')).statusCode, 400);
   });
-  test('a listing number comes from its source post, so a rebuild gives the same one', async () => {
+  test('LST-T3 a listing number comes from its source post, so a rebuild gives the same one', async () => {
     const { rows } = await db.query('SELECT id::text FROM listings');
     assert.equal(rows[0].id, listingId('test', '1', 0));
+    assert.equal(rows[0].id, String(parseInt(createHash('sha256').update('test\n1\n0').digest('hex').slice(0, 13), 16)));
   });
-  test('details are refused after too many in a minute, while cards still load', async () => {
+  test('SRCH-T3 details are refused after too many in a minute, while cards still load', async () => {
+    assert.deepEqual([LIMITS.details, LIMITS.rest], [{ minute: 40, day: 300 }, { minute: 120, day: 5000 }]);
     const strict = createServer(db, { limits: { details: { minute: 2, day: 9 }, rest: { minute: 100, day: 100 } } });
     const id = listingId('test', '1', 0), codes = [];
     for (let i = 0; i < 3; i++) codes.push((await strict.inject('/listings/' + id)).statusCode);
@@ -58,8 +62,13 @@ function describe() {
     assert.equal((await strict.inject('/cards')).statusCode, 200);
     await strict.close();
   });
-  test('a listing under review is not shown', async () => {
-    await db.query("UPDATE listings SET status = 'review'");
-    assert.equal((await app.inject('/cards')).json().cards.length, 0);
+  test('SRCH-T4 a listing under review is not shown', async () => {
+    const id = listingId('test', '1', 0);
+    for (const status of ['review', 'hidden', 'expired']) {
+      await db.query('UPDATE listings SET status = $1', [status]);
+      assert.equal((await app.inject('/cards')).json().cards.length, 0, status);
+      assert.equal((await app.inject('/search')).json().listings.length, 0, status);
+      assert.equal((await app.inject('/listings/' + id)).statusCode, 404, status);
+    }
   });
 }

@@ -21,7 +21,7 @@ export const unblock = (db: pg.Pool, phones: string[]) =>
 
 export const openReports = async (db: pg.Pool) =>
   (await db.query(
-    `SELECT listing_id::text, reason, note, created_at FROM reports WHERE open ORDER BY created_at LIMIT 500`)).rows;
+    `SELECT listing_id::text, reason, note, created_at FROM reports WHERE open ORDER BY (reason = 'remove') DESC, created_at LIMIT 500`)).rows;
 
 export const closeReports = (db: pg.Pool, listingId: string) =>
   db.query('UPDATE reports SET open = false WHERE listing_id = $1 AND open', [listingId]);

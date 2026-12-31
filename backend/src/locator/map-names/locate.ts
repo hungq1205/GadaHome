@@ -61,7 +61,7 @@ export function createLocator(map: NameMap) {
   }
 
   return function locate(address: string | null, district: string | null): Spot {
-    const area = district ? DISTRICTS[district] : undefined;
+    const area = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
     const unsure = new Set<string>();                            // names that fit several parts of the city
     for (const c of address ? candidates(address) : []) {
       if (area) {
