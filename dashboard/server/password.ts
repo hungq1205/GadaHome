@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-export const LEAST = 12;
+export const LEAST = 8;
 export const passwordFile = () => process.env.GADA_PASSWORD_FILE ?? join(homedir(), ".config/gada-dashboard/password");
 const hash = (password: string, salt: Buffer) => new Promise<Buffer>((done, fail) => scrypt(password.normalize("NFC"), salt, 32, { N: 2 ** 16, r: 8, p: 1, maxmem: 2 ** 27 }, (e, key) => (e ? fail(e) : done(key))));
 

@@ -1,3 +1,4 @@
+import { ErrorDetail } from "./ErrorDetail";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
@@ -386,6 +387,7 @@ export default function App() {
         {page === "overview" ? <Overview /> : page === "posts" ? <Posts /> : page === "review" ? <Review sub={at.slice(1)} /> : <Configuration />}
       </main>
       <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-border-button-default bg-background-primary-default p-2 lg:hidden">{items}</nav>
+      <ErrorDetail />
       <Toaster position="bottom-left" limit={1} />
     </div>
   );

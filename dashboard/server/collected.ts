@@ -4,9 +4,10 @@
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
-import { createEngineLocator, engineRuns } from "./map-engine.ts";
+import { createEngineLocator, engineProblem } from "./map-engine.ts";
+import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import type { Given, GivenPost } from "../src/collected.ts";
 
 type Row = { source: string; source_row: number };
@@ -61,14 +62,21 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
     if ((!checked && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) || (site && site !== "same-origin" && site !== "none")) return answer(403, "{}");
     const by = url.searchParams.get("by") ?? "map-names";
     if (by !== "map-names" && by !== "map-engine") return answer(400, "{}");
+    const detail: Detail = { module: "Pipeline", version: "Collected files", step: "Reading the collected posts", input: { folder: dir, files: files.map((f) => basename(f)), "address to map": by }, tried: [], why: "", time: new Date().toISOString() };
     try {
-      if (url.pathname === "/collected/modules") return answer(200, JSON.stringify({ "map-engine": await engineRuns(engine) }));
-      if (url.pathname === "/collected/spot") return answer(200, JSON.stringify(await (by === "map-engine" ? byEngine : locator())(url.searchParams.get("address"), url.searchParams.get("district"))));
+      if (url.pathname === "/collected/modules") return answer(200, JSON.stringify({ "map-engine": await engineProblem(engine) }));
+      if (url.pathname === "/collected/spot") {
+        const address = url.searchParams.get("address"), district = url.searchParams.get("district");
+        Object.assign(detail, { module: "Address to map", version: by === "map-engine" ? "Local map engine" : "Map names", step: "Finding an address", input: { address, district } });
+        const spot = await (by === "map-engine" ? byEngine : locator())(address, district, (what, result) => detail.tried.push({ what, result }));
+        detail.why = spot.match === "none" ? (address ? "No name in the address leads to one place" : "There is no address and no district") : `Found as ${spot.match}`;
+        return answer(200, JSON.stringify({ ...spot, detail }));
+      }
       if (!files.every((f) => existsSync(f))) return answer(404, "{}");
       if (url.pathname !== "/collected/posts") return answer(404, "{}");
       const now = [by, ...files.map((f) => statSync(f).mtimeMs)].join();
       if (now !== made) { const labels = read(files[1]) as Label[]; body = JSON.stringify(joined(read(files[0]), labels, by === "map-engine" ? await askedFirst(labels, byEngine) : locator(), existsSync(list) ? read(list) : [])); made = now; }
       answer(200, body);
-    } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, "{}"); }
+    } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, JSON.stringify({ detail: { ...detail, why: `It stopped with an error: ${(e as Error).message}`, raw: rawError(e) } })); }
   };
 }

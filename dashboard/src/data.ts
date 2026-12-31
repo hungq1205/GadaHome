@@ -348,6 +348,10 @@ export const db = {
   every: 3, from: 6, to: 24, expire: 30,
   /** Which version each module uses. See modules.ts. */
   modules: {} as Record<string, string>,
+  /** The error whose details are open. */
+  shown: null as import("../../backend/src/shared/detail.ts").Detail | null,
+  /** Why the collected posts could not be shown, said once the page is up. */
+  problem: null as import("../../backend/src/shared/detail.ts").Detail | null,
 };
 
 /** Takes in one post. The same words again is a repost: it joins the first one, moves its date forward and revives it if expired. */

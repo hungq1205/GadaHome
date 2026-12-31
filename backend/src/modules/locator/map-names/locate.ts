@@ -1,6 +1,7 @@
 // Locator: turns the address words of a post into a point on the map, and says how sure it is.
 // This first version matches OpenStreetMap names (extractor/address-rules/geo.json). A real geocoder can replace it
 // behind the same `locate` function.
+import type { Note } from '../../../shared/detail.ts';
 import { DISTRICTS } from './districts.ts';
 
 export type Match = 'building' | 'street' | 'area' | 'district' | 'none';
@@ -60,23 +61,31 @@ export function createLocator(map: NameMap) {
     return found.flatMap(f => [...index.get(f.key)!].sort((a, b) => a.rank - b.rank).map(e => ({ ...e, key: f.key, district: f.district })));
   }
 
-  return function locate(address: string | null, district: string | null): Spot {
+  /** `note` is told every name that was looked at and why it was passed over. */
+  return function locate(address: string | null, district: string | null, note?: Note): Spot {
     const area = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
     const unsure = new Set<string>();                            // names that fit several parts of the city
-    for (const c of address ? candidates(address) : []) {
+    const names = address ? candidates(address) : [];
+    note?.('District', area ? `${district}, within ${area.km} km of its centre` : district ? `"${district}" is not a known district` : 'not given');
+    note?.('Words of the address', address ? words(address).join(' ') || 'none' : 'no address');
+    if (address) note?.('Map names in those words', names.map(c => `${c.name} (${c.match})`).join(', ') || 'none. A single word counts only after đường, phố, ngõ, ngách or hẻm');
+    for (const c of names) {
       if (area) {
-        if (c.district) continue;                              // the district's own name adds nothing to the district
+        if (c.district) { note?.(c.name, 'passed over: only the district again'); continue; }   // the district's own name adds nothing to the district
         const inside = c.points.filter(p => km(p, [area.lat, area.lon]) <= area.km);
-        if (!inside.length) continue;                          // same name, other part of the city
+        if (!inside.length) { note?.(c.name, `passed over: not in ${district}, the nearest is ${Math.min(...c.points.map(p => km(p, [area.lat, area.lon]))).toFixed(1)} km from its centre`); continue; }   // same name, other part of the city
         const [lat, lon] = middle(inside);
+        note?.(c.name, `taken: ${lat}, ${lon}`);
         return { lat, lon, match: c.match, name: c.name };
       }
       const [lat, lon] = middle(c.points);
       // Streets of this name lie in several places, so a village of the same name is believed only if it is in the city.
-      if (unsure.has(c.key) && km([lat, lon], CENTRE) > CITY_KM) continue;
-      if (c.points.every(p => km(p, [lat, lon]) <= 1.5)) return { lat, lon, match: c.match, name: c.name };
+      if (unsure.has(c.key) && km([lat, lon], CENTRE) > CITY_KM) { note?.(`${c.name} (${c.match})`, `passed over: ${km([lat, lon], CENTRE).toFixed(1)} km from the centre, and streets have this name too`); continue; }
+      if (c.points.every(p => km(p, [lat, lon]) <= 1.5)) { note?.(c.name, `taken: ${lat}, ${lon}`); return { lat, lon, match: c.match, name: c.name }; }
+      note?.(`${c.name} (${c.match})`, `passed over: ${c.points.length} places up to ${Math.max(...c.points.map(p => km(p, [lat, lon]))).toFixed(1)} km apart, and no district says which`);
       unsure.add(c.key);
     }
+    if (area) note?.('Fallback', `the centre of ${district}`);
     return area ? { lat: area.lat, lon: area.lon, match: 'district', name: district } : { lat: null, lon: null, match: 'none', name: null };
   };
 }

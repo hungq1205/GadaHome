@@ -1,7 +1,7 @@
 /** The locator that asks the local map engine, on made-up answers in the engine's own form. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createEngineLocator, engineRuns } from "./map-engine.ts";
+import { createEngineLocator, engineProblem } from "./map-engine.ts";
 
 const f = (name: string, type: string, lat: number, lon: number, more = {}) => ({ geometry: { coordinates: [lon, lat] as [number, number] }, properties: { name, type, ...more } });
 const PLACES: Record<string, ReturnType<typeof f>[]> = {
@@ -32,5 +32,5 @@ test("an engine that does not answer is an error, not a missing place", async ()
 });
 test("an address is never sent to another computer", async () => {
   await assert.rejects(createEngineLocator("http://maps.example")("Hoa Bằng", null), /this computer/);
-  assert.equal(await engineRuns("http://maps.example"), false);
+  assert.match((await engineProblem("http://maps.example"))!.raw!, /this computer/);
 });

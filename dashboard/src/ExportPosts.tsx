@@ -8,6 +8,8 @@ import { db, type Post } from "./data";
 import { collectedIn, dateOf, EXPORTERS, type Format, toExport } from "./export";
 import { Hint } from "./marks";
 import { chosen as version } from "./modules";
+import { detail, rawError } from "./errors";
+import { problem } from "./problem";
 import { Seg } from "./ui";
 
 const ICONS: Record<string, typeof RiDatabase2Line> = { file: RiFileDownloadLine, database: RiDatabase2Line };
@@ -26,7 +28,7 @@ export function ExportPosts({ posts, ids }: { posts: Post[]; ids: Set<number> | 
       await exporter.send(chosen.map(toExport), format);
       setOpen(false);
       toast(`${chosen.length} ${chosen.length === 1 ? "post" : "posts"} exported`, { status: "success" });
-    } catch (e) { toast((e as Error).message || "Export failed", { status: "error" }); }
+    } catch (e) { problem("Export failed", detail("Exporter", exporter.label, "Exporting", (e as Error).message || "It stopped with an error", { input: { posts: chosen.length, format, from: all ? "all time" : from, to: all ? "all time" : until }, raw: rawError(e) })); }
     setBusy(false);
   };
   const date = (label: string, value: string, set: (v: string) => void, more: object) => (
