@@ -9,7 +9,7 @@ This section is the big picture. The numbers, such as ARC-01, point to the requi
 
 ```mermaid
 %%{init: {'theme': 'neutral'}}%%
-flowchart LR
+flowchart TB
     subgraph web [Web]
         app[App shell]
         home[Front page]
