@@ -138,7 +138,7 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
     if (changed || n.lo !== o.lo || n.hi !== o.hi) { const r = rangeOf(types || f.types); p.lo = n.lo ?? r.lo; p.hi = n.hi ?? r.hi; }
     for (const k of KEYS) if (!!n.am[k] !== !!o.am[k]) Object.assign(p.am, spread({ [k]: !!n.am[k] }));
     const understood = n.types || n.area || n.street || n.room || n.hi != null || Object.keys(n.am).length;
-    p.q = [n.street, n.area].filter(Boolean).join(' ') || (understood || v.trim().length < 2 ? '' : v.trim()); read.current = n; setText(v); upd(p);
+    p.places = [n.street, n.area].filter(Boolean); p.q = understood || v.trim().length < 2 ? '' : v.trim(); read.current = n; setText(v); upd(p);
   };
   const reset = useCallback(() => { read.current = parse(''); setText(''); setOnlySaved(null); setF(o => none(o.types)); }, []);
   const fold = useCallback(() => { setFolded(o => !o); list.current.scrollTo(0, 0); later(() => { const n = now.current; if (n.sel) map.current.center(n.sel); else map.current.fit(n.ids); }, 420); }, []);

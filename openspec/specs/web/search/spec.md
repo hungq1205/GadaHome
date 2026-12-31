@@ -148,11 +148,16 @@ Words typed in the search box SHALL set the matching filters.
 - **THEN** rooms up to 4 million are listed
 
 ### Requirement: A place in the text narrows
-A street or district in the text SHALL narrow the list to homes whose name or address holds each of its words.
+A street or district in the text SHALL narrow the list to homes whose name or address holds it as whole words.
 
 #### Scenario: A district
 - **WHEN** the visitor types `Tây Hồ`
-- **THEN** each home listed has `tây` and `hồ` in its name or address
+- **THEN** each home listed has `Tây Hồ` in its name or address
+
+#### Scenario: Letters inside other words
+- **GIVEN** a home on `phố Tây Sơn` in `Đống Đa`
+- **WHEN** the visitor types `Tây Hồ`
+- **THEN** it is not listed
 
 ### Requirement: Text that is not understood narrows
 When nothing in a text of two characters or more is understood, the list SHALL hold only homes whose name or address has those words.
