@@ -3,6 +3,7 @@ import json, os, re, unicodedata
 import collections
 import rules, tagger, learn, picker, mapcheck, ranking, grammar, run
 HERE = learn.HERE
+# made-up posts: no real post, house or number
 EX1 = 'Cho thuê phòng 999 ngõ 999 Chiến Thắng, Văn Quán, Hà Đông\nCách chợ 300m, ra Trần Phú 5 phút'
 EX2 = 'con phong o dinh cong, gan truong\nnha so 999 Hoàng Quốc Viêt #kimgiang'
 EX3 = 'Còn phòng ở ngõ 999 Chiến Thắng\nTừ đây qua Trần Phú 5 phút'
@@ -95,7 +96,7 @@ def build(found, extra):
     M['hybrid'] = {'idea': 'Combine the two that do best. The learned tagger is usually right when it answers but sometimes stays silent, so the rules fill the silence.',
         'code': 'answer = tagger(post)\nif answer is empty: answer = rules(post)',
         'source': 'A plain fallback, a common way to combine two methods.',
-        'examples': [{'title': 'The tagger finds nothing in this post, so the rules answer', 'input': EX2,
+        'examples': [{'title': 'The rules answer when the tagger finds nothing', 'input': EX2,
                       'steps': [step('Tagger', answer(tagger.predict(T, EX2))), step('Rules as backup', answer(rules.addresses(EX2, 'typos', common)))]}]}
 
     def ranks(text):
