@@ -7,6 +7,9 @@
 !/CLAUDE.md
 !/design/
 !/openspec/
+!/.claude/
+/.claude/*
+!/.claude/skills/
 !/README.md
 !/COLAB.md
 !/dev.bat

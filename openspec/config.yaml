@@ -10,3 +10,4 @@ rules:
     - A spec says what a module does, in plain short sentences. File names, libraries and methods go in design.md.
     - 'Every requirement has a scenario with made-up data, and a test titled "<requirement>: <scenario>".'
     - A spec holds only what works today. What is wanted but not built stays in an open change.
+skillsScope: project
