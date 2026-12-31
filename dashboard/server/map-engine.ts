@@ -66,7 +66,9 @@ export function createEngineLocator(base: string, ask: Ask = photon(base)) {
         // how the place's name stands to the address: all of it, written inside it, or only holding it
         // "số 10" or "ngõ 72" alone is a number any street has, unless the address calls "số 10" a road
         const number = /^(so|ngo|ngach|hem) \d+[a-z]?$/.test(name) && ![...ROADS].some((r) => written.includes(` ${r} ${name} `));
-        const how = house || name === text.trim() ? 0 : name && !number && text.includes(` ${name} `) && (name.includes(" ") || [...ROADS].some((r) => written.includes(` ${r} ${name} `))) ? 1 : ` ${name} `.includes(text) && LANDMARKS.has(p.type ?? "") ? 2 : 3;
+        // the engine's own estimate from the house number: as good as a long name written in the address
+        const near = !!(p as { near?: boolean }).near;
+        const how = house || name === text.trim() ? 0 : near ? 1 : name && !number && text.includes(` ${name} `) && (name.includes(" ") || [...ROADS].some((r) => written.includes(` ${r} ${name} `))) ? 1 : ` ${name} `.includes(text) && LANDMARKS.has(p.type ?? "") ? 2 : 3;
         let passed = "";
         if (area && far > area.km) passed = `${far.toFixed(1)} km from the centre of ${district}`;          // same name, other part of the city
         else if (onlyDistrict(p.name ?? null, address)) passed = "only the district, so something more exact comes first";
@@ -74,7 +76,7 @@ export function createEngineLocator(base: string, ask: Ask = photon(base)) {
         const nearby = ["gan", "doi dien", "canh"].some((w) => written.includes(` ${w} `) && written.split(` ${w} `)[1].includes(name)) ? 1 : 0;
         const road = [...ROADS].some((r) => written.includes(` ${r} ${name} `)) && p.type !== "street" ? 1 : 0;
         const outside = km([lat, lon], CENTRE) > CITY_KM ? 1 : 0;
-        return { f, lat, lon, passed, how, house, order, rank: [how, nearby, outside, road, how === 1 ? -name.split(" ").length : 0, order] };
+        return { f, lat, lon, passed, how, house, order, rank: [how, nearby, outside, road, how === 1 ? (near ? -99 : -name.split(" ").length) : 0, order] };
       });
       const usable = judged.filter((x) => !x.passed).sort((a, b) => a.rank.reduce((d, v, i) => d || v - b.rank[i], 0));
       let best = usable[0];
@@ -84,7 +86,7 @@ export function createEngineLocator(base: string, ask: Ask = photon(base)) {
         for (const x of usable) x.passed = "one of several places that hold these words";
         best = undefined!;
       }
-      if (best) chosen = { lat: best.lat, lon: best.lon, match: best.house ? "building" : kindOf(best.f.properties.type ?? ""), name: best.f.properties.name ?? null };
+      if (best) chosen = { lat: best.lat, lon: best.lon, match: best.house ? "building" : (best.f.properties as { near?: boolean }).near ? "street" : kindOf(best.f.properties.type ?? ""), name: best.f.properties.name ?? null };
       for (const x of judged) {
         const taken = x === best, why = x.passed || (taken ? ["The whole address is this name", "Its name is written in the address", "Its name holds the address"][x.how] : "Ranked lower");
         note?.(said(x.f), taken ? `taken: ${x.lat}, ${x.lon}` : `passed over: ${why}`);

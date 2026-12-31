@@ -45,3 +45,7 @@ test("a house number is not read as the name of a numbered street", async () => 
   assert.equal((await find("số 10 đường Láng", null)).name, "Đường Láng");
   assert.equal((await find("đường số 10", null)).name, "Đường số 10");
 });
+test("a house number the map lacks takes the engine's estimate on that street", async () => {
+  const find = engine(f("Đường Thụy Khuê", "street", 21.044, 105.819), f("Gần số 207 Đường Thụy Khuê", "house", 21.0435, 105.82, { near: true }));
+  assert.equal((await find("số 211 Thuỵ Khuê", null)).name, "Gần số 207 Đường Thụy Khuê");
+});
