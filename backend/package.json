@@ -8,7 +8,7 @@
   },
   "scripts": {
     "migrate": "node src/shared/migrate.ts",
-    "import": "node src/importer/index.ts",
+    "import": "node src/modules/intake/import-cli.ts",
     "start": "node src/main.ts",
     "test": "node --test --test-concurrency=1 test/*.test.ts"
   },

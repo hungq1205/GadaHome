@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createLocator } from '../src/locator/index.ts';
-import { publishStatus } from '../src/publish-rule/index.ts';
-import { toRecord } from '../src/listing-store/index.ts';
+import { createLocator } from '../src/modules/locator/index.ts';
+import { publishStatus, toRecord } from '../src/modules/listings/index.ts';
 
 const locate = createLocator({
   streets: {

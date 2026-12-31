@@ -2,16 +2,26 @@
 
 ## Where things are
 
-    design/                          .md files only
-      DESIGN.md                      the whole system
-      GUIDE.md                       this file
-      <module>/MODULE.md             the module's promise (its specification)
-      <module>/<version>/DESIGN.md   how one version keeps it
-    backend/src/<module>/ or web/src/<module>/
-      index                          the only way in
-      <version>/                     the code of one version, same name as in design/
+    design/                                   .md files only
+      DESIGN.md                               the whole system
+      GUIDE.md                                this file
+      backend/modules/<module>/MODULE.md      the module's promise (its specification)
+      backend/shared/MODULE.md                the shared code's promise
+      web/MODULE.md                           the screens
+      web/<module>/MODULE.md
+      .../<version>/DESIGN.md                 how one version keeps the promise
+    backend/src/modules/<module>/             a business area
+      index.ts                                the only way in
+    backend/src/shared/                       code any module may use
+    backend/src/main.ts                       puts it together
+    web/src/<module>/
+      index.js                                the only way in
 
-**Which file?** If another module would notice the change, it goes in MODULE.md. If not, in the version's DESIGN.md. Write each thing once.
+A module holds plain files, each named in its MODULE.md. It gets a `<version>/` folder, with the same name in design/ and in the code, only where a second version is expected.
+
+**Which file?** If another module would notice the change, it goes in MODULE.md. If not, and there is a version, in the version's DESIGN.md. Write each thing once.
+
+**Several parts.** A module with more than one part has a `### <part>` heading for each under questions 2 and 3, and each part has its own ID prefix.
 
 ## One shape for every file
 
@@ -29,7 +39,7 @@ A module's specification must be enough to build the module again: requirements 
 
 ### Diagrams
 
-Mermaid, `flowchart LR`: input on the left, output on the right. Inputs and outputs are `[/slanted/]`, steps are boxes. A failure is a dotted arrow to a box of class `fail`, drawn below the main line. One diagram for each file.
+Mermaid, `flowchart LR`: input on the left, output on the right. Inputs and outputs are `[/slanted/]`, steps are boxes. A failure is a dotted arrow to a box of class `fail`, drawn below the main line. One diagram for each file, and one for each part of a module with several.
 
     a[/input/] --> step[what happens] --> b[/output/]
     step -. what went wrong .-> f[/what comes out then/]:::fail
@@ -58,10 +68,11 @@ Who is "the owner", "Claude" or "assumed, not confirmed". Write reasons as they 
 
 `npm test` in `backend/` fails when:
 
-- the folders in `design/` and in the code differ, a version has no DESIGN.md, or a Usage row is missing;
+- `design/` and the code differ: a module, version or Usage row is missing, a backend file is not named in its MODULE.md, or `backend/src/` holds something other than `modules/`, `shared/` and `main.ts`;
 - a file lacks one of the five headings or its diagram;
 - an ID is defined twice or points nowhere, or a rule says ✅ without a real test;
-- a module is used past its `index` file, uses something that is neither a module nor shared code (`backend/src/shared/`, `web/src/lib/`), or modules use each other in a circle.
+- a module is used past its `index` file, uses something that is neither a module nor shared code (`backend/src/shared/`, `web/src/lib/`), shared code uses a module, or modules use each other in a circle;
+- a table is written by a file that does not own it.
 
 It lists the rules that have no test or are not met, without failing.
 
@@ -71,7 +82,7 @@ It lists the rules that have no test or are not met, without failing.
 2. Code and its design files change together.
 3. The text says only what is true now. Replace old text. Decision cards are the exception.
 4. Each kind of data has one module that writes it.
-5. Every part is a module, the one that connects the others too. Only the start-up file and shared code are not. The web screens are one module, `web`, with no versions and no `index` file.
+5. Backend code belongs to a module or to shared code; only the start-up file is neither. A module is a business area, not a single step. The web screens are one module, `web`, with no versions and no `index` file.
 
 ## Writing
 
@@ -86,10 +97,10 @@ Check the principles in DESIGN.md. If a choice is hard to undo (stored data, pub
 ## Building or changing a module
 
 1. Read design/DESIGN.md and the module's files.
-2. Write or update MODULE.md. A new version also gets its DESIGN.md and a row under Usage.
+2. Write or update MODULE.md. A new part goes in the module of its business area. A new version also gets its DESIGN.md and a row under Usage.
 3. Build it. The `index` file imports exactly the versions marked used. Test what MODULE.md promises.
 4. Try it in the running app, not only in tests.
-5. Have a fresh reviewer check it, one that did not write the code. It reads the module's MODULE.md, DESIGN.md and code, and reports only gaps that matter: a promise not kept or not tested, data lost or exposed, another module's data written. Fix them.
+5. Have a fresh reviewer check it, one that did not write the code. It reads the module's MODULE.md, any DESIGN.md and the code, and reports only gaps that matter: a promise not kept or not tested, data lost or exposed, another module's data written. Fix them.
 6. Update the files and tell the owner what was checked.
 
 ## Cleaning up
@@ -103,5 +114,6 @@ After each stage, look for code written twice, code nothing uses, and design fil
 | The promise, inputs or outputs changed | MODULE.md |
 | Only the inside of a version changed | that DESIGN.md |
 | A version was added, removed, or used differently | MODULE.md Usage, and the `index` file |
+| A file was added to a module or removed | the parts table in its MODULE.md |
 | A module was added, removed or given a new job | design/DESIGN.md |
 | The way we work changed | this file |

@@ -14,21 +14,18 @@
 
 ```mermaid
 flowchart LR
-  posts[/posts/] --> imp[Importer] --> pipe[Pipeline] --> store[(Listing store)] --> search[Listings search] --> web[Web app] --> people[/renter/]
-  pipe --> loc[Locator]
-  pipe --> rule[Publish rule]
-  pipe --> photos[Photos]
-  web -- report --> rep[Reports and removal] --> store
-  rev[Review] --> store
-  run[Runner] --> exp[Expiry] --> store
-  rule -. not sure .-> rev
-  rep -. owner decides .-> rev
+  posts[/posts/] --> intake[Intake] --> listings[(Listings)] --> web[Web app] --> people[/renter/]
+  intake --> loc[Locator]
+  web -- report --> mod[Moderation] --> listings
+  mod --> loc
+  intake -- blocked number? --> mod
+  intake -. not sure: held .-> mod
   classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
 ```
 
 **Goes in:** collected and labelled posts. **Comes out:** listings on a map, with a way to reach someone.
 
-The web talks only to one server: Listings search creates it, and Reports and Review add their addresses in the start-up file. A module is used only through its `index` file. Shared code is for everyone.
+The web talks only to one server: Listings creates it, and Moderation adds its addresses in the start-up file. A module is used only through its `index` file. Shared code is for everyone.
 
 **Example** (made-up): a post offering a room on a known street with a phone number becomes a pin; one with no usable address waits for the owner.
 
@@ -57,30 +54,28 @@ When two rules clash: correct and safe data comes first, then a fast feel, then 
 
 ## What is it made of?
 
-| Module | Job | Now | Writes |
-| --- | --- | --- | --- |
-| [Listing store](listing-store/MODULE.md) | only writer of listings | built, in part | `listings`, `overrides` |
-| [Locator](locator/MODULE.md) | address words to a map point | built | — |
-| [Publish rule](publish-rule/MODULE.md) | shown or held | makeshift | — |
-| [Listings search](listings-search/MODULE.md) | search, cards, details | built | — |
-| [Importer](importer/MODULE.md) | loads labelled posts | makeshift | — |
-| [Pipeline](pipeline/MODULE.md) | order of the steps for a post | built | `raw_posts`, `extractions`, `listing_sources` |
-| [Photos](photos/MODULE.md) | photo links that still work | built, links only | `media` |
-| [Runner](runner/MODULE.md) | background jobs | built | `jobs` |
-| [Expiry](expiry/MODULE.md) | hides old listings | built | — |
-| [Reports and removal](reports/MODULE.md) | reports, takedowns, blocked numbers | built | `reports`, `blocked_phones` |
-| [Review](review/MODULE.md) | the owner's approval page | built | — |
-| [Pin placer](pin-placer/MODULE.md) | which pins the map shows | built | — |
-| [Sentence search](sentence-search/MODULE.md) | a sentence into filters | built, simple rules | — |
-| [Saved](saved/MODULE.md) | marked listings | built, on the device | the browser's storage |
-| [Web app](web/MODULE.md) | the screens | built | — |
-| [Shared](shared/MODULE.md) | database connection, migrations, limits | not a module | `migrations` |
-| Places | places near a home | sample data | — |
-| Scanner, Extractor | collect and read posts | scripts, not connected | — |
-| Intake checks, Duplicate finder | filter posts, spot reposts | only exact reposts are joined | — |
-| Accounts, Posting, Comments | sign in, own listings, comments | not built | — |
+The backend is one program made of business modules, with shared code beside them.
 
-Code lives in `backend/src/<module>/` or `web/src/<module>/`. `crawler/` collects posts and `extractor/` reads them.
+| Module | Job | Its parts | Writes |
+| --- | --- | --- | --- |
+| [Listings](backend/modules/listings/MODULE.md) | keeps, shows and ages homes | store, search, photos, expiry, publish rule | `listings`, `overrides`, `media` |
+| [Intake](backend/modules/intake/MODULE.md) | gets a post in | importer (makeshift), pipeline | `raw_posts`, `extractions`, `listing_sources` |
+| [Locator](backend/modules/locator/MODULE.md) | address words to a map point | map-names | — |
+| [Moderation](backend/modules/moderation/MODULE.md) | reports and the owner's page | reports, review | `reports`, `blocked_phones` |
+| [Shared](backend/shared/MODULE.md) (not a module) | database connection, migrations, limits, background jobs | connection, runner | `migrations`, `jobs` |
+| [Web app](web/MODULE.md) | the screens | built | — |
+| [Pin placer](web/pin-placer/MODULE.md) | which pins the map shows | built | — |
+| [Sentence search](web/sentence-search/MODULE.md) | a sentence into filters | built, simple rules | — |
+| [Saved](web/saved/MODULE.md) | marked listings | built, on the device | the browser's storage |
+
+| Not built yet | Now |
+| --- | --- |
+| Places near a home | sample data |
+| Scanner, Extractor | scripts, not connected |
+| Intake checks, Duplicate finder | only exact reposts are joined |
+| Accounts, Posting, Comments | nothing |
+
+Code lives in `backend/src/modules/<module>/`, `backend/src/shared/` and `web/src/<module>/`; `backend/src/main.ts` puts the backend together. `design/backend/` and `design/web/` mirror them. `crawler/` collects posts and `extractor/` reads them.
 
 ## Why this way?
 
@@ -321,3 +316,24 @@ Code lives in `backend/src/<module>/` or `web/src/<module>/`. `crawler/` collect
 | --- | --- | --- |
 | One shape with IDs | learn it once and read any file; rules link to code, tests and decisions | more upkeep for each change |
 | A different kind of visual for each thing | not recorded | not recorded |
+
+### SYS-D15 The backend is business modules under modules/, with shared code beside them
+
+|  |  |
+| --- | --- |
+| Date | 2026-12-31 |
+| Situation | The owner asked what the codebase would be as a modular monolith. It had eleven small modules, one for each job. |
+| Chosen | `src/modules/` with Listings, Intake, Locator and Moderation, and `src/shared/`, with design files to match: the usual layout, and fewer folders to find your way in |
+| Evidence | none recorded |
+| Cost to us | modules are bigger, and swapping one step means changing a file, not adding a version folder |
+| Who | the owner |
+| Look again when | a module grows hard to read, or a second version of one of its parts is wanted |
+
+| Option | For | Against |
+| --- | --- | --- |
+| Four business modules under `modules/` | the usual layout, easy to find things, kept apart from shared code | one round of moving code and design files |
+| Keep eleven small modules | any step is easy to swap | many folders and files for a small app |
+| Four modules, each split into domain, application and infrastructure | suits complex rules and large teams | much extra code for one person |
+
+This replaces the one module for each job, including the separate Pipeline module of PIPE-D1. A part gets a version folder only where a swap is expected; today that is the Locator and the web modules.
+

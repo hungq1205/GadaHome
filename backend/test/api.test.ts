@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { connect } from '../src/shared/db.ts';
-import { importPosts } from '../src/importer/index.ts';
+import { importPosts } from '../src/modules/intake/index.ts';
 import { fresh } from './fresh.ts';
-import { createServer, LIMITS } from '../src/listings-search/index.ts';
-import { listingId } from '../src/listing-store/index.ts';
+import { createServer, LIMITS, listingId } from '../src/modules/listings/index.ts';
 
 const url = process.env.TEST_DATABASE_URL;
 const map = { streets: { 'Phố Trần Vỹ': [[21.04, 105.775] as [number, number]] }, buildings: {}, places: {} };

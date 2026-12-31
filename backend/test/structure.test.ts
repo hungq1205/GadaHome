@@ -6,35 +6,46 @@ import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url), design = new URL('design/', root);
 const folders = async (url: URL) => (await readdir(url, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name).sort();
-const SRC = [{ at: new URL('backend/src/', root), index: 'index.ts' }, { at: new URL('web/src/', root), index: 'index.js' }];
-// every folder of the backend is a module except shared; in the web only those with an index file (the rest are screens)
+const BACKEND = new URL('backend/src/', root), WEB = new URL('web/src/', root);
+const SRC = [BACKEND, WEB];
+// every folder of backend/src/modules/ is a module; in the web only the folders with an index file (the rest are screens)
 const modules = async () => {
-  const found: { name: string; dir: URL; index: string }[] = [];
-  for (const { at, index } of SRC) {
-    for (const name of await folders(at)) {
-      const dir = new URL(name + '/', at);
-      if (name !== 'shared' && (at.pathname.endsWith('backend/src/') || existsSync(new URL(index, dir)))) found.push({ name, dir, index });
-    }
+  const found: { name: string; dir: URL; index: string; doc: URL; backend: boolean }[] = [];
+  for (const name of await folders(new URL('modules/', BACKEND)))
+    found.push({ name, dir: new URL(`modules/${name}/`, BACKEND), index: 'index.ts', doc: new URL(`backend/modules/${name}/`, design), backend: true });
+  for (const name of await folders(WEB)) {
+    const dir = new URL(name + '/', WEB);
+    if (existsSync(new URL('index.js', dir))) found.push({ name, dir, index: 'index.js', doc: new URL(`web/${name}/`, design), backend: false });
   }
   return found;
 };
+const madeOf = async (doc: URL) => (await readFile(new URL('MODULE.md', doc), 'utf8')).split('## What is it made of?')[1]?.split('\n## ')[0] ?? '';
+const files = async (dir: URL) => (await readdir(dir, { withFileTypes: true })).filter(d => d.isFile() && d.name !== 'index.ts').map(d => d.name);
 
 test('SYS-T1 every module and version in the code has its design files, and the other way round', async () => {
   const all = await modules();
-  for (const { name, dir, index } of all) {
-    const doc = new URL(name + '/', design), versions = await folders(dir);
-    assert.ok(existsSync(new URL('MODULE.md', doc)), `design/${name}/MODULE.md is missing`);
-    assert.deepEqual(await folders(doc), versions, `design/${name}/ and the code have different versions`);
-    for (const v of versions) assert.ok(existsSync(new URL(v + '/DESIGN.md', doc)), `design/${name}/${v}/DESIGN.md is missing`);
-    const parts = (await readFile(new URL('MODULE.md', doc), 'utf8')).split('## What is it made of?')[1]?.split('\n## ')[0] ?? '';
+  for (const { name, dir, index, doc, backend } of all) {
+    assert.ok(existsSync(new URL('MODULE.md', doc)), `${name}: MODULE.md is missing under design/`);
+    const versions = await folders(dir), parts = await madeOf(doc);
+    assert.deepEqual(await folders(doc), versions, `${name}: design and code have different versions`);
+    for (const v of versions) assert.ok(existsSync(new URL(v + '/DESIGN.md', doc)), `${name}/${v}: DESIGN.md is missing`);
+    // a backend module's own files are all named in its MODULE.md
+    if (backend) for (const file of await files(dir)) assert.ok(parts.includes('`' + file + '`'), `${name}: MODULE.md does not name ${file}`);
     const rows = [...parts.matchAll(/^\| `([^`]+)` \| (yes|no) /gm)];
     assert.deepEqual(rows.map(r => r[1]).sort(), versions, `${name}: the Usage table must list each version once`);
     const code = await readFile(new URL(index, dir), 'utf8');
     const imported = [...new Set([...code.matchAll(/from '\.\/([^/']+)\//g)].map(m => m[1]))].sort();
     assert.deepEqual(imported, rows.filter(r => r[2] === 'yes').map(r => r[1]).sort(), `${name}: ${index} must import the versions marked used, and no others`);
   }
-  const named = [...all.map(m => m.name), 'shared', 'web'].sort();
-  assert.deepEqual(await folders(design), named, 'design/ has a folder with no code, or misses one');
+  // nothing else at the top of the backend, and design/ mirrors both parts
+  assert.deepEqual((await readdir(BACKEND)).sort(), ['main.ts', 'modules', 'shared']);
+  assert.deepEqual(await folders(design), ['backend', 'web']);
+  assert.deepEqual(await folders(new URL('backend/', design)), ['modules', 'shared']);
+  assert.deepEqual(await folders(new URL('backend/modules/', design)), all.filter(m => m.backend).map(m => m.name));
+  assert.deepEqual(await folders(new URL('web/', design)), all.filter(m => !m.backend).map(m => m.name));
+  assert.ok(existsSync(new URL('web/MODULE.md', design)), 'the screens have no MODULE.md');
+  const shared = await madeOf(new URL('backend/shared/', design));
+  for (const file of await files(new URL('shared/', BACKEND))) assert.ok(shared.includes('`' + file + '`'), `shared: MODULE.md does not name ${file}`);
 });
 
 // Code every module may use. It may use nothing but itself.
@@ -46,7 +57,7 @@ async function imports() {
   const all = await modules(), found: { file: string; path: string; from: string | null; to: string | null; index: boolean; common: [boolean, boolean] }[] = [];
   const of = (href: string) => all.find(m => href.startsWith(m.dir.href));
   const common = (href: string) => COMMON.some(c => href.startsWith(c.href));
-  for (const { at } of SRC) {
+  for (const at of SRC) {
     for (const file of (await readdir(at, { recursive: true })).filter(f => /\.(ts|js|jsx)$/.test(f))) {
       const url = new URL(file, at);
       for (const [, path] of (await readFile(url, 'utf8')).matchAll(IMPORT)) {
@@ -93,18 +104,20 @@ test('SYS-T3 modules do not depend on each other in a circle', async () => {
   assert.deepEqual(circle(new Map([['a', new Set(['b'])], ['b', new Set(['c'])], ['c', new Set(['a'])]])), ['a', 'b', 'c', 'a']);
 });
 
-// Which module may write each table.
+// Which file may write each table.
 const OWNS: Record<string, string> = {
-  listings: 'listing-store', overrides: 'listing-store', media: 'photos', reports: 'reports', blocked_phones: 'reports',
-  jobs: 'runner', raw_posts: 'pipeline', extractions: 'pipeline', listing_sources: 'pipeline', migrations: 'shared',
+  listings: 'modules/listings/store.ts', overrides: 'modules/listings/store.ts', media: 'modules/listings/photos.ts',
+  reports: 'modules/moderation/reports.ts', blocked_phones: 'modules/moderation/reports.ts', jobs: 'shared/runner.ts',
+  raw_posts: 'modules/intake/pipeline.ts', extractions: 'modules/intake/pipeline.ts', listing_sources: 'modules/intake/pipeline.ts',
+  migrations: 'shared/migrate.ts',
 };
 
-test('SYS-T7 each table is written by one module only', async () => {
-  const src = new URL('backend/src/', root), wrong: string[] = [], written = new Set<string>();
-  for (const file of (await readdir(src, { recursive: true })).filter(f => f.endsWith('.ts'))) {
-    for (const [, table] of (await readFile(new URL(file, src), 'utf8')).matchAll(/\b(?:INSERT INTO|UPDATE|DELETE FROM|TRUNCATE)\s+([a-z_]+)\b/g)) {
+test('SYS-T7 each table is written by one file only', async () => {
+  const wrong: string[] = [], written = new Set<string>();
+  for (const file of (await readdir(BACKEND, { recursive: true })).filter(f => f.endsWith('.ts'))) {
+    for (const [, table] of (await readFile(new URL(file, BACKEND), 'utf8')).matchAll(/\b(?:INSERT INTO|UPDATE|DELETE FROM|TRUNCATE)\s+([a-z_]+)\b/g)) {
       written.add(table);
-      if (!file.startsWith(OWNS[table] + '/')) wrong.push(`${file} writes ${table}, which belongs to ${OWNS[table] ?? 'no module'}`);
+      if (file !== OWNS[table]) wrong.push(`${file} writes ${table}, which belongs to ${OWNS[table] ?? 'no file'}`);
     }
   }
   assert.deepEqual(wrong, []);
