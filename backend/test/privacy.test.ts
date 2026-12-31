@@ -28,7 +28,7 @@ test('Local by default: started with no HOST, the server can be reached from thi
   } finally { server.kill(); }
 });
 
-test('Nothing sent out: the Locator asks nobody: its code uses no package and no network', async () => {
+test('LOC-25 Nothing sent out: the Locator asks nobody: its code uses no package and no network', async () => {
   const dir = new URL('modules/locator/', src);
   for (const file of (await readdir(dir, { recursive: true })).filter(f => f.endsWith('.ts'))) {
     const code = await readFile(new URL(file, dir), 'utf8');

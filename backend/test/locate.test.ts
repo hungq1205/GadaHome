@@ -11,21 +11,21 @@ const locate = createLocator({
   buildings: {}, places: { 'Lê Lợi': [[20.75, 105.5]], 'Yên Xá': [[20.975, 105.795]] },
 });
 
-test('Numbers place nothing: a numbered alley name is ignored in favour of the street', () => assert.equal(locate('Ngõ 999 trần vỹ', null).name, 'Phố Trần Vỹ'));
-test('One-word names need a road word: a one-word street needs a road word before it', () => {
+test('LOC-08 Numbers place nothing: a numbered alley name is ignored in favour of the street', () => assert.equal(locate('Ngõ 999 trần vỹ', null).name, 'Phố Trần Vỹ'));
+test('LOC-10 One-word names need a road word: a one-word street needs a road word before it', () => {
   assert.equal(locate('999 đường Láng', 'Đống Đa').name, 'Đường Láng');
   assert.equal(locate('toà Láng', null).match, 'none');
 });
-test('A road wins: the road said to be a road wins over an earlier name', () => assert.equal(locate('Xóm Phú Đô, số 999 đường Lê Quang Đạo', null).name, 'Phố Lê Quang Đạo'));
-// also: No district and several places
-test('A point stays in its district: a shared street name is chosen by district, and left alone without one', () => {
+test('LOC-11 A road wins: the road said to be a road wins over an earlier name', () => assert.equal(locate('Xóm Phú Đô, số 999 đường Lê Quang Đạo', null).name, 'Phố Lê Quang Đạo'));
+// also: LOC-20 No district and several places
+test('LOC-17 A point stays in its district: a shared street name is chosen by district, and left alone without one', () => {
   assert.equal(locate('Lê Lợi', 'Hà Đông').lat, 20.97);
   assert.equal(locate('Lê Lợi', 'Đông Anh').lat, 21.14);
   assert.equal(locate('Lê Lợi', null).match, 'none');
 });
-test('A far village does not stand in: a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
-test('A far village does not stand in: a village in the city with that name is still used', () => assert.equal(locate('999 Yên Xá', null).match, 'area'));
-test('District as a fallback: only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
+test('LOC-21 A far village does not stand in: a far village does not stand in for a street name shared across the city', () => assert.equal(locate('12 Lê Lợi', null).match, 'none'));
+test('LOC-21 A far village does not stand in: a village in the city with that name is still used', () => assert.equal(locate('999 Yên Xá', null).match, 'area'));
+test('LOC-18 District as a fallback: only a district gives its centre', () => assert.equal(locate('168 ngõ nhỏ', 'Hoàng Mai').match, 'district'));
 // also: Held for review
 test('When a listing is shown: publishing needs a pin and a way to reach someone', () => {
   assert.equal(publishStatus({ pinned: true, phones: ['09'], posterUrl: null, postUrl: null }), 'published');
@@ -43,8 +43,8 @@ test('Hidden price kept as written: a hidden price is kept as written, and a pho
   assert.equal(r.columns.address, 'ngõ 1 Láng');
 });
 
-// also: Known districts
-test('A district name is not a street: the district\'s own name is not taken for a street in it, and an unheard-of district counts as unknown', () => {
+// also: LOC-16 Known districts
+test('LOC-19 A district name is not a street: the district\'s own name is not taken for a street in it, and an unheard-of district counts as unknown', () => {
   assert.equal(locate('Cầu Giấy', 'Cầu Giấy').match, 'district');
   assert.deepEqual(locate('ngõ nhỏ', 'toString'), { lat: null, lon: null, match: 'none', name: null });
 });
