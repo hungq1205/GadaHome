@@ -24,6 +24,13 @@ export const onlyDistrict = (name: string | null, address: string | null) => {
   return DISTRICT_NAMES.has(n) && !` ${words(address ?? "").join(" ")} `.match(new RegExp(` (duong|pho|ngo|ngach|hem) (\\d+[a-z]? )*${n} `));
 };
 const kindOf = (type: string): Match => (type === "street" ? "street" : AREAS.has(type) || type === "lake" || type === "park" ? "area" : "building");
+/** The best estimate when nothing more exact is found: the district picked, or else the last one the address names. */
+export function districtEstimate(address: string | null, district: string | null): Spot {
+  const text = ` ${words(address ?? "").join(" ")} `;
+  const named = Object.keys(DISTRICTS).map((d) => ({ d, at: text.lastIndexOf(` ${words(d).join(" ")} `) })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0]?.d;
+  const d = district && Object.hasOwn(DISTRICTS, district) ? district : named;
+  return d ? { lat: DISTRICTS[d].lat, lon: DISTRICTS[d].lon, match: "district", name: d } : NOWHERE;
+}
 /** Shorter runs of words inside a part, longest first: "gan cho nha xanh" also holds "nha xanh". */
 export function shorter(asks: { text: string; number: string | null }[]) {
   const seen = new Set(asks.map((q) => q.text)), out: string[] = [];
@@ -82,7 +89,7 @@ export function createEngineLocator(base: string, ask: Ask = photon(base)) {
         if (area && far > area.km) passed = `${far.toFixed(1)} km from the centre of ${district}`;          // same name, other part of the city
         else if (q.number) { if (words(p.housenumber ?? "").join(" ") === q.number && bare(p.street ?? "") === q.text) match = "building"; }
         // the engine also gives names that only start like the question, such as a shop named after the street
-        else if (bare(p.name ?? "") === q.text) { if (onlyDistrict(p.name ?? null, address)) passed = "the district only, not a place in it"; else match = kindOf(p.type ?? ""); }
+        else if (bare(p.name ?? "") === q.text) { if (onlyDistrict(p.name ?? null, address)) passed = "only the district, so something more exact comes first"; else match = kindOf(p.type ?? ""); }
         if (!match && !passed) passed = q.number ? "not that house number on that street" : "the name is not exactly that";
         const taken = !!match && !chosen;
         if (taken) chosen = { lat, lon, match: match!, name: p.name ?? null };
@@ -117,8 +124,9 @@ export function createEngineLocator(base: string, ask: Ask = photon(base)) {
       const exact = (await ask(text)).filter((f) => usable(f) && bare(f.properties.name ?? "") === text);
       if (exact.length && exact.every((f) => near(f, exact[0]))) return take(text, exact[0], "that name is inside the address");
     }
-    if (area) note?.("District", `${district} alone is not a location`);
-    return NOWHERE;
+    const estimate = districtEstimate(address, district);
+    if (estimate.name) note?.("Estimate", `nothing more exact, so the centre of ${estimate.name}`);
+    return estimate;
   };
 }
 

@@ -23,7 +23,7 @@ test("a name that only starts the same is not taken", async () => assert.equal((
 test("with a district, the same name in another part of the city is passed over", async () => assert.equal((await locate("Nguyễn Trãi", "Thanh Xuân")).lat, 20.995));
 test("it goes from small to large, then to the district, then to nothing", async () => {
   assert.equal((await locate("Phố Không Có, Định Công", null)).match, "area");
-  assert.equal((await locate("Phố Không Có", "Thanh Xuân")).match, "none");       // a district alone is no location
+  assert.equal((await locate("Phố Không Có", "Thanh Xuân")).match, "district");
   assert.deepEqual(await locate("Phố Không Có, Hà Nội", null), { lat: null, lon: null, match: "none", name: null });
   assert.equal((await locate(null, null)).match, "none");
 });
@@ -34,7 +34,7 @@ test("DSH-24 Addresses stay on this computer: an address is never sent to anothe
   await assert.rejects(createEngineLocator("http://maps.example")("Hoa Bằng", null), /this computer/);
   assert.match((await engineProblem("http://maps.example"))!.raw!, /this computer/);
 });
-test("DSH-35 Only a specific place is a location: a district is none, a loose name counts when it can be one place only", async () => {
+test("DSH-35 The most exact point there is: else the district, a loose name counts when it can be one place only", async () => {
   const places: Record<string, ReturnType<typeof f>[]> = {
     "ba dinh": [f("Ba Đình", "suburb", 21.04, 105.83)],
     "bach khoa": [f("Bách Khoa Sport", "sports", 21.003, 105.847), f("Đại học Bách khoa Hà Nội", "university", 21.0056, 105.8433)],
@@ -42,9 +42,10 @@ test("DSH-35 Only a specific place is a location: a district is none, a loose na
     "nha xanh": [f("Nhà Xanh", "marketplace", 21.037, 105.783)],
   };
   const find = createEngineLocator("", async (q) => places[q] ?? []);
-  assert.equal((await find("Ba Đình", null)).match, "none");
-  assert.equal((await find("Ba Đình", "Ba Đình")).match, "none");
+  assert.equal((await find("Ba Đình", null)).match, "district");
+  assert.equal((await find("Số 1 ngõ lạ, Ba Đình", null)).name, "Ba Đình");
+  assert.equal((await find("Phố Không Có", null)).match, "none");
   assert.equal((await find("Bách Khoa", null)).name, "Đại học Bách khoa Hà Nội");
-  assert.equal((await find("Mỹ Đình", null)).match, "none");
+  assert.equal((await find("Mỹ Đình", null)).match, "none");       // two places far apart: left to choose
   assert.equal((await find("đối diện chợ Nhà Xanh", null)).name, "Nhà Xanh");
 });

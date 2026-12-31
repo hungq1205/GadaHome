@@ -17,6 +17,7 @@ import { type Detail, detail, showDetail } from "./errors";
 import { streetMap } from "./MapPicker";
 import { chosen, MODULES } from "./modules";
 import { Program, useProgramStates } from "./Programs";
+import { Precision } from "./Precision";
 import { Head, Seg, Shell } from "./ui";
 
 type Run = { version: string; list: Candidate[]; answer: string; detail: Detail };
@@ -116,7 +117,7 @@ function AddressTest() {
           {r?.list.map((c, i) => (
             <button key={i} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)} className={cx("flex w-full cursor-pointer gap-3 px-3 py-2 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", picked === i && "bg-accent-500/10")}>
               <span className="text-body-medium text-text-secondary tabular-nums">{i + 1}</span>
-              <span className="min-w-0"><span className={cx("block text-body-medium text-text-primary", c.taken && "font-semibold")} lang="vi">{c.taken && "✓ "}{c.name}{c.match !== "none" && <span className="ms-2 text-body-2-regular text-text-secondary">{c.match}</span>}</span><span className="block text-body-2-regular text-text-secondary">{c.why}</span></span>
+              <span className="min-w-0"><span className={cx("block text-body-medium text-text-primary", c.taken && "font-semibold")} lang="vi">{c.taken && "✓ "}{c.name}{c.match !== "none" && <span className="ms-2 inline-block align-text-bottom"><Precision match={c.match} /></span>}</span><span className="block text-body-2-regular text-text-secondary">{c.why}</span></span>
             </button>
           ))}
         </div>
