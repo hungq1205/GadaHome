@@ -72,3 +72,7 @@ map engine; its folder is `map-engine-local` beside the repository (`GADA_MAP_EN
 The whole address is sent to the engine as written. The engine of pull request 1 finds only places that hold every
 word, so `engine/whole-address.patch` adds a second search for places named inside the address. Apply it in the
 engine's `map-engine/` folder with `patch -p1 < whole-address.patch`; without it, long addresses find only the district.
+
+House numbers the map lacks can also come from Overture Maps places, which `engine/overture_numbers.py` turns into
+a list the patched engine reads after its own numbers. Run it once; its first lines say how. Without the list the
+engine works as before.
