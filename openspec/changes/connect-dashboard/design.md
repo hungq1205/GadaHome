@@ -14,6 +14,22 @@ See [proposal.md](proposal.md) for why. What the code does today:
 
 ## Decisions
 
+### Places to export to share one interface
+An exporter has a name, says if it is switched on and which formats it takes, and is given the posts. The window lists whatever exporters there are. Only the file one works now: it saves through the browser and sends nothing.
+
+```mermaid
+%%{init: {'theme': 'neutral'}}%%
+flowchart LR
+    posts[Posts shown] --> range[time range] --> exporter{exporter}
+    exporter --> file[File: CSV or JSON]
+    exporter -. later .-> middle[application in between] -.-> database[(GadaHome database)]
+    exporter -. later .-> other[another platform]
+```
+
+Exporters get the posts themselves, not a finished file, because a database or a platform wants fields. Passed over: an export button for each place, which would repeat the time range and the filters each time.
+
+A post counts for a time range if it was collected at least once in it. Passed over: the day it was posted, because the sample posts and many real ones do not have it.
+
 ### Who keeps what
 
 ```mermaid
@@ -83,6 +99,10 @@ It uses React 19, Vite 8 and Tailwind 4, and `web/` uses React 18 and Vite 5. Pa
 
 ## Migration Plan
 Each step has one migration that only adds. To go back, start the earlier version; the added columns and tables do no harm. The old review page goes in the same step that connects Review, not before.
+
+## Open Questions
+- Where does the dashboard get real posts while the database is off? Most likely it reads the collector's own files on this computer. That needs those files, and what was read from each post beside them; neither is on this computer now.
+- What takes the data in for the database: the backend itself or a small program of its own?
 
 ## Assumed, for the owner to confirm
 - The owner may publish a listing without a price.

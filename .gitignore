@@ -60,3 +60,6 @@ __pycache__/
 .env
 .env.*
 !.env.real
+
+# posts exported from the dashboard
+gada-posts-*
