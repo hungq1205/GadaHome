@@ -44,11 +44,15 @@ A price with no word such as `trên`, `từ` or `tầm` before it SHALL be read 
 - **THEN** the upper limit is 4 million
 
 ### Requirement: District from the sentence
-A district the sentence names SHALL be read.
+A district SHALL be read only when the sentence names it in whole words.
 
 #### Scenario: A district
 - **WHEN** the sentence is `nhà ở Long Biên`
 - **THEN** the district is Long Biên
+
+#### Scenario: Letters inside other words
+- **WHEN** the sentence is `nhà ở phố Tây Hoà`
+- **THEN** no district is read
 
 ### Requirement: Bedrooms from the sentence
 A number of bedrooms the sentence names SHALL be read.

@@ -2,7 +2,7 @@
 import { HOUSES } from './houses.js';
 import { ROOMS } from './rooms.js';
 import { RANGE, rangeOf } from '../lib/ranges.js';
-import { plain } from '../lib/plain.js';
+import { holds, plain } from '../lib/plain.js';
 export { RANGE, rangeOf };
 export const DATA = HOUSES;
 export const ITEMS = [...DATA, ...ROOMS];
@@ -17,7 +17,7 @@ const parks = d => !!d.motorbike_parking || (!!d.car_access && d.car_access !== 
 
 export const img = h => (!h ? 'none' : h.startsWith('http') ? `url("${h}")` : `url(./assets/${h}.jpg)`);
 
-export const DEFAULT_FILTERS = { types: ['house'], room: null, am: {}, lo: RANGE.house.lo, hi: RANGE.house.hi, q: '' };
+export const DEFAULT_FILTERS = { types: ['house'], room: null, am: {}, lo: RANGE.house.lo, hi: RANGE.house.hi, places: [], q: '' };
 
 // Amenities are ticked per kind of home ("room:washer"), so a tick only narrows its own kind.
 // The plain words of the text boxes ("thú cưng", "sân vườn") stand for every kind that has them.
@@ -31,11 +31,15 @@ const HAS = {
 };
 const fits = (am, d) => Object.entries(HAS[d.type]).every(([k, has]) => !am[d.type + ':' + k] || has(d));
 
-const found = (q, d) => plain(q).split(/\s+/).every(w => plain(d.name + ' ' + d.addr).includes(w));
+// `places` (a street, a district) must stand as whole words. `q`, words that were not understood, may still be half typed.
+function found({ places, q }, d) {
+  const text = d.name + ' ' + d.addr;
+  return places.every(p => holds(text, p)) && plain(q).split(/\s+/).every(w => plain(text).includes(w));
+}
 const beds = (f, d) => f.room === null || (f.room === '4+' ? d.n >= 4 : d.n === Number(f.room));
 // A home with no price only shows while no price is asked for. A slider pushed to its end sets no limit on that side.
 function priced(f, d) {
   const { min, max } = rangeOf(f.types), low = f.lo <= min, high = f.hi >= max;
   return d.price_from == null ? low && high : (low || (d.price_to || d.price_from) / 1e6 >= f.lo) && (high || d.price_from / 1e6 <= f.hi);
 }
-export const matches = (f, d) => (!f.types.length || f.types.includes(d.type)) && beds(f, d) && fits(spread(f.am), d) && priced(f, d) && found(f.q, d);
+export const matches = (f, d) => (!f.types.length || f.types.includes(d.type)) && beds(f, d) && fits(spread(f.am), d) && priced(f, d) && found(f, d);
