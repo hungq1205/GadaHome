@@ -261,7 +261,7 @@ The owner SHALL be able to put a changed post back to what was first read from i
 - **THEN** it has its first values and waits as it did before, and undo brings the correction back
 
 ### Requirement: DSH-29 The address search can be tried
-The dashboard SHALL run every version of the address search that can run on one address, and show each version's candidates in its order, on a map, with why each was taken or passed over. It SHALL change no post.
+The dashboard SHALL run every version of the address search that can run on one address. The map SHALL fill the view, with one tab beside it for each version the module lists, however many there are, showing that version's candidates in its order with why each was taken or passed over. Changing tabs SHALL keep the place on the map and show faintly what the other versions chose. A version that is a program and is not running SHALL offer to start it. It SHALL change no post.
 
 #### Scenario: Two versions
 - **GIVEN** the map engine runs
@@ -269,7 +269,7 @@ The dashboard SHALL run every version of the address search that can run on one 
 - **THEN** both lists are shown and the chosen point of each is marked
 
 ### Requirement: DSH-30 The extractor can be tried
-The dashboard SHALL show what the chosen extraction version reads from one post, SHALL say when that is a saved label and not a model's reading, and SHALL change no post.
+The dashboard SHALL show what each extraction version reads from one post, with one tab for each version beside the post, SHALL say when that is a saved label and not a model's reading, and SHALL change no post.
 
 #### Scenario: New words
 - **GIVEN** no model is connected
