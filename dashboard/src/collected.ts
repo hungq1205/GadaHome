@@ -102,7 +102,7 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   };
 }
 
-const VERSIONS: Record<string, string> = { "map-names": "Map names", "map-engine": "Local map engine" };
+const VERSIONS: Record<string, string> = { "map-names": "Map names", "map-engine": "Both maps", "map-engine-osm": "OpenStreetMap", "map-engine-overture": "Overture" };
 /** Finds an address with the chosen version of the locator, through the local server. The answer says how it got there. */
 export async function findSpot(address: string | null, district: string | null, by = chosen("locator"), all = false): Promise<{ spot?: Spot & { candidates?: Candidate[] }; detail: Detail }> {
   const q = new URLSearchParams(all ? { by, all: "1" } : { by });

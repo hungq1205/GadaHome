@@ -40,15 +40,17 @@ export function districtEstimate(address: string | null, district: string | null
   return d ? { lat: DISTRICTS[d].lat, lon: DISTRICTS[d].lon, match: "district", name: d } : NOWHERE;
 }
 /** An address may hold a name or a phone number, so it goes to a program on this computer and nowhere else. */
-const photon = (base: string): Ask => async (question) => {
+/** "osm" leaves Overture's house numbers out, "overture" gives nothing but them. */
+export type Source = "both" | "osm" | "overture";
+const photon = (base: string, source: Source = "both"): Ask => async (question) => {
   if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(base).hostname)) throw new Error("The map engine has to run on this computer");
-  const r = await fetch(`${base}/geocode/api?limit=20&q=${encodeURIComponent(question)}`, { redirect: "error", signal: AbortSignal.timeout(3000) });
+  const r = await fetch(`${base}/geocode/api?limit=20&q=${encodeURIComponent(question)}${source === "both" ? "" : `&source=${source}`}`, { redirect: "error", signal: AbortSignal.timeout(3000) });
   if (!r.ok) throw new Error(`The map engine answered ${r.status}`);
   return ((await r.json()) as { features: Feature[] }).features;
 };
 
 const said = (f: Feature) => `${f.properties.name ?? "no name"} (${f.properties.type ?? "?"})`;
-export function createEngineLocator(base: string, ask: Ask = photon(base)) {
+export function createEngineLocator(base: string, source: Source = "both", ask: Ask = photon(base, source)) {
   return async function locate(address: string | null, district: string | null, note?: Note, all?: Candidate[]): Promise<Spot> {
     const area = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
     note?.("District", area ? `${district}, within ${area.km} km of its centre` : district ? `"${district}" is not a known district` : "not given");

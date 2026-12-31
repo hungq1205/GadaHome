@@ -31,7 +31,7 @@ export function Program({ version: v }: { version: Version }) {
     setBusy(true);
     const what = detail("Modules", v.label, on ? "Stopping" : "Starting", "The server did not answer");
     try {
-      const r = await fetch(`/collected/programs/${v.id}/${action}`, { method: "POST", headers: { "x-gada": "1" } });
+      const r = await fetch(`/collected/programs/${v.runs ?? v.id}/${action}`, { method: "POST", headers: { "x-gada": "1" } });
       if (r.status === 401) location.reload();
       else if (!r.ok) problem(`${v.label} did not ${action}`, ((await r.json().catch(() => ({}))) as { detail?: Detail }).detail ?? what);
     } catch { problem(`${v.label} did not ${action}`, what); }
