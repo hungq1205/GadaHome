@@ -4,7 +4,7 @@ Written from the setup that worked in the "Extract structured data from rental p
 
 ## Where the tool runs
 
-The `colab` command runs inside the Claude session's own cloud container (Linux), not on Hung's PC. It creates a Colab machine on Hung's Google account and talks to it over HTTPS. Models run only on that machine, never on hungq-ubuntu.
+The `colab` command runs inside the Claude session's own cloud container (Linux), not on the owner's PC. It creates a Colab machine on the owner's Google account and talks to it over HTTPS. Models run only on that machine, never on the owner's computer.
 
 ## Install
 
@@ -29,9 +29,9 @@ These must be allowed from the session:
 
 This project's cloud environment already allows them. To change that, open Project settings, Environment, and edit the cloud environment's network access. The Colab machine has its own open internet (GitHub, Hugging Face).
 
-## Sign in (once per container, needs Hung)
+## Sign in (once per container, needs the owner)
 
-The token stays in the container, so a new session or a replaced container has to sign in again. Don't copy `token.json` into the project folder: it gives access to Hung's Google account.
+The token stays in the container, so a new session or a replaced container has to sign in again. Don't copy `token.json` into the project folder: it gives access to the owner's Google account.
 
 Save this as `signin.py`. It asks only for Colab and the email address. The CLI's built-in sign-in also asks for Cloud and Drive access.
 
@@ -57,8 +57,8 @@ else:
 
 ```bash
 PY=$HOME/.local/share/uv/tools/google-colab-cli/bin/python
-$PY signin.py url                # send Hung this link
-echo 'CODE' | $PY signin.py code # Hung approves in a browser and pastes back the code
+$PY signin.py url                # send the owner this link
+echo 'CODE' | $PY signin.py code # The owner approves in a browser and pastes back the code
 colab usage                      # works if sign-in worked
 ```
 
@@ -133,7 +133,7 @@ state.store.add(SessionState(name='NAME', token=i.token, url=i.url, endpoint=a.e
 - **llama.cpp on the GPU:** use a CUDA release build and add `/usr/lib64-nvidia` to `LD_LIBRARY_PATH`.
 - **T4 training:** it has no real bfloat16, so use float16 with gradient scaling.
 
-## A session on Hung's Windows PC
+## A session on the owner's Windows PC
 
 All of this is **untried**. The tool's README says Linux and macOS only.
 
@@ -142,4 +142,4 @@ All of this is **untried**. The tool's README says Linux and macOS only.
 - The cloud network settings don't apply there. The PC only needs normal internet access.
 - It needs its own sign-in.
 
-A session that runs in the cloud (like this one) needs none of this, even when Hung talks to it from the Windows app.
+A session that runs in the cloud (like this one) needs none of this, even when the owner talks to it from the Windows app.

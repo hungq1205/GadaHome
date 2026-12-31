@@ -22,7 +22,7 @@ When a price is written so that it hides the figure, Listings SHALL keep the wor
 - **AND** the words `5x` are kept
 
 ### Requirement: Phone numbers kept apart
-Listings SHALL keep phone numbers apart from every other field and MUST remove anything shaped like a Vietnamese phone number from the text a card shows, including addresses typed by hand. Numbers spelled in words, split by letters, or separated by commas, underscores or long dashes are not recognised.
+Listings SHALL keep phone numbers apart from every other field and MUST remove anything shaped like a Vietnamese phone number from the text a card shows, including addresses typed by hand. Numbers spelled in words or split by letters are not recognised.
 
 #### Scenario: A number inside the address
 - **WHEN** the address is `ngõ 1 Láng 0900 000 000`
