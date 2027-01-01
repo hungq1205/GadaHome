@@ -43,6 +43,8 @@
 - [x] 0.39 The log shows less text, and rows can be ticked and deleted; tests for DSH-59 pass; checked in the running app
 - [x] 0.40 The labels of newly crawled posts are shown, and unsure ones ask for review; tests for DSH-60 and DSH-61 pass; checked with the real labels file
 - [x] 0.41 A post's details show every agreed field, also of a post with no home; tests for DSH-62 pass; checked with the real labels file
+- [x] 0.42 Export has its own tab, which writes the files the website will read; tests for DSH-63 pass; checked in the running app
+- [x] 0.43 Posts has a Filter button with the website's filters and the new label fields; tests for DSH-64 pass; checked in the running app
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

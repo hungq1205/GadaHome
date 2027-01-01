@@ -512,3 +512,17 @@ A post's details SHALL show the agreed fields of each home, and for a post with 
 #### Scenario: A post looking for a roommate
 - **WHEN** its details are opened
 - **THEN** its price, kitchen and other read fields are listed
+
+### Requirement: DSH-63 The website's files are made from the published homes
+The Export tab SHALL write `homes.json` as docs/data-files.md says, with the published homes only and none whose number is blocked.
+
+#### Scenario: Updating
+- **WHEN** the owner presses Update
+- **THEN** the file holds the homes published now, the newest copy of a repeated post, and no other home
+
+### Requirement: DSH-64 Posts can be filtered by what they offer
+Posts SHALL be filterable by kind, price, area, bedrooms, contract length, what a home has and district, in a window under a Filter button.
+
+#### Scenario: Two things asked for
+- **WHEN** a kitchen and a district are asked for
+- **THEN** a post is listed only if one of its homes has both

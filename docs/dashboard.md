@@ -52,6 +52,12 @@ checks its requirements until the specs go live.
 - `status` "review" holds the homes in Review with `review_reason` until published. A post with no home (wanted, roommate, other) is marked "Checked" in the Posts list.
 - `extra` is not shown.
 
+## Export and the website's file
+
+- The Export tab writes `web/public/data/homes.json` (or into `GADA_WEBSITE`), shaped and checked as in [data-files.md](data-files.md). A stopgap until the homes are in the database. Do not publish a site built with that file in it.
+- A home's `source` and `source_id` are `facebook` and the post's id when its link has one, else where it was collected to.
+- Only published homes; of posts with the same words the newest. The file is written when Update is pressed, not by itself. `places.json` is not written yet.
+
 ## Not tested
 
 - DSH-53 The page refreshes itself: a timer in the page; checked in the browser
