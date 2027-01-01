@@ -10,6 +10,8 @@ export type GivenPost = {
   key: string; kind: string; text: string; group: string; group_name: string; group_id: string; url: string | null; poster: string | null; photos: number;
   /** Day and time in Hanoi. The time is empty when it is not known. */
   collected: [string, string]; posted: [string, string] | null;
+  /** Nothing has read it yet. */
+  waiting?: boolean;
   units: (Record<string, unknown> & { spot: Spot })[];
 };
 export type Given = { posts: GivenPost[] };
@@ -55,12 +57,12 @@ export function putCollected(given: Given, now: [string, string]) {
   db.groups = names.map((key, id): Group => ({ key, id, name: given.posts.find((p) => p.group === key)!.group_name || key, link: "", fid: given.posts.find((p) => p.group === key && p.group_id)?.group_id ?? "", on: true, owner: null, folder: null }));
   db.groups.forEach((g) => { if (g.fid) g.link = g.fid; });
   Object.assign(db, { trash: [], strategy: "Assigned", auto: true, folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true,
-    stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30 });
+    stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30, collecting: false, visit: null });
   db.posts = given.posts.map((p, id): Post => {
     const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
     const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
     return {
-      id: id + 1, key: p.key, day, time, group, kind, photos: p.photos, text: p.text, url: p.url, poster: p.poster, posted: p.posted && { day: daysAgo(p.posted[0], now[0]), time: p.posted[1] },
+      id: id + 1, key: p.key, day, time, group, kind, waiting: p.waiting, photos: p.photos, text: p.text, url: p.url, poster: p.poster, posted: p.posted && { day: daysAgo(p.posted[0], now[0]), time: p.posted[1] },
       seen: [{ group, day, time }], segs: marked(p.text, listings), listings,
       read: isListing(kind) ? [] : p.units.map(({ spot: _, type: _t, ...u }) => u),
     };
@@ -82,7 +84,7 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   remember();
   const first = new Map(db.posts.map((p) => [p.key!, JSON.stringify(part(p))]));
   try {
-    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup; trash?: Record<string, { at: number }>; rules?: ReturnType<typeof rules> } & Partial<Pick<typeof db, "accounts" | "single" | "strategy" | "auto" | "modules">>;
+    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup; trash?: Record<string, { at: number }>; rules?: ReturnType<typeof rules>; collecting?: boolean; visit?: typeof db.visit } & Partial<Pick<typeof db, "accounts" | "single" | "strategy" | "auto" | "modules">>;
     for (const k of ["accounts", "single", "strategy", "auto", "modules"] as const) if (kept[k] !== undefined) Object.assign(db, { [k]: kept[k] });
     for (const p of db.posts) if (kept.posts?.[p.key!]) Object.assign(p, kept.posts[p.key!]);
     const binned = (p: Post) => kept.trash?.[p.key!];
@@ -90,17 +92,20 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
     db.posts = db.posts.filter((p) => !binned(p));
     db.blocked = new Set(kept.blocked ?? []);
     Object.assign(db, kept.rules);
+    db.collecting = kept.collecting === true; db.visit = kept.visit ?? null;
     if (kept.setup) {
       const { groups, folders } = kept.setup, mine = db.groups;
       db.folders = folders;
       // a group of the posts keeps its place, whatever was collected since; one added by hand comes after them
-      db.groups = [...mine.map((g) => ({ ...g, ...groups.find((k) => k.key === g.key), id: g.id })), ...groups.filter((k) => !k.key).map((k, i) => ({ ...k, id: mine.length + i }))];
+      // one added by hand is found again by its link once posts were collected from it
+      const name = (k: Group) => k.key ?? k.link;
+      db.groups = [...mine.map((g) => ({ ...g, ...groups.find((k) => name(k) === g.key), key: g.key, id: g.id })), ...groups.filter((k) => !k.key && !mine.some((g) => g.key === name(k))).map((k, i) => ({ ...k, id: mine.length + i }))];
     }
   } catch { /* unreadable: start from what was collected */ }
   return () => {
     const trash = Object.fromEntries(db.trash.map((t) => [t.post.key!, { at: t.at, url: t.post.url || undefined }]));
     const posts = Object.fromEntries([...db.posts, ...db.trash.map((t) => t.post)].filter((p) => JSON.stringify(part(p)) !== first.get(p.key!)).map((p) => [p.key!, part(p)]));
-    store.setItem(SAVED, JSON.stringify({ posts, blocked: [...db.blocked], ...(JSON.stringify(setup()) !== untouched && { setup: setup() }), ...(JSON.stringify(rules()) !== asBefore && { rules: rules() }),
+    store.setItem(SAVED, JSON.stringify({ posts, blocked: [...db.blocked], ...(JSON.stringify(setup()) !== untouched && { setup: setup() }), ...(JSON.stringify(rules()) !== asBefore && { rules: rules() }), ...(db.collecting && { collecting: true }),
       ...(db.accounts.length && { accounts: db.accounts }), ...(db.single !== null && { single: db.single }), ...(db.strategy !== initial.strategy && { strategy: db.strategy }),
       ...(db.auto !== initial.auto && { auto: db.auto }), ...(Object.keys(db.modules).length && { modules: db.modules }), ...(db.trash.length && { trash }) }));
   };

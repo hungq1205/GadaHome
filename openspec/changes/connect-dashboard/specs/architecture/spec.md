@@ -15,7 +15,7 @@ Each module, the shared code, each web screen and the dashboard SHALL have a spe
 
 ## ADDED Requirements
 
-### Requirement: ARC-09 A module says why it failed
+### Requirement: ARC-10 A module says why it failed
 When a module, in any of its versions, fails or finds nothing, it SHALL give its name and version, the step, what it was given, what it tried with what came of each, why it stopped, the time, and the error as the program gave it. Logins and passwords SHALL NOT be in it, and it SHALL NOT be stored in the repository.
 
 #### Scenario: A service is not running

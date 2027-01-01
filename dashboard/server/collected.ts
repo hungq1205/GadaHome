@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, join, resolve } from "node:path";
 import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
+import { NEW_POSTS } from "./collect.ts";
 import { programs } from "./programs.ts";
 import { stateFile } from "./state.ts";
 import { districtEstimate, onlyDistrict } from "./map-engine.ts";
@@ -33,14 +34,17 @@ export const bestEffort = (find: ReturnType<typeof createLocator>): ReturnType<t
   for (const c of all ?? []) if (c.taken && onlyDistrict(c.name, address)) Object.assign(c, { taken: false, why: `${c.why}. Only the district, shown as an estimate` });
   return estimate;
 };
-export function joined(posts: Collected[], labels: Label[], locate: Locate, groups: { name: string; url: string }[] = []): Given {
+/** `fresh`: collected from the dashboard. Nothing has read those yet, so they wait. */
+export function joined(posts: Collected[], labels: Label[], locate: Locate, groups: { name: string; url: string }[] = [], fresh: Collected[] = []): Given {
   const key = (r: Row) => `${r.source}:${r.source_row}`, of = new Map(posts.map((p) => [key(p), p]));
+  const unread = fresh.map((p): Label => ({ source: p.source, source_row: p.source_row, kind: "other", text: p.text, listings: [] }));
+  for (const p of fresh) of.set(key(p), p);
   return {
-    posts: labels.map((e): GivenPost => {
+    posts: [...labels, ...unread].map((e, i): GivenPost => {
       const p = of.get(key(e)), at = known(p?.collected_at), posted = known(e.posted_at ?? p?.posted_at), day = e.source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
       return {
         key: key(e), kind: e.kind, text: e.text, group: p?.group ?? "", group_name: groups.find((g) => p?.group && g.url.toLowerCase().replace(/\/$/, "").endsWith(`/groups/${p.group.toLowerCase()}`))?.name ?? "",
-        group_id: p?.url?.match(/groups\/(\d+)/)?.[1] ?? (/^\d+$/.test(p?.group ?? "") ? p!.group! : ""), url: p?.url ?? null, poster: p?.poster ?? null,
+        ...(i >= labels.length && { waiting: true }), group_id: p?.url?.match(/groups\/(\d+)/)?.[1] ?? (/^\d+$/.test(p?.group ?? "") ? p!.group! : ""), url: p?.url ?? null, poster: p?.poster ?? null,
         // only how many: opening the links would ask Facebook for them
         photos: p?.photo_count ?? (p?.photos?.length ?? 0) + (p?.more_photos ?? 0),
         collected: at ? hanoi(at) : [day ?? (posted ? hanoi(posted)[0] : "1970-01-01"), ""], posted: posted ? hanoi(posted) : null,
@@ -70,14 +74,15 @@ async function askedFirst(labels: Label[], locate: ReturnType<typeof createEngin
 /** The versions of the search that ask the map engine, and the map data each reads. */
 const ENGINE: Record<string, { source: Source; label: string }> = { "map-engine": { source: "both", label: "Both maps" }, "map-engine-osm": { source: "osm", label: "OpenStreetMap" }, "map-engine-overture": { source: "overture", label: "Overture" } };
 
-/** Where the two files are: GADA_COLLECTED, or the folder `collected` beside the repository. */
 /** The body of a change, up to a size no honest one reaches. */
 const text = (req: IncomingMessage) => new Promise<string>((done, fail) => {
   let body = "";
   req.setEncoding("utf8").on("data", (d: string) => { body += d; if (body.length > 8e6) { fail(new Error("The change is too large")); req.destroy(); } }).on("end", () => done(body)).on("error", fail);
 });
 type Extra = { state?: ReturnType<typeof stateFile>; programs?: ReturnType<typeof programs> };
-export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected"), engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine) }: Extra = {}) {
+/** Where the collected posts are: GADA_COLLECTED, or the folder `collected` beside the repository. */
+export const COLLECTED = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected");
+export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine) }: Extra = {}) {
   const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
@@ -119,8 +124,9 @@ export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(impor
       if (url.pathname !== "/collected/posts") return answer(404, "{}");
       // what was removed for good is left out; the collected files themselves are never changed
       const gone = new Set(state.read().data.gone);
-      const now = [by, gone.size, ...files.map((f) => statSync(f).mtimeMs)].join();
-      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, byEngine ? await askedFirst(labels, byEngine, known[by]) : locator(), existsSync(list) ? read(list) : []); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
+      const more = join(dir, NEW_POSTS), fresh = existsSync(more) ? (read(more) as Collected[]) : [];
+      const now = [by, gone.size, ...[...files, ...(fresh.length ? [more] : [])].map((f) => statSync(f).mtimeMs)].join();
+      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, byEngine ? await askedFirst(labels, byEngine, known[by]) : locator(), existsSync(list) ? read(list) : [], fresh); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
       answer(200, body);
     } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, JSON.stringify({ detail: { ...detail, why: `It stopped with an error: ${(e as Error).message}`, raw: rawError(e) } })); }
   };

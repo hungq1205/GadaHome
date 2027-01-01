@@ -202,6 +202,8 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 /* ----------------------------------------------------- groups and accounts */
 
 /** `user` is c_user, the account's own number. The rest of its cookie is checked and then dropped, never kept in this page. */
+/** One round of reading the groups. `held`: the groups left out, and why. */
+export type Visit = { at: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
 export type Account = { id: number; name: string; on: boolean; user: string };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */
@@ -335,6 +337,8 @@ export const db = {
   blocked: new Set<string>(["09xx xxx 000"]),
   auto: true,
   collecting: false,
+  /** What the last visit to the groups did. Written by the computer that serves the page. */
+  visit: null as Visit | null,
   /** The posts are collected ones, not made up. */
   real: false,
   /** Reason the review queue is narrowed to. Empty shows all. */

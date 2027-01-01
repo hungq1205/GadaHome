@@ -6,7 +6,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { serveCollected } from "./collected.ts";
+import { collector } from "./collect.ts";
+import { COLLECTED, serveCollected } from "./collected.ts";
 import { savedPassword, SESSIONS } from "./password.ts";
 import { stateFile } from "./state.ts";
 
@@ -82,5 +83,10 @@ if (import.meta.main) {
   server.headersTimeout = 10_000; server.requestTimeout = 60_000; server.maxConnections = 200;
   // the week in the trash passes whether or not a page is open
   setInterval(() => { try { stateFile().read(); } catch (e) { console.error("The trash could not be emptied:", (e as Error).message); } }, 3600_000).unref();
+  // collecting goes on whether or not a page is open
+  const collect = collector(COLLECTED, stateFile());
+  const trouble = (e: unknown) => console.error("Collecting could not go on:", (e as Error).message);
+  try { collect.settle(); } catch (e) { trouble(e); }
+  setInterval(() => { try { void collect.tick()?.catch(trouble); } catch (e) { trouble(e); } }, 3000).unref();
   server.listen(port, host, () => console.log(`Dashboard on port ${port}, ${check ? "from any device, with the password" : "this computer only"}`));
 }
