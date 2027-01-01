@@ -35,6 +35,8 @@ export type Post = {
   seen: Seen[];
   /** Only on collected posts. `posted` is when it was written, `read` what was read from a post that offers no home. */
   key?: string; url?: string | null; poster?: string | null; posted?: { day: number; time: string } | null; read?: Record<string, unknown>[];
+  /** Links the photos are shown from. */
+  pics?: string[];
   kind: Kind; waiting?: boolean; failed?: boolean; segs: Seg[]; text: string; listings: Listing[];
 };
 

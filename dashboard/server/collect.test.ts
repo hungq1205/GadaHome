@@ -11,7 +11,7 @@ import { stateFile } from "./state.ts";
 const group = (id: number, link: string, more = {}) => ({ id, name: `Nhóm mẫu ${id}`, link, fid: /^\d+$/.test(link) ? link : "", on: true, owner: 1, ...more });
 const set = { collecting: true, accounts: [{ id: 1, name: "một", on: true, user: "100000000000001" }], setup: { groups: [group(0, "123456789")], folders: [] } };
 const noon = Date.parse("2026-12-31T05:00:00Z");                    // 12:00 in Hanoi
-const post = { post_id: "555", text: "Phòng mẫu mới", permalink: "https://www.facebook.com/groups/123456789/posts/555/", image_urls: ["a", "b"] };
+const post = { post_id: "555", text: "Phòng mẫu mới", permalink: "https://www.facebook.com/groups/123456789/posts/555/", image_urls: ["https://a.fbcdn.net/one", "https://example.com/other"] };
 function made(read: Reader) {
   const dir = mkdtempSync(join(tmpdir(), "collect-")), state = stateFile(join(dir, "state.json"), () => noon);
   writeFileSync(join(dir, "facebook-posts-merged.json"), JSON.stringify([{ source: "s", source_row: 1, group: "123456789", text: "Phòng cũ", url: "https://www.facebook.com/groups/123456789/posts/9/" }]));
@@ -32,6 +32,7 @@ test("DSH-39 A group is read by its account: off and unread groups are left, and
   assert.deepEqual(accounts.map((a) => [a.user, a.groups.map((g) => g.link)]), [["100000000000001", ["123456789", "nhom.mau"]]]);
   assert.equal(held.length, 1);
 });
+// also: DSH-42 Photos of new posts are shown from their links
 test("DSH-40 New posts are added beside the collected ones: they wait to be read, and the first files stay", async () => {
   let job!: Job;
   const x = made(async (j, line) => { job = j; line({ post, group: "123456789", at: "2026-12-31T05:00:00Z" }); return { code: 0, log: "" }; });
@@ -42,6 +43,7 @@ test("DSH-40 New posts are added beside the collected ones: they wait to be read
   assert.deepEqual([x.posts().length, x.posts()[0].url, x.posts()[0].photo_count], [1, post.permalink, 2]);
   const given = joined([], [], () => ({ lat: null, lon: null, match: "none", name: null }), [], x.posts());
   assert.deepEqual([given.posts[0].waiting, given.posts[0].photos, given.posts[0].units], [true, 2, []]);
+  assert.deepEqual(given.posts[0].pics, ["https://a.fbcdn.net/one"], "only a photo server's link is shown");
   assert.equal((x.state.read().data.visit as { added: number }).added, 1);
   assert.equal(x.it.tick(), undefined, "not again before its time");
 });
