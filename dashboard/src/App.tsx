@@ -223,7 +223,7 @@ function Posts() {
   const [time, setTime] = useState(ANY), [asked, setAsked] = useState<number[] | null>(null), [order, setOrder] = useState<Order | null>({ by: "posted", newest: true });
   const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)) && inTime(p, time));
   const found = base.filter((p) => inFilter(p, f)), list = order ? found.sort(byTime(order)) : found, waiting = db.posts.filter((p) => p.waiting).length;
-  const cols = "sm:gap-x-3 sm:grid-cols-[minmax(0,1fr)_1.5rem_5rem_4rem_4.25rem_4.5rem_1.25rem] xl:grid-cols-[minmax(0,1.6fr)_1.5rem_7rem_minmax(0,0.8fr)_5rem_4.5rem_4.5rem_1.25rem]";
+  const cols = "sm:gap-x-3 sm:grid-cols-[minmax(0,1fr)_1.5rem_5rem_4.25rem_4.5rem_4rem_1.25rem] xl:grid-cols-[minmax(0,1.6fr)_1.5rem_7rem_minmax(0,0.8fr)_4.5rem_4.5rem_5rem_1.25rem]";
   /** A column's heading: no arrow while it does not order the list. */
   const heading = (by: Order["by"], label: string) => {
     const on = order?.by === by ? order : null, Arrow = on?.newest ? RiArrowDownLine : RiArrowUpLine;
@@ -273,8 +273,8 @@ function Posts() {
             <div className={cx("grid min-h-10 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4", cols)}>
               <span>{pageTicked && chosen.length < list.length && <Button size="small" variant="secondary" onClick={() => setSel(new Set(list.map((p) => p.id)))}>Select all {list.length} matching</Button>}</span>
               <span className="flex gap-3 sm:hidden">{heading("posted", "Posted")}{heading("crawled", "Crawled")}</span>
-              <span className="max-sm:hidden" /><span className="max-sm:hidden" /><span className="max-xl:hidden" /><span className="max-sm:hidden" />
-              <span className="max-sm:hidden">{heading("posted", "Posted")}</span><span className="max-sm:hidden">{heading("crawled", "Crawled")}</span><span className="max-sm:hidden" />
+              <span className="max-sm:hidden" /><span className="max-sm:hidden" /><span className="max-xl:hidden" />
+              <span className="max-sm:hidden">{heading("posted", "Posted")}</span><span className="max-sm:hidden">{heading("crawled", "Crawled")}</span><span className="max-sm:hidden" /><span className="max-sm:hidden" />
             </div>
           </div>}
           {shown.map((p) => {
@@ -292,9 +292,9 @@ function Posts() {
                   <span className="text-body-regular text-text-secondary max-sm:hidden">{!p.waiting && !p.failed && <KindIcon kind={p.kind} />}</span>
                   <span className="text-end text-body-medium text-text-primary tabular-nums max-sm:hidden">{l ? priceOf(l) : ""}{l && more > 0 && <span className="ms-1.5 text-text-secondary">+{more}</span>}</span>
                   <span className="truncate text-body-regular text-text-primary max-xl:hidden">{l ? (l.f.address?.v as string) : ""}</span>
-                  <span className="flex items-center gap-1 sm:justify-end">{p.seen.some((s) => s.changed) && <MarkIcon m={MARKS.Updated} className="size-4.5" />}{p.seen.some((s, i) => !s.changed && i < p.seen.length - 1) && <MarkIcon m={MARKS.Duplicate} className="size-4.5" />}<Marks marks={postMarks(p)} /></span>
                   <span className="text-body-2-regular text-text-secondary tabular-nums max-sm:hidden">{p.posted ? when(p.posted) : ""}</span>
                   <span className="text-body-2-regular text-text-secondary tabular-nums max-sm:hidden">{when(p)}</span>
+                  <span className="flex items-center gap-1 sm:justify-end">{p.seen.some((s) => s.changed) && <MarkIcon m={MARKS.Updated} className="size-4.5" />}{p.seen.some((s, i) => !s.changed && i < p.seen.length - 1) && <MarkIcon m={MARKS.Duplicate} className="size-4.5" />}<Marks marks={postMarks(p)} /></span>
                   <RiArrowDownSLine className={cx("size-5 text-foreground-icon-tertiary transition-transform max-sm:hidden", on && "rotate-180")} aria-hidden />
                 </button>
                 </div>
