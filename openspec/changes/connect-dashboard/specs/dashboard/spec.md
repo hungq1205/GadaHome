@@ -388,3 +388,10 @@ The posts list SHALL show a placeholder for each post's photos unless the owner 
 - **GIVEN** the owner has changed nothing
 - **WHEN** the posts are listed
 - **THEN** no photo is asked for until a post is opened
+
+### Requirement: DSH-45 A missing photo is crossed out
+Where a post has no photo, or an asked photo cannot be opened, the dashboard SHALL show a crossed-out box in its place.
+
+#### Scenario: A post without photos
+- **WHEN** a post with no photos is listed or opened
+- **THEN** a crossed-out box stands where its photos would be
