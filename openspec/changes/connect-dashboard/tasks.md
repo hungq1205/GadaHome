@@ -39,6 +39,7 @@
 - [x] 0.35 A gap between visits, none by default; tests for DSH-55 pass
 - [x] 0.36 The overall status speaks only for the accounts switched on; tests for DSH-57 pass
 - [x] 0.37 A Log page: starts, stops, why each group ended, errors; tests for DSH-58 pass; checked in the running app
+- [x] 0.38 The log folds by visit, with posts per account and group; checked in the running app
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

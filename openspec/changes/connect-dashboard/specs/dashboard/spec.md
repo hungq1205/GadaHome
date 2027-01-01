@@ -479,8 +479,8 @@ The top-right status SHALL take running, how long ago and any warning from the a
 - **THEN** the status shows the other's last run and no warning
 
 ### Requirement: DSH-58 Collecting keeps a log
-The dashboard SHALL list when visits and accounts started and stopped, why each group ended, and errors with what was answered.
+The dashboard SHALL list each visit with its new posts, opening to each account and group, why each group ended and any error, and switches between.
 
 #### Scenario: A group ends
 - **WHEN** reading a group ends
-- **THEN** the log names the account, the group, how many posts were new and why it ended
+- **THEN** its visit, opened, shows the account, the group, how many posts were new and why it ended

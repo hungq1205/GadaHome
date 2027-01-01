@@ -27,8 +27,8 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
   It reads nothing until the owner presses check and that one try returns posts. Nothing checks by itself.
   What marks it is read from the wording of the answer, so a new wording may stop the visit without a mark.
 - An account can have a time limit per visit; the reader checks it between requests.
-- The Log page keeps the last 400 entries: visits and accounts starting and stopping, why each group ended,
-  and errors with what was answered. The server writes it.
+- The Log page folds the last 600 entries by visit: new posts for each account and group, why each group ended,
+  and errors with what was answered. Switches and checks stand between the visits. The server writes it.
 - A gap can be set, in seconds: rest after a visit ends before the next begins, none by default. Switching something off
   during a visit starts it over without waiting.
 - New posts go to `facebook-posts-new.json`. Nothing reads them yet, so they wait.
