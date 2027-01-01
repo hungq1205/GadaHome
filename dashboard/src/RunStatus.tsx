@@ -52,7 +52,7 @@ export function RunStatus() {
           {last}<Icon className={cx("size-4.5", tone)} aria-hidden />
         </Button>
       </Hint>
-      <Popover placement="bottom end" className="w-[min(16rem,calc(100vw-2rem))] rounded-3xl border border-border-button-default bg-background-primary-default p-1.5 shadow-xl shadow-black/15 outline-none dark:shadow-black/50">
+      <Popover placement="bottom end" className="w-[min(19rem,calc(100vw-2rem))] rounded-3xl border border-border-button-default bg-background-primary-default p-1.5 shadow-xl shadow-black/15 outline-none dark:shadow-black/50">
         <Dialog aria-label="Accounts now" className="outline-none"><Accounts s={s} onPick={(id) => { setShown(false); location.hash = `configuration/account/${id}`; }} /></Dialog>
       </Popover>
     </DialogTrigger>
@@ -72,8 +72,13 @@ function Accounts({ s, onPick }: { s: Status; onPick: (id: number) => void }) {
     return (
       <button key={a.id} type="button" onClick={() => onPick(a.id)} className={cx(bare, "flex min-h-12 w-full items-center gap-3 px-2 text-start", !a.on && "opacity-45 grayscale")}>
         <Avatar size="sm" initials={a.name[0].toUpperCase()} />
-        <span className="me-auto min-w-0 truncate text-body-medium text-text-primary">{a.name}</span>
-        <span className="text-body-2-regular text-text-secondary tabular-nums">{!reading && run ? ago(run.at, s.now) : ""}</span>
+        <span className="me-auto flex min-w-0 flex-col py-1">
+          <span className="truncate text-body-medium text-text-primary">{a.name}</span>
+          {reading && <span className="truncate text-body-2-regular text-text-secondary" lang="vi">{s.running!.group}</span>}
+        </span>
+        {/* posts new to us in the visit under way, or in the account's last one */}
+        {run && <Hint label="New posts"><span className="shrink-0 text-body-2-medium text-text-primary tabular-nums">+{run.added}</span></Hint>}
+        <span className="shrink-0 text-body-2-regular text-text-secondary tabular-nums">{!reading && run ? ago(run.at, s.now) : ""}</span>
         {a.on && <Hint label={say}><Mark role="img" aria-label={say} className={cx("size-4.5", colour)} /></Hint>}
       </button>
     );

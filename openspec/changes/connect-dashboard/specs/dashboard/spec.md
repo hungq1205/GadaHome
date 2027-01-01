@@ -426,7 +426,7 @@ The listings chart SHALL show the last 14 days or, when the owner chooses hours,
 - **THEN** each bar is one of the last 24 hours
 
 ### Requirement: DSH-50 Whether collecting runs is shown
-Every page SHALL show at the top right an icon for collecting running, resting or stopped and how long ago it ran. Overall it SHALL be running while any account runs, and else give the latest run of any. Opened, it SHALL show each account the same way, with disabled ones folded away, and picking one SHALL go to it in Configuration.
+Every page SHALL show at the top right an icon for collecting running, resting or stopped and how long ago it ran. Overall it SHALL be running while any account runs, and else give the latest run of any. Opened, it SHALL show each account the same way, with the group it is reading and how many new posts its visit found, disabled ones folded away, and picking one SHALL go to it in Configuration.
 
 #### Scenario: A visit under way
 - **WHEN** an account is reading a group
