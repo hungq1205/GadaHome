@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine, RiImageLine } from "@remixicon/react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { cx } from "@/utils/cx";
-import type { Post } from "./data";
+import { db, type Post } from "./data";
 
 /** One photo from its link, or what stands in for it where there is no link or it no longer opens. Whole when large, filling its box when small. */
 const Photo = ({ n, large, src }: { n: number; large?: boolean; src?: string }) => {
@@ -16,10 +16,10 @@ const Photo = ({ n, large, src }: { n: number; large?: boolean; src?: string }) 
 };
 const round = "absolute z-10 grid size-9 cursor-pointer place-items-center rounded-full border border-border-button-default bg-background-primary-default text-foreground-icon-primary shadow-card outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring";
 
-/** First photo of a row in the list. */
+/** First photo of a row in the list: a placeholder, unless the owner asked for the photos. */
 export const Thumb = ({ post }: { post: Post }) => (
   <span className="relative block size-12 shrink-0 overflow-hidden rounded-lg border border-border-button-default">
-    {post.photos > 0 && <><Photo n={0} src={post.pics?.[0]} /><span className="absolute end-0.5 bottom-0.5 rounded-sm bg-background-primary-default px-1 text-caption-1-medium text-text-primary tabular-nums">{post.photos}</span></>}
+    {post.photos > 0 && <><Photo n={0} src={db.thumbs ? post.pics?.[0] : undefined} /><span className="absolute end-0.5 bottom-0.5 rounded-sm bg-background-primary-default px-1 text-caption-1-medium text-text-primary tabular-nums">{post.photos}</span></>}
   </span>
 );
 

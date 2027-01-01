@@ -380,3 +380,11 @@ The posts page SHALL list posts by when they were posted, the newest first unles
 #### Scenario: A new visit
 - **WHEN** posts are added
 - **THEN** the most recently posted one is at the top
+
+### Requirement: DSH-44 The list shows placeholders unless asked
+The posts list SHALL show a placeholder for each post's photos unless the owner turns photos in the list on, and an opened post SHALL show its photos either way.
+
+#### Scenario: At first
+- **GIVEN** the owner has changed nothing
+- **WHEN** the posts are listed
+- **THEN** no photo is asked for until a post is opened

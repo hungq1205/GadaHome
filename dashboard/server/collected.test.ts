@@ -63,6 +63,16 @@ test("DSH-31 Every device sees the same: the schedule, in minutes, and the stop 
   assert.deepEqual([db.every, db.stop.posts], [45, 20]);
   assert.equal(merge({}, changes({}, JSON.parse([...kept.values()][0]))!).rules !== undefined, true, "the computer that serves the page keeps them");
 });
+test("DSH-44 The list shows placeholders unless asked: the choice is off at first, kept and sent", () => {
+  const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  load();
+  const save = keepChanges(store);
+  assert.equal(db.thumbs, false);
+  db.thumbs = true; save();
+  load(); keepChanges(store);
+  assert.equal(db.thumbs, true);
+  assert.equal(merge({}, changes({}, JSON.parse([...kept.values()][0]))!).thumbs, true);
+});
 test("DSH-19 Changes outlive the page: what a person changed is there again after the page is closed", () => {
   const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
   load();
