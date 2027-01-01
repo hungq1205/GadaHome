@@ -79,7 +79,7 @@ export function due(data: Record<string, unknown>, now: number) {
   const rules = (data.rules ?? {}) as { every?: number; from?: number; to?: number; gap?: number };
   const hour = new Date(now + 7 * 3600_000).getUTCHours(), { at: last = 0, ended = 0 } = (data.visit as Visit | undefined) ?? {};
   return data.collecting === true && hour >= (rules.from ?? 6) && hour < (rules.to ?? 24) && now - last >= Math.max(1, rules.every ?? 180) * 60_000
-    && now - ended >= Math.max(0, rules.gap ?? 0) * 60_000;
+    && now - ended >= Math.max(0, rules.gap ?? 0) * 1000;
 }
 
 const readList = (path: string): Collected[] => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : []);

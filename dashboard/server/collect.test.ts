@@ -153,8 +153,8 @@ test("DSH-54 Switching an account or group off takes effect at once: the visit s
 });
 
 test("DSH-55 A gap can be left between visits: none unless set, counted from when the last one ended", () => {
-  const minute = 60_000, now = Date.parse("2027-01-01T12:00:00+07:00");
-  const at = (gap: number | undefined, ago: number) => due({ collecting: true, rules: { every: 1, from: 0, to: 24, gap }, visit: { at: now - 60 * minute, ended: now - ago * minute } }, now);
+  const now = Date.parse("2027-01-01T12:00:00+07:00");
+  const at = (gap: number | undefined, ago: number) => due({ collecting: true, rules: { every: 1, from: 0, to: 24, gap }, visit: { at: now - 3600_000, ended: now - ago * 1000 } }, now);
   assert.deepEqual([at(undefined, 0), at(0, 0), at(10, 9), at(10, 10)], [true, true, false, true]);
 });
 
