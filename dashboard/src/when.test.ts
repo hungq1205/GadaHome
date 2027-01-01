@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Post } from "./data.ts";
-import { byTime } from "./when.ts";
+import { db } from "./data.ts";
+import { dateOf } from "./export.ts";
+import { byHour, byTime } from "./when.ts";
 
 const post = (id: number, day: number, time: string, posted?: [number, string]) => ({ id, day, time, ...(posted && { posted: { day: posted[0], time: posted[1] } }) }) as Post;
 
@@ -9,4 +11,12 @@ test("DSH-43 Posts are listed by time: by when they were posted, and the other w
   const posts = [post(1, 0, "17:20", [1, "23:00"]), post(2, 0, "17:14", [0, "09:05"]), post(3, 0, "08:00"), post(4, 0, "17:19", [0, "17:18"])];
   assert.deepEqual([...posts].sort(byTime(true)).map((p) => p.id), [4, 2, 3, 1]);
   assert.deepEqual([...posts].sort(byTime(false)).map((p) => p.id), [1, 3, 2, 4]);
+});
+
+test("DSH-49 The listings chart goes by day or by hour: the last 24 hours, each post under the hour it was collected", () => {
+  db.skew = 0;
+  const now = Date.parse(`${dateOf(0)}T17:30:00+07:00`);
+  const bars = byHour([post(1, 0, "17:05"), post(2, 0, "16:59"), post(3, 1, "17:40"), post(4, 2, "17:05")].map((p) => ({ ...p, waiting: true, listings: [] })), now);
+  assert.equal(bars.length, 24);
+  assert.deepEqual(bars.filter((b) => b.waiting).map((b) => [b.hour, b.waiting]), [["16", 1], ["17", 1]]);
 });
