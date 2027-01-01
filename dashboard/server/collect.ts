@@ -113,7 +113,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     const result: Visit = { at, running: true, added: 0, held };
     const reads: Record<string, number> = {};
     const tried: Detail["tried"] = [];
-    const fail = (why: string, raw?: string) => { result.error = { module: "Pipeline", version: "Facebook reader", step: "Collecting posts", input: {}, tried: [...tried], why, time: new Date(now()).toISOString(), raw }; };
+    const fail = (why: string, raw?: string, input: Detail["input"] = {}) => { result.error = { module: "Pipeline", version: "Facebook reader", step: "Collecting posts", input, tried: [...tried], why, time: new Date(now()).toISOString(), raw }; };
     const save = (more: Record<string, unknown> = {}) => state.patch({ set: { visit: result, ...more } });
     save();
     going = { job, all };
@@ -131,8 +131,12 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       if (l.read) { if (current) ran[current.user].at = now(); tried.push({ what: l.read, result: `read with ${(l as { account?: string }).account}` }); return; }
       if (l.stop) {
         blocked = !l.network;
-        fail(l.network ? `Facebook could not be reached. It tries again at the next visit` : "Facebook did not answer as expected, so collecting was turned off", l.stop);
+        const who = accounts.find((a) => a.user === l.account)?.name, group = current && current.user === l.account ? current.group : undefined;
         const why = !l.network && l.account ? refusal(l.stop) : null;
+        if (who) tried.push({ what: group ?? "Signing in", result: `stopped with account ${who}` });
+        fail(l.network ? "Facebook could not be reached. It tries again at the next visit"
+          : why && who ? `Account ${who}: ${why}. Collecting was turned off`
+          : `Facebook did not answer ${who ? `account ${who} ` : ""}as expected, so collecting was turned off`, l.stop, { ...(who && { account: who }), ...(group && { group }) });
         if (why) mark(l.account!, { at: now(), why });
         return;
       }

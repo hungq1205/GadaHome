@@ -404,7 +404,7 @@ The chart of listings by day SHALL also show, on the day each was collected, the
 - **THEN** today's bar shows how many
 
 ### Requirement: DSH-47 A refused account is marked and left alone
-An account that Facebook refuses SHALL be marked with why and since when, and SHALL read nothing until the mark is gone, without another account taking its groups.
+An account that Facebook refuses SHALL be named in the reason and marked with why and since when, and SHALL read nothing until the mark is gone, without another account taking its groups.
 
 #### Scenario: Switched on again
 - **GIVEN** one account is marked
