@@ -477,3 +477,10 @@ The top-right status SHALL take running, how long ago and any warning from the a
 - **GIVEN** an account was refused and another reads well
 - **WHEN** the owner switches the refused one off
 - **THEN** the status shows the other's last run and no warning
+
+### Requirement: DSH-58 Collecting keeps a log
+The dashboard SHALL list when visits and accounts started and stopped, why each group ended, and errors with what was answered.
+
+#### Scenario: A group ends
+- **WHEN** reading a group ends
+- **THEN** the log names the account, the group, how many posts were new and why it ended

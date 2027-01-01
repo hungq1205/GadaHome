@@ -206,6 +206,8 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 /** `user` is c_user, the account's own number. The rest of its cookie is checked and then dropped, never kept in this page. */
 /** One round of reading the groups. `held`: the groups left out, and why. */
 export type Visit = { at: number; /** When it was over. */ ended?: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
+/** One thing that happened while collecting. `more` are further lines of the same thing, `raw` what Facebook or the reader said. */
+export type LogEntry = { at: number; type: "start" | "group" | "held" | "end" | "error"; account?: string; group?: string; text: string; raw?: string; more?: string[] };
 export type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit. Left out: no limit. */ timeout?: number };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */
@@ -346,6 +348,8 @@ export const db = {
   visit: null as Visit | null,
   /** Accounts Facebook refused, by their number, until a check finds they read again. Written by the computer that serves the page. */
   refused: {} as Record<string, { at: number; why: string }>,
+  /** What happened while collecting, oldest first. Written by the computer that serves the page. */
+  log: [] as LogEntry[],
   /** The posts are collected ones, not made up. */
   real: false,
   /** Reason the review queue is narrowed to. Empty shows all. */

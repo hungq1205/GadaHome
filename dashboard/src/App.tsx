@@ -1,5 +1,6 @@
 import { RiFlaskLine } from "@remixicon/react";
 import { ErrorDetail } from "./ErrorDetail";
+import { Log } from "./Log";
 import { Playground } from "./Playground";
 import { RiDeleteBinLine, RiArrowDownLine, RiArrowUpLine } from "@remixicon/react";
 import { between, byDay, trashPosts } from "./data";
@@ -9,7 +10,7 @@ import { TimePick } from "./TimePick";
 import { ANY, byHour, byTime, describe, inTime, nextOrder, type Order, written } from "./when";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine, RiHistoryLine } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import { Counter } from "@/components/base/badges/counter";
 import { Button } from "@/components/base/buttons/button";
@@ -32,6 +33,7 @@ const NAV = [
   { id: "posts", label: "Posts", icon: RiArticleLine },
   { id: "review", label: "Review", icon: RiInboxLine },
   { id: "playground", label: "Playground", icon: RiFlaskLine },
+  { id: "log", label: "Log", icon: RiHistoryLine },
   { id: "configuration", label: "Configuration", icon: RiSettings3Line },
 ];
 const QUEUES: Queue[] = ["Doubtful", "Reported", "Hidden"];
@@ -428,7 +430,7 @@ export default function App() {
     const on = id === page, n = id === "review" ? todo() : 0;
     return (
       <a key={id} href={`#${id}`} aria-current={on ? "page" : undefined}
-        className={cx("flex h-9 items-center gap-2 rounded-2lg px-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring max-lg:h-12 max-lg:flex-1 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-caption-1-medium", on ? "bg-linear-to-b from-accent-500 to-accent-600 text-text-white shadow-nav-selected" : "text-text-secondary hover:bg-background-secondary-hover")}>
+        className={cx("flex h-9 items-center gap-2 rounded-2lg px-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring max-lg:h-12 max-lg:min-w-0 max-lg:flex-auto max-lg:px-0.5 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-caption-1-medium", on ? "bg-linear-to-b from-accent-500 to-accent-600 text-text-white shadow-nav-selected" : "text-text-secondary hover:bg-background-secondary-hover")}>
         <Icon className={cx("size-5 shrink-0", !on && "text-foreground-icon-secondary")} aria-hidden /><span>{label}</span>
         {n > 0 && <Counter color={on ? "primary" : "neutral"} className="ms-auto max-lg:hidden">{n}</Counter>}
       </a>
@@ -445,9 +447,9 @@ export default function App() {
       </aside>
       <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]", page === "playground" && "h-dvh min-h-[34rem] gap-3")}>
         <div className="flex items-center justify-between lg:hidden"><span className="text-title-3-semibold text-text-primary">Gada</span><ThemeToggle appearance="segmented" /></div>
-        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : <Configuration />}
+        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : page === "log" ? <Log /> : <Configuration />}
       </main>
-      <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-border-button-default bg-background-primary-default p-2 lg:hidden">{items}</nav>
+      <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-0.5 border-t border-border-button-default bg-background-primary-default p-1.5 lg:hidden">{items}</nav>
       <ErrorDetail />
       <Toaster position="bottom-left" limit={1} />
     </div>
