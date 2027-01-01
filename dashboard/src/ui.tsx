@@ -3,6 +3,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmen
 import { Select, SelectItem } from "@/components/base/select/select";
 import { cx } from "@/utils/cx";
 import { type Mark, MarkIcon } from "./marks";
+import { RunStatus } from "./RunStatus";
 import { change, db, liveGroups, scopeIds } from "./data";
 
 export const Shell = ({ title, side, children, className }: { title?: string; side?: React.ReactNode; children: React.ReactNode; className?: string }) => (
@@ -15,7 +16,7 @@ export const Panel = ({ children, className }: { children: React.ReactNode; clas
   <div className={cx("min-w-0 flex-1 overflow-hidden rounded-[18px] border border-border-button-default bg-background-primary-default shadow-card", className)}>{children}</div>
 );
 export const Head = ({ title, children }: { title: string; children?: React.ReactNode }) => (
-  <header className="flex min-h-10 flex-wrap items-center gap-3"><h1 className="me-auto text-title-1-medium text-text-primary">{title}</h1>{children}</header>
+  <header className="flex min-h-10 flex-wrap items-center gap-3"><h1 className="me-auto text-title-1-medium text-text-primary">{title}</h1>{children}{db.real && <RunStatus />}</header>
 );
 export function Seg<T extends string>({ label, value, options, onChange, count, marks, off }: { label: string; /** Greyed out, with nothing chosen unless `value` still holds. */ off?: boolean; marks?: Partial<Record<T, Mark>>; value: T | null; options: readonly T[]; onChange: (v: T) => void; count?: (v: T) => number }) {
   return (

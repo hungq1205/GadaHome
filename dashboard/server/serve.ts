@@ -80,7 +80,7 @@ export function dashboard(check: Check, html: () => string | Buffer, collected =
 if (import.meta.main) {
   const check = savedPassword(), host = check ? "0.0.0.0" : "127.0.0.1", port = Number(process.env.PORT ?? 3000);
   const collect = collector(COLLECTED, stateFile());
-  const collected = serveCollected(undefined, undefined, !!check, { check: (user) => collect.check(user) });
+  const collected = serveCollected(undefined, undefined, !!check, { check: (user) => collect.check(user), status: () => collect.status() });
   const server = createServer(dashboard(check, () => readFileSync(join(import.meta.dirname, "../dist/index.html")), collected, undefined, SESSIONS));
   server.headersTimeout = 10_000; server.requestTimeout = 60_000; server.maxConnections = 200;
   // the week in the trash passes whether or not a page is open
