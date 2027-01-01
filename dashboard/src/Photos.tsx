@@ -4,10 +4,17 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { cx } from "@/utils/cx";
 import { db, type Post } from "./data";
 
-/** One photo from its link, or what stands in for it where there is no link or it no longer opens. Whole when large, filling its box when small. */
-const Photo = ({ n, large, src }: { n: number; large?: boolean; src?: string }) => {
+/** Where there is no photo to show: crossed out, so it is not taken for one still on its way. */
+const Missing = ({ label }: { label: string }) => (
+  <span role="img" aria-label={label} className="absolute inset-0 bg-background-secondary-hover text-foreground-icon-tertiary">
+    <svg className="size-full" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden><path d="M0 0L10 10M10 0L0 10" stroke="currentColor" vectorEffect="non-scaling-stroke" /></svg>
+  </span>
+);
+/** One photo from its link, crossed out where there is no link or it no longer opens, or a placeholder where it is not asked for. Whole when large, filling its box when small. */
+const Photo = ({ n, large, src, asked = true }: { n: number; large?: boolean; src?: string; asked?: boolean }) => {
   const [gone, setGone] = useState("");
-  if (src && gone !== src) return <img src={src} alt={`Photo ${n + 1}`} loading="lazy" referrerPolicy="no-referrer" onError={() => setGone(src)} className={cx("absolute inset-0 size-full", large ? "object-contain" : "object-cover")} />;
+  if (asked && (!src || gone === src)) return <Missing label={`Photo ${n + 1} is not there`} />;
+  if (asked) return <img src={src} alt={`Photo ${n + 1}`} loading="lazy" referrerPolicy="no-referrer" onError={() => setGone(src!)} className={cx("absolute inset-0 size-full", large ? "object-contain" : "object-cover")} />;
   return (
     <span role="img" aria-label={`Photo ${n + 1}`} className="grid size-full place-items-center bg-background-secondary-hover text-foreground-icon-tertiary">
       <span className="flex flex-col items-center gap-1"><RiImageLine className={large ? "size-10" : "size-4"} aria-hidden />{large && <span className="text-body-2-regular text-text-secondary">Photo {n + 1}</span>}</span>
@@ -19,7 +26,7 @@ const round = "absolute z-10 grid size-9 cursor-pointer place-items-center round
 /** First photo of a row in the list: a placeholder, unless the owner asked for the photos. */
 export const Thumb = ({ post }: { post: Post }) => (
   <span className="relative block size-12 shrink-0 overflow-hidden rounded-lg border border-border-button-default">
-    {post.photos > 0 && <><Photo n={0} src={db.thumbs ? post.pics?.[0] : undefined} /><span className="absolute end-0.5 bottom-0.5 rounded-sm bg-background-primary-default px-1 text-caption-1-medium text-text-primary tabular-nums">{post.photos}</span></>}
+    {!post.photos ? <Missing label="No photos" /> : <><Photo n={0} asked={db.thumbs} src={post.pics?.[0]} /><span className="absolute end-0.5 bottom-0.5 rounded-sm bg-background-primary-default px-1 text-caption-1-medium text-text-primary tabular-nums">{post.photos}</span></>}
   </span>
 );
 
@@ -27,7 +34,7 @@ export const Thumb = ({ post }: { post: Post }) => (
 export function Photos({ post }: { post: Post }) {
   const [n, setN] = useState(0), [open, setOpen] = useState(false), total = post.photos;
   useEffect(() => setN(0), [post.id]);
-  if (!total) return <p className="grid min-h-20 flex-1 place-items-center rounded-2xl border border-border-button-default text-body-regular text-text-secondary">No photos</p>;
+  if (!total) return <div className="relative min-h-20 flex-1 overflow-hidden rounded-2xl border border-border-button-default"><Missing label="No photos" /></div>;
   const move = (d: number) => setN((x) => (x + d + total) % total);
   const keys = (e: React.KeyboardEvent) => { if (e.key === "ArrowRight") move(1); if (e.key === "ArrowLeft") move(-1); };
   const stage = (full: boolean) => (
