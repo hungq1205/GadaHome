@@ -284,8 +284,28 @@ function Refused({ name, user }: { name: string; user: string }) {
     </>
   );
 }
+/** The account the address bar names, "#configuration/account/2": scrolled to and lit for a moment. */
+function usePointedAt() {
+  const [lit, setLit] = useState<number | null>(null);
+  useEffect(() => {
+    let after: ReturnType<typeof setTimeout>[] = [];
+    const look = () => {
+      const id = /^#configuration\/account\/(\d+)$/.exec(location.hash)?.[1];
+      if (!id) return;
+      after.forEach(clearTimeout);
+      setLit(+id);
+      after = [setTimeout(() => document.querySelector(`[data-account="${id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 100),
+        // forgotten afterwards, so picking the same one again is noticed
+        setTimeout(() => { setLit(null); history.replaceState(null, "", "#configuration"); }, 2500)];
+    };
+    look();
+    addEventListener("hashchange", look);
+    return () => { removeEventListener("hashchange", look); after.forEach(clearTimeout); };
+  }, []);
+  return lit;
+}
 function Accounts() {
-  const [edit, setEdit] = useState<number | "new" | null>(null);
+  const [edit, setEdit] = useState<number | "new" | null>(null), lit = usePointedAt();
   return (
     <Shell title="Accounts" side={<Button size="small" leadingIcon={RiAddLine} onClick={() => setEdit("new")}>Add</Button>}><Panel className="divide-y divide-border-button-default">
       {edit === "new" && <div className="p-2"><AccountForm onClose={() => setEdit(null)} /></div>}
@@ -293,7 +313,7 @@ function Accounts() {
         const n = db.strategy === "Assigned" ? liveGroups().filter((g) => g.owner === a.id).length : 0;
         if (edit === a.id) return <div key={a.id} className="p-2"><AccountForm id={a.id} onClose={() => setEdit(null)} /></div>;
         return (
-          <div key={a.id} className="flex min-h-14 items-center gap-1 px-4">
+          <div key={a.id} data-account={a.id} className={cx("flex min-h-14 items-center gap-1 px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
             <Avatar size="sm" initials={a.name[0].toUpperCase()} />
             <span className={cx("ms-2 min-w-0 truncate text-body-medium", a.on ? "text-text-primary" : "text-text-tertiary")}>{a.name}</span>
             <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && !db.refused[a.user] && count(n, "group")}</span>
