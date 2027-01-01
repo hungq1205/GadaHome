@@ -5,11 +5,11 @@ import { homeIcon } from '../lib/homeIcons.js';
 import { DATA, ITEMS } from './data.js';
 import { KINDS, PLACES } from './places.js';
 import { NEAR, group as merge } from '../pin-placer/index.js';
-import { homePin } from './pin-html.js';
+import { countPin, homePin } from './pin-html.js';
 
 const CLOSE = 14.5;                 // the closest the map goes by itself
 const GLIDE = { duration: .7, easeLinearity: .15 };
-const PIN = type => `<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon">${homeIcon(type)}</span></span>`;
+const PIN = type => `<span class="hs-pin"><span class="hs-pin-shadow"></span><span class="hs-pin-head"></span><span class="hs-pin-icon">${homeIcon(type)}<b class="hs-pin-count"></b></span></span>`;
 // names come from strangers' posts and go into markup, so they are escaped
 
 /**
@@ -58,7 +58,7 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
     if (!shown.has(d.id)) pin(d.id).style.display = 'none';
   });
   /* ---- pins that would cover each other ---- */
-  /** Draws one pin for the homes that are close together at this zoom. Grouping follows the list's order, so it stays put while
+  /** Draws one pin, showing their number, for the homes that are close together at this zoom. Grouping follows the list's order, so it stays put while
    *  the pointer moves; the home being looked at, or else the group's first, lends the group its pin. */
   const group = () => {
     const z = map.getZoom(), made = merge(order, id => map.project(home(id).ll, z));
@@ -70,9 +70,9 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
       list.forEach(id => { if (id !== face) hidden.add(id); });
     });
     ITEMS.forEach(({ id }) => {
-      const mk = pin(id), n = groups.get(id)?.length || 1, badge = mk.querySelector('.more');
+      const mk = pin(id);
       mk.style.visibility = hidden.has(id) ? 'hidden' : '';
-      badge.hidden = n < 2; badge.textContent = n;
+      countPin(mk, groups.get(id)?.length || 1, home(id).name);
     });
   };
   // zooming in helps only if some of them would come apart at the closest zoom

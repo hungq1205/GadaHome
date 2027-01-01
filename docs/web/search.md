@@ -20,7 +20,7 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 
 ## Known gaps and limits
 
-**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names has an automated test; the rest was tried in a test browser. Place names on the map are not escaped; they are sample data today and must be escaped before real place data arrives.
+**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names and the number on a group pin have automated tests; the rest was tried in a test browser. Place names on the map are not escaped; they are sample data today and must be escaped before real place data arrives.
 
 ## Not tested
 
@@ -204,3 +204,20 @@ It needs [Listings search](../backend/listings.md), [Reports and removal](../bac
 | --- | --- | --- |
 | Real only, thank at once | the samples have no server; nobody should wait on a tap | a failed send shows after the thanks |
 | Buttons on the sample site; wait for the server before thanking | not recorded | not recorded |
+
+### A group pin shows only its number
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | A pin for several homes wore the icon of one of them, with the count in a small badge. |
+| Chosen | The number where the icon was: a group is not one kind of home |
+| Evidence | the owner asked for it |
+| Cost to us | a group does not say which kinds it holds |
+| Who | Owner |
+| Look again when | visitors need to tell rooms from houses before opening a group |
+
+| Option | For | Against |
+| --- | --- | --- |
+| The number in the pin head | one thing to read | the kinds are hidden until opened |
+| Keep the icon and the badge | shows one kind | reads as one home of that kind |
