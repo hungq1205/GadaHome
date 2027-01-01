@@ -1,6 +1,6 @@
 /** When the reader runs and what is done with what it says, with made-up posts and no Facebook. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -119,9 +119,16 @@ test("DSH-50 Whether collecting runs is shown: which account reads now, and when
     return { code: 0, log: "" };
   });
   await x.it.tick();
-  assert.deepEqual(during, { busy: true, running: { user, group: "Nhóm mẫu 0" }, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon });
-  assert.deepEqual(x.it.status(), { busy: false, running: null, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon });
+  assert.deepEqual(during, { busy: true, running: { user, group: "Nhóm mẫu 0" }, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon, stamp: statSync(join(x.dir, NEW_POSTS)).mtimeMs });
+  assert.deepEqual(x.it.status(), { busy: false, running: null, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon, stamp: statSync(join(x.dir, NEW_POSTS)).mtimeMs });
   assert.deepEqual([0, 59_000, 5 * 60_000, 3 * 3600_000, 3 * 86400_000].map((ms) => ago(noon - ms, noon)), ["<1m", "<1m", "5m", "3h", "3d"]);
   assert.deepEqual([runState(true, true), runState(false, true), runState(false, false)], ["Running", "Resting", "Stopped"]);
   assert.deepEqual([latest({ a: { at: noon - 4 * 60_000 }, b: { at: noon - 3 * 60_000 } }, noon - 9 * 60_000), latest({}, noon), latest({}, null)], [noon - 3 * 60_000, noon, null], "the latest run of any account speaks for all");
+});
+
+test("DSH-52 An account can be given a time limit: none unless set, and the longest unread group goes first", () => {
+  const groups = [group(0, "123456789"), group(1, "222222222"), group(2, "333333333")];
+  const job = (timeout?: number, reads?: Record<string, number>) => plan({ ...set, reads, accounts: [{ ...set.accounts[0], timeout }], setup: { groups } }, []).accounts[0];
+  assert.deepEqual([job().timeout, job(0).timeout, job(20).timeout], [-1, -1, 20]);
+  assert.deepEqual(job(20, { "123456789": 5, "222222222": 2 }).groups.map((g) => g.key), ["333333333", "222222222", "123456789"]);
 });

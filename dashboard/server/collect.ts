@@ -5,7 +5,7 @@
  * An account that is refused is marked and left alone until the owner has it checked and it reads again.
  */
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import type { Detail } from "../../backend/src/shared/detail.ts";
@@ -17,8 +17,8 @@ import type { stateFile } from "./state.ts";
 export const NEW_POSTS = "facebook-posts-new.json";
 
 type Group = { key?: string; id: number; name: string; link: string; fid: string; on: boolean; owner: number | null; gone?: boolean };
-type Account = { id: number; name: string; on: boolean; user: string };
-export type Job = { accounts: { name: string; user: string; groups: { key: string; name: string; link: string; fid: string }[] }[]; limit: number; minutes: number; known_in_row: number; age_days: number; known_ids: string[]; known_texts: string[]; /** Only try whether the one account can read. */ check?: boolean };
+type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit; none when not above 0. */ timeout?: number };
+export type Job = { accounts: { name: string; user: string; timeout: number; groups: { key: string; name: string; link: string; fid: string }[] }[]; limit: number; minutes: number; known_in_row: number; age_days: number; known_ids: string[]; known_texts: string[]; /** Only try whether the one account can read. */ check?: boolean };
 export type Line = { post?: { post_id: string; text: string; author_name?: string | null; created_time?: string | null; permalink?: string | null; image_urls?: string[] }; group?: string; at?: string; held?: string; read?: string; why?: string; stop?: string; network?: boolean; account?: string; ok?: boolean; reading?: string };
 /** Runs the reader: every line it prints goes to `line`. Resolves when it has ended, with its exit code. */
 export type Reader = (job: Job, line: (l: Line) => void, off: AbortSignal) => Promise<{ code: number | null; log: string }>;
@@ -64,9 +64,12 @@ export function plan(data: Record<string, unknown>, posts: Collected[]) {
     const link = g.link || g.key || "";
     // a number the page made up while it could not ask Facebook is not the group's
     const fid = !/^\d+$/.test(link) && g.fid === lookUp(link).fid ? "" : g.fid;
-    const of = mine.get(a.id) ?? mine.set(a.id, { name: a.name, user: a.user, groups: [] }).get(a.id)!;
+    const of = mine.get(a.id) ?? mine.set(a.id, { name: a.name, user: a.user, timeout: a.timeout && a.timeout > 0 ? a.timeout : -1, groups: [] }).get(a.id)!;
     of.groups.push({ key: g.key ?? link, name: g.name, link, fid });
   });
+  // the longest unread first, so an account that runs out of time does not leave the same groups every visit
+  const reads = (data.reads ?? {}) as Record<string, number>;
+  for (const a of mine.values()) a.groups.sort((x, y) => (reads[x.key] ?? 0) - (reads[y.key] ?? 0));
   return { accounts: [...mine.values()], held };
 }
 
@@ -98,6 +101,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     const job: Job = { accounts, limit: stop.posts, minutes: stop.minutes, known_in_row: stop.known, age_days: stop.age,
       known_ids: all.flatMap((p) => p.url?.match(/\/(?:posts|permalink)\/(\d+)/)?.slice(1) ?? []), known_texts: all.map((p) => p.text) };
     const result: Visit = { at, running: true, added: 0, held };
+    const reads: Record<string, number> = {};
     const tried: Detail["tried"] = [];
     const fail = (why: string, raw?: string) => { result.error = { module: "Pipeline", version: "Facebook reader", step: "Collecting posts", input: {}, tried: [...tried], why, time: new Date(now()).toISOString(), raw }; };
     const save = (more: Record<string, unknown> = {}) => state.patch({ set: { visit: result, ...more } });
@@ -108,7 +112,11 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     let row = added.filter((p) => p.source === `dashboard-${day}`).length, blocked = false;
     const line = (l: Line) => {
       if (l.held) { held.push(`${l.held}: ${l.why}`); return; }
-      if (l.reading && l.account) { current = { user: l.account, group: l.reading }; ran[l.account] = { at: now(), added: ran[l.account]?.added ?? 0 }; return; }
+      if (l.reading && l.account) {
+        const key = accounts.find((a) => a.user === l.account)?.groups.find((g) => g.name === l.reading)?.key;
+        if (key) reads[key] = now();
+        current = { user: l.account, group: l.reading }; ran[l.account] = { at: now(), added: ran[l.account]?.added ?? 0 }; return;
+      }
       if (l.read) { if (current) ran[current.user].at = now(); tried.push({ what: l.read, result: `read with ${(l as { account?: string }).account}` }); return; }
       if (l.stop) {
         blocked = !l.network;
@@ -137,7 +145,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     current = null;
     result.running = false;
     if (result.error) result.error.tried.push(...held.map((h) => ({ what: h, result: "held back" })));
-    save({ runs: { ...(state.read().data.runs as Runs | undefined), ...ran }, ...(blocked && { collecting: null }) });
+    save({ runs: { ...(state.read().data.runs as Runs | undefined), ...ran }, reads: { ...(state.read().data.reads as Record<string, number> | undefined), ...reads }, ...(blocked && { collecting: null }) });
   }
 
   return {
@@ -151,7 +159,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     /** What is being read now, and when each account last did. Asked for often, so nothing is written for it. */
     status() {
       const { data } = state.read();
-      return { busy: !!off, running: current, runs: { ...(data.runs as Runs | undefined), ...ran }, last: (data.visit as Visit | undefined)?.at ?? null, now: now() };
+      return { busy: !!off, running: current, runs: { ...(data.runs as Runs | undefined), ...ran }, last: (data.visit as Visit | undefined)?.at ?? null, now: now(), /** Changes when posts were added. */ stamp: existsSync(file) ? statSync(file).mtimeMs : 0 };
     },
     /** The owner asks whether a marked account reads again. One try, and only when asked. */
     async check(user: string): Promise<{ ok: boolean; why: string }> {
@@ -163,7 +171,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       // its own groups first, then any: the page of a group is where an account is tried
       const groups = plan({ ...data, refused: {}, strategy: "Single", single: account.id, accounts: [{ ...account, on: true }] }, all).accounts[0]?.groups ?? [];
       const own = plan({ ...data, refused: {} }, all).accounts.find((a) => a.user === user)?.groups ?? [];
-      const job: Job = { check: true, accounts: [{ name: account.name, user, groups: [...own, ...groups] }], limit: 1, minutes: 1, known_in_row: 1, age_days: 1, known_ids: [], known_texts: [] };
+      const job: Job = { check: true, accounts: [{ name: account.name, user, timeout: -1, groups: [...own, ...groups] }], limit: 1, minutes: 1, known_in_row: 1, age_days: 1, known_ids: [], known_texts: [] };
       let said: Line = {};
       checking = true;
       try { await read(job, (l) => { if (l.ok || l.stop) said = l; }, new AbortController().signal); }

@@ -33,6 +33,8 @@
 - [x] 0.29 Listings chart by day or by hour; tests for DSH-49 pass
 - [x] 0.30 Show whether collecting runs, overall and per account; tests for DSH-50 pass
 - [x] 0.31 Refresh button on every page; checked in the running app; note updated
+- [x] 0.32 Time limit per account, longest unread first; tests for DSH-52 pass
+- [x] 0.33 The page looks for new posts every 15 seconds; checked in the running app; note updated
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 
