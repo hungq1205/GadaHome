@@ -41,14 +41,16 @@ export function RunStatus() {
     return () => { live = false; clearInterval(every); removeEventListener(REFRESHED, look); document.removeEventListener("visibilitychange", look); };
   }, []);
   if (!s) return null;
-  const on = db.collecting, trouble = !!db.visit?.error || db.accounts.some((a) => db.refused[a.user]);
+  const on = db.collecting, marked = db.accounts.filter((a) => db.refused[a.user]), trouble = !!db.visit?.error || marked.length > 0;
+  // which accounts are refused, and what Facebook said of each
+  const wrong = marked.map((a) => `${a.name}: ${db.refused[a.user].why}`).join(". ") || db.visit?.error?.why;
   const state = runState(s.busy, on);
   const Icon = s.busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiZzzLine : RiStopCircleLine;
   const tone = s.busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary";
   const at = latest(s.runs, s.last), last = !s.busy && at ? ago(at, s.now) : "";
   return (
     <DialogTrigger isOpen={shown} onOpenChange={setShown}>
-      <Hint label={trouble && !s.busy ? db.visit?.error?.why ?? "An account is blocked" : state}>
+      <Hint label={trouble && !s.busy ? wrong ?? state : state}>
         <Button aria-label={`Collecting: ${state}${last && `, last ran ${last} ago`}`} className={cx(bare, "flex h-9 items-center gap-1.5 px-2 text-body-2-medium text-text-secondary tabular-nums")}>
           {last}<Icon className={cx("size-4.5", tone)} aria-hidden />
         </Button>
@@ -80,7 +82,7 @@ function Accounts({ s, onPick }: { s: Status; onPick: (id: number) => void }) {
         {/* posts new to us in the visit under way, or in the account's last one */}
         {run && <Hint label="New posts"><span className="shrink-0 text-body-2-medium text-text-primary tabular-nums">+{run.added}</span></Hint>}
         <span className="shrink-0 text-body-2-regular text-text-secondary tabular-nums">{!reading && run ? ago(run.at, s.now) : ""}</span>
-        {a.on && <Hint label={say}><Mark role="img" aria-label={say} className={cx("size-4.5", colour)} /></Hint>}
+        {(a.on || blocked) && <Hint label={say}><Mark role="img" aria-label={say} className={cx("size-4.5", colour)} /></Hint>}
       </button>
     );
   };

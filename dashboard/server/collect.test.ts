@@ -87,6 +87,8 @@ test("DSH-47 A refused account is marked and left alone: its groups wait, and no
   await x.it.tick();
   const data = x.state.read().data, two = { id: 2, name: "hai", on: true, user: "100000000000002" };
   assert.equal((data.refused as Record<string, { why: string }>)["100000000000001"].why, "Facebook asks it to prove who it is");
+  const { why, input } = (data.visit as { error: { why: string; input: unknown } }).error;
+  assert.deepEqual([why, input], [`Account ${set.accounts[0].name}: Facebook asks it to prove who it is. Collecting was turned off`, { account: set.accounts[0].name }]);
   const next = plan({ ...data, strategy: "Round robin", accounts: [...set.accounts, two], setup: { groups: [group(0, "123456789"), group(1, "222222222")] } }, []);
   assert.deepEqual(next.accounts.map((a) => [a.user, a.groups.map((g) => g.link)]), [["100000000000002", ["222222222"]]]);
   assert.equal(next.held.length, 1);
