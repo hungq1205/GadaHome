@@ -22,7 +22,7 @@ rooms gives three entries with the same `source_id` and `unit` 0, 1 and 2.
 | `source` | which app or crawl, such as `facebook`; letters, digits, `.`, `-`, `_` | yes |
 | `source_id` | the post's id there, as text | yes |
 | `unit` | which home of the post, from 0 | no, 0 |
-| `kind` | `house`, `apartment`, `room`, `shared_bed` | yes |
+| `kind` | `house`, `room`, `shared_bed` | yes |
 | `text` | the post's words | yes |
 | `lat`, `lon` | the map point; both or neither | no |
 | `place_match` | `building`, `street`, `area`, `district`, `none`; a point picked by hand is `building` | no |

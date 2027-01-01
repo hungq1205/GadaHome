@@ -6,7 +6,7 @@ import { noPhones } from './phones.ts';
 export const VERSION = 1;
 export const HOMES_FORMAT = 'gada-homes', PLACES_FORMAT = 'gada-places';
 
-export const HOME_KINDS = ['house', 'apartment', 'room', 'shared_bed'] as const;
+export const HOME_KINDS = ['house', 'room', 'shared_bed'] as const;
 export const PLACE_MATCHES = ['building', 'street', 'area', 'district', 'none'] as const;
 
 // Every fact of a home, by what its value may be. null or left out = the post did not say.

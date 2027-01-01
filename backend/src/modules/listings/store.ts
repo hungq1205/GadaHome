@@ -6,8 +6,9 @@ import { noPhones } from '../../shared/phones.ts';
 
 export const RENTAL_KINDS = new Set(['house', 'room', 'shared_bed']);
 const COLUMNS = ['address', 'district', 'price_from', 'price_to', 'negotiable', 'area_m2', 'bedrooms', 'bathrooms', 'floors', 'on_floor', 'furnishing',
-  'private_bathroom', 'washer', 'elevator', 'balcony_or_yard', 'car_access', 'motorbike_parking', 'landlord_free', 'pets', 'layout', 'building'] as const;
-const NUMBERS = new Set(['price_from', 'price_to', 'area_m2', 'bedrooms', 'bathrooms', 'floors', 'on_floor']);
+  'private_bathroom', 'washer', 'elevator', 'balcony_or_yard', 'car_access', 'motorbike_parking', 'landlord_free', 'pets', 'layout', 'building',
+  'private_kitchen', 'parking_fee', 'contract_months', 'lease_takeover', 'short_stay'] as const;
+const NUMBERS = new Set(['price_from', 'price_to', 'area_m2', 'bedrooms', 'bathrooms', 'floors', 'on_floor', 'parking_fee', 'contract_months']);
 export type Unit = Record<string, unknown>;
 
 /** SQL for the newest post a listing came from (`id` is a column or a $ mark). */
@@ -21,7 +22,8 @@ export function toRecord(unit: Unit) {
     const value = noPhones(raw);
     if (key === 'type' || key === 'phones' || value === null || value === undefined || value === '') continue;
     const known = (COLUMNS as readonly string[]).includes(key);
-    if (known && NUMBERS.has(key) && !(typeof value === 'number' && value > 0)) details[key + '_text'] = value;
+    // a parking fee of 0 says parking is free
+    if (known && NUMBERS.has(key) && !(typeof value === 'number' && (value > 0 || (value === 0 && key === 'parking_fee')))) details[key + '_text'] = value;
     else if (known) columns[key] = value;
     else details[key] = value;
   }
@@ -45,6 +47,23 @@ export async function addListing(db: pg.ClientBase, id: string, unit: Unit, spot
     [...values, spot.lon, spot.lat]);
   const byHand = (await db.query('SELECT change FROM overrides WHERE listing_id = $1', [id])).rows[0]?.change;
   if (byHand) await apply(db, id, byHand);
+}
+
+/** Adds the home, or when it is already there takes the new values. Changes by hand stay, and so does hidden or expired. */
+export async function saveListing(db: pg.ClientBase, id: string, unit: Unit, spot: Spot, status: string, postedAt: string | null): Promise<'added' | 'updated'> {
+  if (!(await db.query('SELECT 1 FROM listings WHERE id = $1', [id])).rowCount) { await addListing(db, id, unit, spot, status, postedAt); return 'added'; }
+  const { columns, details, phones } = toRecord(unit);
+  const names = ['kind', ...COLUMNS, 'phones', 'details', 'place_match'];
+  const values: unknown[] = [id, unit.type, ...COLUMNS.map(c => columns[c] ?? null), phones, details, spot.match];
+  const sets = names.map((name, i) => `${name} = $${i + 2}`);
+  sets.push(`geom = ST_SetSRID(ST_MakePoint($${values.push(spot.lon)}::float8, $${values.push(spot.lat)}::float8), 4326)`);
+  sets.push(`posted_at = greatest(posted_at, $${values.push(postedAt)}::timestamptz)`);
+  const now = '$' + values.push(status);
+  sets.push(`status = CASE WHEN ${now} = 'hidden' THEN 'hidden' WHEN status IN ('hidden', 'expired') THEN status ELSE ${now} END`, 'updated_at = now()');
+  await db.query(`UPDATE listings SET ${sets.join(', ')} WHERE id = $1`, values);
+  const byHand = (await db.query('SELECT change FROM overrides WHERE listing_id = $1', [id])).rows[0]?.change;
+  if (byHand) await apply(db, id, byHand);
+  return 'updated';
 }
 
 /** The same words posted again: the listing is still on offer, so it takes the newer date, and comes back if it had expired. */

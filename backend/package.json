@@ -9,6 +9,8 @@
   "scripts": {
     "migrate": "node src/shared/migrate.ts",
     "import": "node src/modules/intake/import-cli.ts",
+    "load:homes": "node src/modules/intake/load-cli.ts",
+    "load:places": "node src/modules/places/load-cli.ts",
     "start": "node src/main.ts",
     "test": "node --test --test-concurrency=1 test/*.test.ts"
   },

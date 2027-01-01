@@ -126,6 +126,7 @@ const OWNS: Record<string, string> = {
   reports: 'modules/moderation/reports.ts', blocked_phones: 'modules/moderation/reports.ts', jobs: 'shared/runner.ts',
   raw_posts: 'modules/intake/pipeline.ts', extractions: 'modules/intake/pipeline.ts', listing_sources: 'modules/intake/pipeline.ts',
   migrations: 'shared/migrate.ts',
+  places: 'modules/places/store.ts',
 };
 
 test('ARC-08 One writer for each table: each table is written by one file only', async () => {
