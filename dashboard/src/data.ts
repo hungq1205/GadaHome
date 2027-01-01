@@ -207,7 +207,7 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 /** One round of reading the groups. `held`: the groups left out, and why. */
 export type Visit = { at: number; /** When it was over. */ ended?: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
 /** One thing that happened while collecting. `more` are further lines of the same thing, `raw` what Facebook or the reader said. */
-export type LogEntry = { at: number; type: "start" | "group" | "held" | "end" | "error"; account?: string; group?: string; text: string; raw?: string; more?: string[] };
+export type LogEntry = { at: number; type: "start" | "group" | "held" | "end" | "error"; /** The visit it belongs to: when that began. */ session?: number; account?: string; group?: string; text: string; raw?: string; more?: string[]; /** Posts new to us. */ added?: number; /** The group is still being read. */ running?: boolean };
 export type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit. Left out: no limit. */ timeout?: number };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */

@@ -85,13 +85,13 @@ export function due(data: Record<string, unknown>, now: number) {
 const readList = (path: string): Collected[] => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : []);
 
 /** How much of the log is kept. */
-export const LOG_KEPT = 400;
+export const LOG_KEPT = 600;
 
 export function collector(dir: string, state: ReturnType<typeof stateFile>, read: Reader = reader, now = Date.now) {
   let off: AbortController | null = null, checking = false;
   let current: { user: string; group: string } | null = null, ran: Runs = {};
-  // the group being read, until the reader says it is done with it
-  let open: { account: string; group: string; before: number } | null = null;
+  // how many posts the visit had when the group being read was begun
+  let open: { before: number } | null = null;
   // what the visit under way was told to read, and whether another is wanted at once because that changed
   let going: { job: Job; all: Collected[] } | null = null, again = false;
   /** True when something the visit under way was told to read has been switched off, removed or given away. */
@@ -108,9 +108,16 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
   /** Adds to the log. One that says the same as the last only moves its time. */
   const note = (entry: Omit<LogEntry, "at">) => {
     const log = [...((state.read().data.log as LogEntry[] | undefined) ?? [])], last = log.at(-1);
-    if (last && last.type === entry.type && last.text === entry.text && last.account === entry.account && last.group === entry.group) log.pop();
+    if (last && last.type === entry.type && last.text === entry.text && last.account === entry.account && last.group === entry.group && last.session === entry.session) log.pop();
     log.push({ at: now(), ...entry });
     state.patch({ set: { log: log.slice(-LOG_KEPT) } });
+  };
+  /** Brings the entry of the group being read up to date. */
+  const amend = (more: Partial<LogEntry>) => {
+    const log = [...((state.read().data.log as LogEntry[] | undefined) ?? [])], i = log.map((e) => !!e.running).lastIndexOf(true);
+    if (i < 0) return;
+    log[i] = { ...log[i], ...more };
+    state.patch({ set: { log } });
   };
   const watch = (data: Record<string, unknown>) => {
     const accounts = (data.accounts as Account[] | undefined) ?? [];
@@ -144,26 +151,27 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     // what was read so far is kept as it goes, so a restart does not lose it
     const progress = () => ({ runs: { ...(state.read().data.runs as Runs | undefined), ...ran }, reads: { ...(state.read().data.reads as Record<string, number> | undefined), ...reads } });
     save();
-    if (accounts.length) note({ type: "start", text: `Visit started: ${accounts.map((a) => `${a.name}, ${a.groups.length} ${a.groups.length === 1 ? "group" : "groups"}`).join("; ")}`, ...(held.length && { more: [...held] }) });
+    if (accounts.length) note({ type: "start", session: at, text: `Visit started: ${accounts.map((a) => `${a.name}, ${a.groups.length} ${a.groups.length === 1 ? "group" : "groups"}`).join("; ")}`, ...(held.length && { more: [...held] }) });
     going = { job, all };
     ran = {};
     off = new AbortController();
     const day = new Date(at + 7 * 3600_000).toISOString().slice(0, 10);
     let row = added.filter((p) => p.source === `dashboard-${day}`).length, blocked = false;
     const line = (l: Line) => {
-      if (l.held) { held.push(`${l.held}: ${l.why}`); note({ type: "held", group: l.held, text: `Not read: ${l.why}` }); return; }
+      if (l.held) { held.push(`${l.held}: ${l.why}`); note({ type: "held", session: at, group: l.held, text: `Not read: ${l.why}` }); return; }
       if (l.reading && l.account) {
         const key = accounts.find((a) => a.user === l.account)?.groups.find((g) => g.name === l.reading)?.key;
         if (key) reads[key] = now();
         current = { user: l.account, group: l.reading }; ran[l.account] = { at: now(), added: ran[l.account]?.added ?? 0 };
-        open = { account: accounts.find((a) => a.user === l.account)?.name ?? "", group: l.reading, before: result.added };
+        open = { before: result.added };
+        note({ type: "group", session: at, account: accounts.find((a) => a.user === l.account)?.name, group: l.reading, added: 0, running: true, text: "Reading now" });
         save(progress());
         return;
       }
       if (l.read) {
         if (current) ran[current.user].at = now();
         tried.push({ what: l.read, result: `read with ${l.account}` });
-        note({ type: "group", account: l.account, group: l.read, text: `${l.new ?? result.added - (open?.before ?? 0)} new. Stopped: ${l.why ?? "done"}` });
+        amend({ running: false, added: l.new ?? result.added - (open?.before ?? 0), text: `Stopped: ${l.why ?? "done"}` });
         open = null;
         save(progress());
         return;
@@ -177,7 +185,8 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
           : why && who ? `Account ${who}: ${why}. Collecting was turned off`
           : `Facebook did not answer ${who ? `account ${who} ` : ""}as expected, so collecting was turned off`, l.stop, { ...(who && { account: who }), ...(group && { group }) });
         if (why) mark(l.account!, { at: now(), why });
-        note({ type: "error", account: who, group, text: result.error!.why, raw: l.stop.slice(0, 600) });
+        amend({ running: false, text: "Cut short by the error" });
+        note({ type: "error", session: at, account: who, group, text: result.error!.why, raw: l.stop.slice(0, 600) });
         open = null;
         return;
       }
@@ -189,6 +198,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       renameSync(`${file}.new`, file);
       result.added++;
       if (current) ran[current.user].added++;
+      if (open) amend({ added: result.added - open.before });
     };
     try {
       if (!accounts.length) {
@@ -197,13 +207,13 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       }
       else {
         const { code, log } = await read(job, line, off.signal);
-        if (code !== 0 && !result.error && !off.signal.aborted) { blocked = true; fail("The reader broke off, so collecting was turned off", log); note({ type: "error", text: result.error!.why, raw: log.slice(-600) }); }
+        if (code !== 0 && !result.error && !off.signal.aborted) { blocked = true; fail("The reader broke off, so collecting was turned off", log); note({ type: "error", session: at, text: result.error!.why, raw: log.slice(-600) }); }
       }
-    } catch (e) { blocked = true; fail("The reader could not run, so collecting was turned off", (e as Error).message); note({ type: "error", text: result.error!.why, raw: (e as Error).message.slice(0, 600) }); }
+    } catch (e) { blocked = true; fail("The reader could not run, so collecting was turned off", (e as Error).message); note({ type: "error", session: at, text: result.error!.why, raw: (e as Error).message.slice(0, 600) }); }
     const cut = off?.signal.aborted ? (again ? "what it was reading was switched off or removed" : "collecting was switched off") : null;
-    if (open && (cut || result.error)) note({ type: "group", account: open.account, group: open.group, text: `${result.added - open.before} new. Cut short: ${cut ?? "the visit ended here"}` });
+    if (open) amend({ running: false, text: `Cut short: ${cut ?? "the visit ended here"}` });
     open = null;
-    if (accounts.length) note({ type: "end", text: `Visit ${cut ? "stopped" : result.error ? "ended with an error" : "finished"}: ${result.added} new${cut ? `, ${cut}` : ""}` });
+    if (accounts.length) note({ type: "end", session: at, added: result.added, text: `Visit ${cut ? "stopped" : result.error ? "ended with an error" : "finished"}: ${result.added} new${cut ? `, ${cut}` : ""}` });
     off = null;
     going = null;
     current = null;
@@ -261,7 +271,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     /** A visit the server did not live to end is not still running. */
     settle() {
       const v = state.read().data.visit as Visit | undefined;
-      if (v?.running && !off) { state.patch({ set: { visit: { ...v, running: false, ended: now() } } }); note({ type: "end", text: `Visit cut short: the dashboard restarted. ${v.added} new` }); }
+      if (v?.running && !off) { state.patch({ set: { visit: { ...v, running: false, ended: now() } } }); amend({ running: false, text: "Cut short: the dashboard restarted" }); note({ type: "end", session: v.at, added: v.added, text: `Visit cut short: the dashboard restarted. ${v.added} new` }); }
     },
   };
 }
