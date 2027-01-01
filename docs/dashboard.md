@@ -41,6 +41,7 @@ checks its requirements until the specs go live.
 
 ## Not tested
 
+- DSH-51 The owner can refresh a page: a button on the page; checked in the browser
 - DSH-45 A missing photo is crossed out: what a box looks like; checked by eye in the browser
 - DSH-01 Post beside what was read: no test yet
 - DSH-02 Only doubtful posts ask for a person: no test yet
