@@ -1,12 +1,31 @@
 import { useEffect, useState } from "react";
-import { RiCloudOffLine, RiDownloadCloud2Line, RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiPauseCircleLine } from "@remixicon/react";
+import { RiCloudOffLine, RiDownloadCloud2Line, RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiPauseCircleLine, RiRefreshLine } from "@remixicon/react";
 import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { cx } from "@/utils/cx";
+import { loadCollected } from "./collected";
 import { db } from "./data";
+import { Hint } from "./marks";
 import { ago } from "./when";
 
 type Status = { busy: boolean; running: { user: string; group: string } | null; runs: Record<string, { at: number; added: number }>; last: number | null; now: number };
+
+const REFRESHED = "gada-refreshed";
+/** Reads the posts and the settings again now, without waiting for the page to notice a change. */
+export function Refresh() {
+  const [busy, setBusy] = useState(false);
+  const again = async () => {
+    setBusy(true);
+    await loadCollected();
+    dispatchEvent(new Event(REFRESHED));
+    setBusy(false);
+  };
+  return (
+    <Hint label="Refresh"><Button aria-label="Refresh" isDisabled={busy} onPress={() => void again()} className="grid size-9 cursor-pointer place-items-center rounded-2lg border border-border-button-default bg-background-primary-default text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+      <RiRefreshLine className={cx("size-4.5", busy && "animate-spin")} aria-hidden />
+    </Button></Hint>
+  );
+}
 
 /** At the top right of every page: whether collecting runs and when it last did. Opened, the same for each account. */
 export function RunStatus() {
@@ -16,7 +35,8 @@ export function RunStatus() {
     const look = () => { if (!document.hidden) void fetch("/collected/status").then(async (r) => { if (r.ok && live) setS(await r.json()); }).catch(() => {}); };
     look();
     const every = setInterval(look, 5000);
-    return () => { live = false; clearInterval(every); };
+    addEventListener(REFRESHED, look);
+    return () => { live = false; clearInterval(every); removeEventListener(REFRESHED, look); };
   }, []);
   if (!s) return null;
   const on = db.collecting, trouble = !!db.visit?.error || db.accounts.some((a) => db.refused[a.user]);

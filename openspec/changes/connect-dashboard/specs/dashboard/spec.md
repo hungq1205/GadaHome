@@ -431,3 +431,11 @@ Every page SHALL show at the top right whether collecting is running and how lon
 #### Scenario: A visit under way
 - **WHEN** an account is reading a group
 - **THEN** the page shows running, and opened, which account reads which group
+
+### Requirement: DSH-51 The owner can refresh a page
+Every page SHALL offer, before its other buttons at the top right, one that reads the posts and settings again at once.
+
+#### Scenario: During a visit
+- **GIVEN** a visit has found posts and not ended
+- **WHEN** the owner refreshes
+- **THEN** those posts are listed
