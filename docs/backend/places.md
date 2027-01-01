@@ -33,7 +33,7 @@ flowchart LR
 
 **Limits:** the same place from two maps is stored twice; hide one by hand. A place that a newer file leaves out stays. There is no page to change places here: nothing calls `addPlace` or `changePlace` yet. The dashboard's Map tab is being built separately and writes the file.
 
-**Not measured:** how the map behaves with thousands of places. It draws one marker each.
+The website draws only the places in view ([search notes](../web/search.md)). It still downloads the whole file.
 
 ## What it is made of
 

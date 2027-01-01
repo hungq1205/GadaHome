@@ -29,7 +29,7 @@ export function PlaceWindow({ place, from, homes, onHome, onClose }) {
   const box = useRef(null), win = useRef(null), going = useRef(false), k = KINDS[place.kind], near = nearest(place, homes);
   useLayoutEffect(() => {
     const d = box.current, w = win.current; d.showModal();
-    const a = from.getBoundingClientRect(), b = w.getBoundingClientRect(); w.style.transformOrigin = `${a.left - b.left}px ${a.top - 20 - b.top}px`;
+    const b = w.getBoundingClientRect(), a = from?.getBoundingClientRect() ?? b;   // its marker may have left the view w.style.transformOrigin = `${a.left - b.left}px ${a.top - 20 - b.top}px`;
     play(d.firstElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     play(w, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.015)', opacity: 1, offset: .62 }, { transform: 'none' }], { duration: 400, easing: CSS.out });
     return () => d.close();
