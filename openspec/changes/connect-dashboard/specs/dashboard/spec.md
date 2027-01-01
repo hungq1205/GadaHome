@@ -375,11 +375,11 @@ The photos of a newly collected post SHALL be shown from their links on Facebook
 - **THEN** a placeholder stands in its place
 
 ### Requirement: DSH-43 Posts are listed by time
-The posts page SHALL list posts by when they were posted, the newest first unless the owner turns the order round, and show that time on each.
+The posts page SHALL show when each post was posted and crawled in two columns, each able to order the list newest or oldest first or not at all, and start by newest posted.
 
-#### Scenario: A new visit
-- **WHEN** posts are added
-- **THEN** the most recently posted one is at the top
+#### Scenario: A heading pressed
+- **WHEN** the owner presses a column's heading again and again
+- **THEN** the list is newest first, then oldest first, then in no order
 
 ### Requirement: DSH-44 The list shows placeholders unless asked
 The posts list SHALL show a placeholder for each post's photos unless the owner turns photos in the list on, and an opened post SHALL show its photos either way.

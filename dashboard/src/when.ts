@@ -22,8 +22,16 @@ export const describe = (f: TimeFilter) => (f.when === "all" ? "" : `${f.by === 
 
 /** When a post was written, or when it was collected where that is not known. */
 export const written = (p: Post) => p.posted ?? p;
-/** Sorts posts by when they were written: the newest first, or the oldest. `day` counts back from today. */
-export const byTime = (newest: boolean) => (a: Post, b: Post) => (newest ? 1 : -1) * (written(a).day - written(b).day || written(b).time.localeCompare(written(a).time));
+/** Which time a list is ordered by, and which way. */
+export type Order = { by: "posted" | "crawled"; newest: boolean };
+/** A heading pressed: newest first, then oldest first, then no order. */
+export const nextOrder = (now: Order | null, by: Order["by"]): Order | null => (now?.by !== by ? { by, newest: true } : now.newest ? { by, newest: false } : null);
+/** Sorts posts by one of the two times. `day` counts back from today. A post with no time of posting goes last either way. */
+export const byTime = ({ by, newest }: Order) => (a: Post, b: Post) => {
+  const x = by === "posted" ? a.posted : a, y = by === "posted" ? b.posted : b;
+  if (!x || !y) return x ? -1 : y ? 1 : 0;
+  return (newest ? 1 : -1) * (x.day - y.day || y.time.localeCompare(x.time));
+};
 
 /** Reading now, on and between visits, or switched off. */
 export const runState = (busy: boolean, on: boolean) => (busy ? "Running" : on ? "Resting" : "Stopped");

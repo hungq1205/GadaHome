@@ -1,12 +1,12 @@
 import { RiFlaskLine } from "@remixicon/react";
 import { ErrorDetail } from "./ErrorDetail";
 import { Playground } from "./Playground";
-import { RiDeleteBinLine, RiSortAsc, RiSortDesc } from "@remixicon/react";
+import { RiDeleteBinLine, RiArrowDownLine, RiArrowUpLine } from "@remixicon/react";
 import { between, byDay, trashPosts } from "./data";
 import { Tick } from "./Tick";
 import { Trash } from "./Trash";
 import { TimePick } from "./TimePick";
-import { ANY, byHour, byTime, describe, inTime, written } from "./when";
+import { ANY, byHour, byTime, describe, inTime, nextOrder, type Order, written } from "./when";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
@@ -220,10 +220,20 @@ const reveal = (e: HTMLElement | null) => { if (matchMedia("(min-width:40rem)").
 function Posts() {
   const [sel, setSel] = useState<Set<number>>(new Set()), last = useRef<string | null>(null);
   const [f, setF] = useState<(typeof FILTERS)[number]>("All"), [q, setQ] = useState(""), [open, setOpen] = useState<number | null>(null), [li, setLi] = useState(0), [n, setN] = useState(25);
-  const [time, setTime] = useState(ANY), [asked, setAsked] = useState<number[] | null>(null), [newest, setNewest] = useState(true);
+  const [time, setTime] = useState(ANY), [asked, setAsked] = useState<number[] | null>(null), [order, setOrder] = useState<Order | null>({ by: "posted", newest: true });
   const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)) && inTime(p, time));
-  const list = base.filter((p) => inFilter(p, f)).sort(byTime(newest)), waiting = db.posts.filter((p) => p.waiting).length;
-  const cols = "sm:grid-cols-[minmax(0,1fr)_1.5rem_7rem_6rem_1.25rem] lg:grid-cols-[minmax(0,1.6fr)_1.5rem_7.5rem_minmax(0,0.8fr)_6rem_1.25rem]";
+  const found = base.filter((p) => inFilter(p, f)), list = order ? found.sort(byTime(order)) : found, waiting = db.posts.filter((p) => p.waiting).length;
+  const cols = "sm:gap-x-3 sm:grid-cols-[minmax(0,1fr)_1.5rem_5rem_4rem_4.25rem_4.5rem_1.25rem] xl:grid-cols-[minmax(0,1.6fr)_1.5rem_7rem_minmax(0,0.8fr)_5rem_4.5rem_4.5rem_1.25rem]";
+  /** A column's heading: no arrow while it does not order the list. */
+  const heading = (by: Order["by"], label: string) => {
+    const on = order?.by === by ? order : null, Arrow = on?.newest ? RiArrowDownLine : RiArrowUpLine;
+    return (
+      <button type="button" aria-label={`${label}: ${on ? (on.newest ? "newest first" : "oldest first") : "not ordered"}`} onClick={() => { setOrder(nextOrder(order, by)); setOpen(null); setN(25); }}
+        className={cx("flex h-8 cursor-pointer items-center gap-0.5 rounded-md text-body-2-medium outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring", on ? "text-text-primary" : "text-text-secondary")}>
+        {label}{on && <Arrow className="size-4" aria-hidden />}
+      </button>
+    );
+  };
   // only what is on screen can be deleted, never a post a filter has since hidden
   const shown = list.slice(0, n), chosen = list.filter((p) => sel.has(p.id)).map((p) => p.id), pageTicked = shown.length > 0 && shown.every((p) => sel.has(p.id));
   const select = (id: number, shift: boolean) => {
@@ -253,15 +263,19 @@ function Posts() {
         <Seg label="Status" marks={MARKS} value={f} options={FILTERS} onChange={(v) => { setF(v); setOpen(null); setN(25); }} count={(x) => base.filter((p) => inFilter(p, x)).length} />
         <TimePick value={time} onChange={(v) => { setTime(v); setOpen(null); setN(25); }} />
         <div className="ms-auto flex gap-2 max-lg:w-full">
-          <Hint label={newest ? "Newest first" : "Oldest first"}><Button size="small" variant="secondary" aria-label={newest ? "Newest first" : "Oldest first"} leadingIcon={newest ? RiSortDesc : RiSortAsc} onClick={() => { setNewest(!newest); setOpen(null); setN(25); }} /></Hint>
-          <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1" />
+            <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1" />
           <ScopeSelect className="w-56 max-lg:flex-1" />
         </div>
       </div>
       <Shell>
         <Panel className="divide-y divide-border-button-default">
-          {shown.length > 0 && <div className="flex items-center gap-2 px-3 py-1"><Tick label="Select all shown" state={pageTicked ? true : chosen.length ? "some" : false} onPick={() => { setSel(new Set(pageTicked ? [] : shown.map((p) => p.id))); last.current = null; }} />
-            {pageTicked && chosen.length < list.length && <Button size="small" variant="secondary" onClick={() => setSel(new Set(list.map((p) => p.id)))}>Select all {list.length} matching</Button>}
+          {shown.length > 0 && <div className="flex items-center ps-3"><Tick label="Select all shown" state={pageTicked ? true : chosen.length ? "some" : false} onPick={() => { setSel(new Set(pageTicked ? [] : shown.map((p) => p.id))); last.current = null; }} />
+            <div className={cx("grid min-h-10 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4", cols)}>
+              <span>{pageTicked && chosen.length < list.length && <Button size="small" variant="secondary" onClick={() => setSel(new Set(list.map((p) => p.id)))}>Select all {list.length} matching</Button>}</span>
+              <span className="flex gap-3 sm:hidden">{heading("posted", "Posted")}{heading("crawled", "Crawled")}</span>
+              <span className="max-sm:hidden" /><span className="max-sm:hidden" /><span className="max-xl:hidden" /><span className="max-sm:hidden" />
+              <span className="max-sm:hidden">{heading("posted", "Posted")}</span><span className="max-sm:hidden">{heading("crawled", "Crawled")}</span><span className="max-sm:hidden" />
+            </div>
           </div>}
           {shown.map((p) => {
             const l = p.waiting || p.failed ? undefined : p.listings[0], on = open === p.id, more = p.listings.length - 1;
@@ -273,12 +287,14 @@ function Posts() {
                   className={cx("grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", cols, on && "bg-background-primary-hover")}>
                   <span className="flex min-w-0 items-center gap-3"><Thumb post={p} /><span className="flex min-w-0 flex-col">
                     <span className="truncate text-body-medium text-text-primary" lang="vi">{p.text}</span>
-                    <span className="truncate text-body-2-regular text-text-secondary">{when(written(p))} · {groupName(ids ? p.seen.find((s) => ids.has(s.group))!.group : p.group)}</span>
+                    <span className="truncate text-body-2-regular text-text-secondary"><span className="sm:hidden">{when(written(p))} · </span>{groupName(ids ? p.seen.find((s) => ids.has(s.group))!.group : p.group)}</span>
                   </span></span>
                   <span className="text-body-regular text-text-secondary max-sm:hidden">{!p.waiting && !p.failed && <KindIcon kind={p.kind} />}</span>
                   <span className="text-end text-body-medium text-text-primary tabular-nums max-sm:hidden">{l ? priceOf(l) : ""}{l && more > 0 && <span className="ms-1.5 text-text-secondary">+{more}</span>}</span>
-                  <span className="truncate text-body-regular text-text-primary max-lg:hidden">{l ? (l.f.address?.v as string) : ""}</span>
+                  <span className="truncate text-body-regular text-text-primary max-xl:hidden">{l ? (l.f.address?.v as string) : ""}</span>
                   <span className="flex items-center gap-1 sm:justify-end">{p.seen.some((s) => s.changed) && <MarkIcon m={MARKS.Updated} className="size-4.5" />}{p.seen.some((s, i) => !s.changed && i < p.seen.length - 1) && <MarkIcon m={MARKS.Duplicate} className="size-4.5" />}<Marks marks={postMarks(p)} /></span>
+                  <span className="text-body-2-regular text-text-secondary tabular-nums max-sm:hidden">{p.posted ? when(p.posted) : ""}</span>
+                  <span className="text-body-2-regular text-text-secondary tabular-nums max-sm:hidden">{when(p)}</span>
                   <RiArrowDownSLine className={cx("size-5 text-foreground-icon-tertiary transition-transform max-sm:hidden", on && "rotate-180")} aria-hidden />
                 </button>
                 </div>

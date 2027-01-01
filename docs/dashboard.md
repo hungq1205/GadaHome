@@ -12,8 +12,8 @@ The owner's page for collected posts, in `dashboard/`. What it must do is in the
 
 ## Order of posts
 
-By when a post was posted, or collected where that is not known, newest first. A button turns it round; the
-choice is not kept.
+Two columns, Posted and Crawled. A heading orders by it: newest, then oldest, then no order. It starts by newest
+posted, and the choice is not kept. A post with no time of posting goes last.
 
 ## Collecting
 
