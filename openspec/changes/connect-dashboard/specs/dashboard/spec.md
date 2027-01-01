@@ -463,12 +463,12 @@ When an account or group being read is switched off or removed, the visit SHALL 
 - **THEN** it is asked nothing more within a few seconds
 
 ### Requirement: DSH-55 A gap can be left between visits
-The owner SHALL be able to set minutes of rest after a visit ends before the next begins, with none unless set.
+The owner SHALL be able to set seconds of rest after a visit ends before the next begins, with none unless set.
 
 #### Scenario: A long visit
-- **GIVEN** a gap of ten minutes
+- **GIVEN** a gap of ten seconds
 - **WHEN** a visit ends after the next one was already due
-- **THEN** the next begins ten minutes after it ended
+- **THEN** the next begins ten seconds after it ended
 
 ### Requirement: DSH-57 The overall status speaks only for enabled accounts
 The top-right status SHALL take running, how long ago and any warning from the accounts switched on only.

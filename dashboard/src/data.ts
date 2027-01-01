@@ -365,7 +365,7 @@ export const db = {
   stop: { known: 3, minutes: 5, posts: 100, age: 3 },
   /** Minutes between two visits. */
   every: 180, from: 6, to: 24, expire: 30,
-  /** Minutes of rest after a visit ends before the next; 0 for none. */
+  /** Seconds of rest after a visit ends before the next; 0 for none. */
   gap: 0,
   /** Which version each module uses. See modules.ts. */
   modules: {} as Record<string, string>,
