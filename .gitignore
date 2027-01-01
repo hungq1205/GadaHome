@@ -63,3 +63,6 @@ __pycache__/
 
 # posts exported from the dashboard
 gada-posts-*
+
+# homes and places fed to the website: they hold phone numbers and post text
+/web/public/data/
