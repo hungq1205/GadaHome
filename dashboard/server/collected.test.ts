@@ -11,6 +11,8 @@ import { keepChanges, putCollected } from "../src/collected.ts";
 import { asText, type Detail } from "../../backend/src/shared/detail.ts";
 import { collected, db, queueOf } from "../src/data.ts";
 import { collectedIn, toCSV, toExport } from "../src/export.ts";
+import { changes } from "../src/shared.ts";
+import { merge } from "./state.ts";
 import { type Collected, joined, type Label, serveCollected } from "./collected.ts";
 
 const locate = createLocator({ streets: { "Phố Trần Vỹ": [[21.04, 105.775]] }, buildings: {}, places: {} });
@@ -49,6 +51,17 @@ test("they can be exported, by the day they were collected", () => {
   const csv = toCSV(db.posts.map(toExport));
   assert.match(csv, /2026-12-22 23:30/); assert.match(csv, /0900 000 001/); assert.match(csv, /Người Mẫu/);
   assert.equal(csv.trim().split("\r\n").length, 1 + 3 + 1 + 1);
+});
+test("DSH-31 Every device sees the same: the schedule, in minutes, and the stop rules are kept and sent", () => {
+  const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  load();
+  const save = keepChanges(store);
+  assert.equal(db.every, 180);
+  db.every = 45; db.stop.posts = 20; save();
+  load(); assert.equal(db.every, 180);
+  keepChanges(store);
+  assert.deepEqual([db.every, db.stop.posts], [45, 20]);
+  assert.equal(merge({}, changes({}, JSON.parse([...kept.values()][0]))!).rules !== undefined, true, "the computer that serves the page keeps them");
 });
 test("DSH-19 Changes outlive the page: what a person changed is there again after the page is closed", () => {
   const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };

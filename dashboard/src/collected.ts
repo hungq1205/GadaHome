@@ -54,7 +54,8 @@ export function putCollected(given: Given, now: [string, string]) {
   const names = [...new Set(given.posts.map((p) => p.group))].sort();
   db.groups = names.map((key, id): Group => ({ key, id, name: given.posts.find((p) => p.group === key)!.group_name || key, link: "", fid: given.posts.find((p) => p.group === key && p.group_id)?.group_id ?? "", on: true, owner: null, folder: null }));
   db.groups.forEach((g) => { if (g.fid) g.link = g.fid; });
-  Object.assign(db, { trash: [], strategy: "Assigned", auto: true, folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true });
+  Object.assign(db, { trash: [], strategy: "Assigned", auto: true, folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true,
+    stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30 });
   db.posts = given.posts.map((p, id): Post => {
     const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
     const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
@@ -76,16 +77,19 @@ const part = (p: Post): Kept => ({ kind: p.kind, listings: p.listings });
 export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   const setup = (): Setup => ({ groups: db.groups, folders: db.folders }), untouched = JSON.stringify(setup());
   const initial = { strategy: "Assigned", auto: true };
+  // when to visit, when to stop and when a listing expires
+  const rules = () => ({ every: db.every, from: db.from, to: db.to, expire: db.expire, stop: { ...db.stop } }), asBefore = JSON.stringify(rules());
   remember();
   const first = new Map(db.posts.map((p) => [p.key!, JSON.stringify(part(p))]));
   try {
-    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup; trash?: Record<string, { at: number }> } & Partial<Pick<typeof db, "accounts" | "single" | "strategy" | "auto" | "modules">>;
+    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup; trash?: Record<string, { at: number }>; rules?: ReturnType<typeof rules> } & Partial<Pick<typeof db, "accounts" | "single" | "strategy" | "auto" | "modules">>;
     for (const k of ["accounts", "single", "strategy", "auto", "modules"] as const) if (kept[k] !== undefined) Object.assign(db, { [k]: kept[k] });
     for (const p of db.posts) if (kept.posts?.[p.key!]) Object.assign(p, kept.posts[p.key!]);
     const binned = (p: Post) => kept.trash?.[p.key!];
     db.trash = db.posts.filter(binned).map((post) => ({ post, at: binned(post)!.at })).sort((a, b) => b.at - a.at);
     db.posts = db.posts.filter((p) => !binned(p));
     db.blocked = new Set(kept.blocked ?? []);
+    Object.assign(db, kept.rules);
     if (kept.setup) {
       const { groups, folders } = kept.setup, mine = db.groups;
       db.folders = folders;
@@ -96,7 +100,7 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   return () => {
     const trash = Object.fromEntries(db.trash.map((t) => [t.post.key!, { at: t.at, url: t.post.url || undefined }]));
     const posts = Object.fromEntries([...db.posts, ...db.trash.map((t) => t.post)].filter((p) => JSON.stringify(part(p)) !== first.get(p.key!)).map((p) => [p.key!, part(p)]));
-    store.setItem(SAVED, JSON.stringify({ posts, blocked: [...db.blocked], ...(JSON.stringify(setup()) !== untouched && { setup: setup() }),
+    store.setItem(SAVED, JSON.stringify({ posts, blocked: [...db.blocked], ...(JSON.stringify(setup()) !== untouched && { setup: setup() }), ...(JSON.stringify(rules()) !== asBefore && { rules: rules() }),
       ...(db.accounts.length && { accounts: db.accounts }), ...(db.single !== null && { single: db.single }), ...(db.strategy !== initial.strategy && { strategy: db.strategy }),
       ...(db.auto !== initial.auto && { auto: db.auto }), ...(Object.keys(db.modules).length && { modules: db.modules }), ...(db.trash.length && { trash }) }));
   };

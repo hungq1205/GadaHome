@@ -348,7 +348,7 @@ export function Configuration() {
           {num("Post age", db.stop.age, (v) => { db.stop.age = v; }, "days")}
         </Panel></Shell>
         <Shell title="Schedule"><Panel className="divide-y divide-border-button-default">
-          {num("Every", db.every, (v) => { db.every = v; }, "hours")}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
+          {num("Every", db.every, (v) => { db.every = v; }, "min")}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
           {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
         </Panel></Shell>
       </div>
