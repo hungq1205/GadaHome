@@ -31,12 +31,12 @@ export function createPipeline(db: pg.Pool, map: NameMap) {
         `INSERT INTO raw_posts (source, source_post_id, url, group_name, poster, poster_url, body, text_hash, posted_at, duplicate_of)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (source, source_post_id) DO NOTHING RETURNING id`,
         [post.source, post.sourceId, post.url, post.group, post.poster, post.posterUrl, post.text, hash, post.postedAt, first]);
-      let rawId: string = inserted.rows[0]?.id;
+      let rawId: string = inserted.rows[0]?.id, joins: string | null = first;
       if (!inserted.rowCount) {
-        // a repost follows its first post, so only a first post is written again
         const kept = update && (await client.query('SELECT id, duplicate_of FROM raw_posts WHERE source = $1 AND source_post_id = $2', [post.source, post.sourceId])).rows[0];
-        if (!kept || kept.duplicate_of) { await client.query('ROLLBACK'); return { ...out, skipped: true }; }
+        if (!kept) { await client.query('ROLLBACK'); return { ...out, skipped: true }; }
         rawId = kept.id;
+        joins = kept.duplicate_of;
         out.updated = true;
         // the words stay as they were first collected
         await client.query(`UPDATE raw_posts SET last_seen_at = now(), url = coalesce($2, url), poster_url = coalesce($3, poster_url),
@@ -46,13 +46,15 @@ export function createPipeline(db: pg.Pool, map: NameMap) {
         ON CONFLICT (raw_post_id, extractor) DO UPDATE SET kind = excluded.kind, output = excluded.output`,
         [rawId, post.extractor, post.kind, JSON.stringify(post.units)]);
       await addPhotos(client, rawId, post.photos);
-      if (first && !out.updated) {
+      if (joins && !out.updated) {
         out.repost = true;
-        for (const s of (await client.query('SELECT listing_id, unit FROM listing_sources WHERE raw_post_id = $1', [first])).rows) {
+        for (const s of (await client.query('SELECT listing_id, unit FROM listing_sources WHERE raw_post_id = $1', [joins])).rows) {
           await client.query('INSERT INTO listing_sources (listing_id, raw_post_id, unit) VALUES ($1,$2,$3)', [s.listing_id, rawId, s.unit]);
           await seenAgain(client, s.listing_id, post.postedAt);
         }
-      } else {
+      }
+      // a repost only renews the first post's homes, unless what is given is to be written: then it is the newer word on them
+      if (!joins || update) {
         for (const [i, unit] of post.units.entries()) {
           if (!RENTAL_KINDS.has(String(unit.type))) continue;
           const number = post.at?.[i].unit ?? i;
@@ -60,8 +62,11 @@ export function createPipeline(db: pg.Pool, map: NameMap) {
           const phones = Array.isArray(unit.phones) ? unit.phones.map(String) : [];
           const blocked = await isBlocked(client, phones);
           const status = blocked ? 'hidden' : publishStatus({ pinned: spot.lat !== null, phones, posterUrl: post.posterUrl, postUrl: post.url });
-          const id = listingId(post.source, post.sourceId, number);
-          if (out.updated) await saveListing(client, id, unit, spot, status, post.postedAt);
+          const id: string | undefined = joins
+            ? (await client.query('SELECT listing_id FROM listing_sources WHERE raw_post_id = $1 AND unit = $2', [rawId, number])).rows[0]?.listing_id
+            : listingId(post.source, post.sourceId, number);
+          if (!id) continue;                                          // the first post had no home in this place
+          if (joins || out.updated) await saveListing(client, id, unit, spot, status, post.postedAt);
           else await addListing(client, id, unit, spot, status, post.postedAt);
           await client.query('INSERT INTO listing_sources (listing_id, raw_post_id, unit) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [id, rawId, number]);
           out[status === 'hidden' ? 'blocked' : status]++;

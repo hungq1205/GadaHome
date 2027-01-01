@@ -77,7 +77,7 @@ flowchart LR
 
 ## Known gaps and limits
 
-**Limits:** a home that a newer homes file leaves out stays until it expires. A repost of another post is not updated from a file. The words of a post stay as first collected.
+**Limits:** a home that a newer homes file leaves out stays until it expires. A repost in a homes file writes its values onto the homes it joined, by their positions in the post. The words of a post stay as first collected.
 
 **Limits:** two identical posts handled at the same moment could both become listings. The extractor is not called: its output arrives with the post.
 
