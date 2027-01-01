@@ -348,7 +348,8 @@ export const db = {
   /** What the pages are narrowed to: "all", "f:<folder>" or "g:<group>". */
   scope: "all",
   stop: { known: 3, minutes: 5, posts: 100, age: 3 },
-  every: 3, from: 6, to: 24, expire: 30,
+  /** Minutes between two visits. */
+  every: 180, from: 6, to: 24, expire: 30,
   /** Which version each module uses. See modules.ts. */
   modules: {} as Record<string, string>,
   /** The error whose details are open. */
