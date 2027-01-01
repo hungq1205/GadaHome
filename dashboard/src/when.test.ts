@@ -3,7 +3,7 @@ import test from "node:test";
 import type { Post } from "./data.ts";
 import { db } from "./data.ts";
 import { dateOf } from "./export.ts";
-import { byHour, byTime, nextOrder } from "./when.ts";
+import { byHour, byTime, latestOf, nextOrder } from "./when.ts";
 
 const post = (id: number, day: number, time: string, posted?: [number, string]) => ({ id, day, time, ...(posted && { posted: { day: posted[0], time: posted[1] } }) }) as Post;
 
@@ -22,4 +22,9 @@ test("DSH-49 The listings chart goes by day or by hour: the last 24 hours, each 
   const bars = byHour([post(1, 0, "17:05"), post(2, 0, "16:59"), post(3, 1, "17:40"), post(4, 2, "17:05")].map((p) => ({ ...p, waiting: true, listings: [] })), now);
   assert.equal(bars.length, 24);
   assert.deepEqual(bars.filter((b) => b.waiting).map((b) => [b.hour, b.waiting]), [["16", 1], ["17", 1]]);
+});
+
+test("DSH-57 The overall status speaks only for enabled accounts: a switched off account's run does not count", () => {
+  const runs = { a: { at: 5 }, b: { at: 9 } };
+  assert.deepEqual([latestOf(runs, ["a", "b"], 11), latestOf(runs, ["a"], 11), latestOf(runs, ["c"], 11), latestOf({}, ["a"], 11)], [9, 5, null, 11]);
 });

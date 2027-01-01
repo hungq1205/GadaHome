@@ -37,6 +37,9 @@ export const byTime = ({ by, newest }: Order) => (a: Post, b: Post) => {
 export const runState = (busy: boolean, on: boolean) => (busy ? "Running" : on ? "Resting" : "Stopped");
 /** When any account last ran, or else when the last visit began. */
 export const latest = (runs: Record<string, { at: number }>, visit: number | null) => Object.values(runs).reduce<number | null>((a, r) => Math.max(a ?? 0, r.at), null) ?? visit;
+/** The same for the accounts switched on. The visit speaks only while no account has a run of its own. */
+export const latestOf = (runs: Record<string, { at: number }>, on: string[], visit: number | null) =>
+  latest(Object.fromEntries(Object.entries(runs).filter(([user]) => on.includes(user))), Object.keys(runs).length ? null : visit);
 /** How long ago a moment was, both in the serving computer's time. */
 export function ago(at: number, now: number) {
   const min = Math.floor((now - at) / 60_000);

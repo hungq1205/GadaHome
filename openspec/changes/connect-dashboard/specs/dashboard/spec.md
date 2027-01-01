@@ -469,3 +469,11 @@ The owner SHALL be able to set minutes of rest after a visit ends before the nex
 - **GIVEN** a gap of ten minutes
 - **WHEN** a visit ends after the next one was already due
 - **THEN** the next begins ten minutes after it ended
+
+### Requirement: DSH-57 The overall status speaks only for enabled accounts
+The top-right status SHALL take running, how long ago and any warning from the accounts switched on only.
+
+#### Scenario: A refused account switched off
+- **GIVEN** an account was refused and another reads well
+- **WHEN** the owner switches the refused one off
+- **THEN** the status shows the other's last run and no warning

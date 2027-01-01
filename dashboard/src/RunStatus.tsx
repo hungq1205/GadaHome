@@ -6,7 +6,7 @@ import { cx } from "@/utils/cx";
 import { loadCollected } from "./collected";
 import { db } from "./data";
 import { Hint } from "./marks";
-import { ago, latest, runState } from "./when";
+import { ago, latestOf, runState } from "./when";
 
 type Status = { busy: boolean; running: { user: string; group: string } | null; runs: Record<string, { at: number; added: number }>; last: number | null; now: number };
 
@@ -41,16 +41,21 @@ export function RunStatus() {
     return () => { live = false; clearInterval(every); removeEventListener(REFRESHED, look); document.removeEventListener("visibilitychange", look); };
   }, []);
   if (!s) return null;
-  const on = db.collecting, marked = db.accounts.filter((a) => db.refused[a.user]), trouble = !!db.visit?.error || marked.length > 0;
+  // the overall status speaks for the accounts switched on, and no other
+  const enabled = db.accounts.filter((a) => a.on).map((a) => a.user), busy = s.busy && (!s.running || enabled.includes(s.running.user));
+  const on = db.collecting, marked = db.accounts.filter((a) => a.on && db.refused[a.user]);
+  // an account switched off is dealt with: nothing about it is warned of
+  const error = db.accounts.some((a) => !a.on && a.name === db.visit?.error?.input.account) ? undefined : db.visit?.error;
+  const trouble = !!error || marked.length > 0;
   // which accounts are refused, and what Facebook said of each
-  const wrong = marked.map((a) => `${a.name}: ${db.refused[a.user].why}`).join(". ") || db.visit?.error?.why;
-  const state = runState(s.busy, on);
-  const Icon = s.busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiZzzLine : RiStopCircleLine;
-  const tone = s.busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary";
-  const at = latest(s.runs, s.last), last = !s.busy && at ? ago(at, s.now) : "";
+  const wrong = marked.map((a) => `${a.name}: ${db.refused[a.user].why}`).join(". ") || error?.why;
+  const state = runState(busy, on);
+  const Icon = busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiZzzLine : RiStopCircleLine;
+  const tone = busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary";
+  const at = latestOf(s.runs, enabled, s.last), last = !busy && at ? ago(at, s.now) : "";
   return (
     <DialogTrigger isOpen={shown} onOpenChange={setShown}>
-      <Hint label={trouble && !s.busy ? wrong ?? state : state}>
+      <Hint label={trouble && !busy ? wrong ?? state : state}>
         <Button aria-label={`Collecting: ${state}${last && `, last ran ${last} ago`}`} className={cx(bare, "flex h-9 items-center gap-1.5 px-2 text-body-2-medium text-text-secondary tabular-nums")}>
           {last}<Icon className={cx("size-4.5", tone)} aria-hidden />
         </Button>

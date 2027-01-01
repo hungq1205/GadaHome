@@ -37,6 +37,7 @@
 - [x] 0.33 The page looks for new posts every 15 seconds; checked in the running app; note updated
 - [x] 0.34 Switching off an account or group ends its reading at once; tests for DSH-54 pass
 - [x] 0.35 A gap between visits, none by default; tests for DSH-55 pass
+- [x] 0.36 The overall status speaks only for the accounts switched on; tests for DSH-57 pass
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 
