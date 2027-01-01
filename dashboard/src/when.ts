@@ -27,6 +27,8 @@ export const byTime = (newest: boolean) => (a: Post, b: Post) => (newest ? 1 : -
 
 /** Reading now, on and between visits, or switched off. */
 export const runState = (busy: boolean, on: boolean) => (busy ? "Running" : on ? "Resting" : "Stopped");
+/** When any account last ran, or else when the last visit began. */
+export const latest = (runs: Record<string, { at: number }>, visit: number | null) => Object.values(runs).reduce<number | null>((a, r) => Math.max(a ?? 0, r.at), null) ?? visit;
 /** How long ago a moment was, both in the serving computer's time. */
 export function ago(at: number, now: number) {
   const min = Math.floor((now - at) / 60_000);
