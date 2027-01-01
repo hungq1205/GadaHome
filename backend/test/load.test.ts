@@ -68,7 +68,12 @@ function describe() {
     assert.deepEqual([got.added, got.reposts], [2, 1]);
     assert.ok(await row('4'));
     assert.equal(await row('5'), undefined);
-    assert.equal((await loadHomes(db, file(home({ source_id: '5', text: 'Phong  Bon' })))).skipped, 1);
+  });
+
+  // also: INT-13 A newer file updates
+  test('LIS-44 Saving a home again updates it: a correction on a repost reaches the home it joined', async () => {
+    const got = await loadHomes(db, file(home({ source_id: '5', text: 'Phong  Bon', price_from: 2500000 })));
+    assert.deepEqual([got.updated, got.skipped, (await row('4')).price_from, await row('5')], [1, 0, 2500000, undefined]);
   });
 
   test('INT-14 A failed post does not stop a load: the others are stored and the failure is reported', async () => {
