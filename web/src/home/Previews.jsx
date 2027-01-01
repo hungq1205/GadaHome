@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CSS, Sp, clamp, play, reduce } from '../lib/motion.js';
 import { Bed } from './icons.jsx';
-import { DATA, img } from '../search/data.js';
-import { REAL } from '../search/api.js';
+import { DATA, img, isReal } from '../search/data.js';
 
 // real listings arrive before the first drawing; a row of empty pictures is worse than no row
-export const picks = () => (REAL ? DATA.filter(d => d.img).slice(0, 12) : DATA);
+export const picks = () => (isReal() ? DATA.filter(d => d.img).slice(0, 12) : DATA);
 
 
 const GAP = 11;

@@ -1,7 +1,7 @@
 # Search page Specification
 
 ## Purpose
-The list, the map, the filters and one listing's own page. It takes listings from the backend when an address for it is set, and otherwise shows samples.
+The list, the map, the filters and one listing's own page. It takes listings from the backend when an address for it is set, else from data files beside the site, else it shows samples.
 
 This section is the big picture. The numbers, such as SEA-01, point to the requirements below, which hold the detail.
 
@@ -34,6 +34,7 @@ sequenceDiagram
 | List and map | [SEA-18](#requirement-sea-18-cards-are-drawn-in-steps) Cards are drawn in steps<br>[SEA-19](#requirement-sea-19-nothing-matches) Nothing matches<br>[SEA-20](#requirement-sea-20-a-way-out-of-no-matches) A way out of no matches<br>[SEA-21](#requirement-sea-21-grouped-pins-open) Grouped pins open<br>[SEA-22](#requirement-sea-22-rough-pins-look-rough) Rough pins look rough |
 | One listing | [SEA-23](#requirement-sea-23-search-page-address) Search page address<br>[SEA-24](#requirement-sea-24-listing-address) Listing address<br>[SEA-25](#requirement-sea-25-ways-to-reach) Ways to reach<br>[SEA-26](#requirement-sea-26-zalo-on-the-listing-page) Zalo on the listing page<br>[SEA-27](#requirement-sea-27-unknown-is-not-no) Unknown is not no |
 | Report | [SEA-28](#requirement-sea-28-report-buttons) Report buttons<br>[SEA-29](#requirement-sea-29-thanks-at-once) Thanks at once<br>[SEA-30](#requirement-sea-30-a-failed-report-can-be-sent-again) A failed report can be sent again<br>[SEA-31](#requirement-sea-31-samples-have-no-report-buttons) Samples have no report buttons |
+| Data files | [SEA-33](#requirement-sea-33-data-files-replace-samples) Data files replace samples<br>[SEA-34](#requirement-sea-34-a-home-from-a-file-must-be-reachable) A home from a file must be reachable<br>[SEA-35](#requirement-sea-35-a-broken-file-is-said) A broken file is said<br>[SEA-36](#requirement-sea-36-a-real-place-shows-only-what-is-known) A real place shows only what is known<br>[SEA-37](#requirement-sea-37-terms-of-the-rent-are-shown) Terms of the rent are shown |
 
 ## Requirements
 
@@ -41,9 +42,9 @@ sequenceDiagram
 Sample homes and sample places MUST NOT be shown beside real listings.
 
 #### Scenario: Real listings
-- **GIVEN** the site reads from the backend
+- **GIVEN** the site has real homes and no real places
 - **WHEN** the search page opens
-- **THEN** only real listings are shown and no nearby places
+- **THEN** only real homes are shown and no nearby places
 
 ### Requirement: SEA-02 Loading failure
 When listings cannot load, the site SHALL say so and offer to try again.
@@ -302,3 +303,43 @@ Sample listings MUST NOT have report buttons.
 - **GIVEN** a site with no backend
 - **WHEN** the visitor opens a listing
 - **THEN** there are no report buttons
+
+### Requirement: SEA-33 Data files replace samples
+When a homes or places file is beside the site, the site SHALL show what it holds instead of the matching samples.
+
+#### Scenario: A homes file
+- **GIVEN** a homes file with one room
+- **WHEN** the site opens
+- **THEN** that room is shown and no sample
+
+### Requirement: SEA-34 A home from a file must be reachable
+A home from a file with no map point or no way to reach someone SHALL NOT be shown.
+
+#### Scenario: No contact
+- **GIVEN** a home with no phone and no link
+- **WHEN** the file is read
+- **THEN** it is left out
+
+### Requirement: SEA-35 A broken file is said
+When a data file is there but cannot be read, the site SHALL say it could not load instead of showing samples.
+
+#### Scenario: Half a file
+- **GIVEN** a homes file cut in the middle
+- **WHEN** the site opens
+- **THEN** it says the listings could not load
+
+### Requirement: SEA-36 A real place shows only what is known
+A real place SHALL show only the facts given for it, and none of the sample descriptions.
+
+#### Scenario: A school with one fact
+- **GIVEN** a school whose level is the only fact
+- **WHEN** it is opened
+- **THEN** only the level is shown
+
+### Requirement: SEA-37 Terms of the rent are shown
+A listing's page SHALL show the kitchen, parking fee, contract length, lease takeover and short stay that are known.
+
+#### Scenario: Free parking
+- **GIVEN** a room with a parking fee of 0
+- **WHEN** its page is opened
+- **THEN** parking is shown as free

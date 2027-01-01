@@ -6,8 +6,12 @@ import { holds, plain } from '../lib/plain.js';
 export { RANGE, rangeOf };
 export const DATA = HOUSES;
 export const ITEMS = [...DATA, ...ROOMS];
+let swapped = false;
+/** True once real homes stand in place of the samples. */
+export const isReal = () => swapped;
 /** Swaps the samples for real listings. Called once, before the first drawing. */
 export function useReal(items) {
+  swapped = true;
   DATA.splice(0, DATA.length, ...items.filter(d => d.type === 'house'));
   ITEMS.splice(0, ITEMS.length, ...items);
 }

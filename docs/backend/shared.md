@@ -81,6 +81,8 @@ No test names these requirements yet.
 | `migrate.ts` | the migrations | SHR |
 | `limit.ts` | the counter | SHR |
 | `runner.ts` | adding, taking and retrying jobs, the loop | RUN |
+| `feed.ts` | the shape and check of the [data files](../data-files.md), used also by the website and the dashboard | FEED |
+| `phones.ts` | removing phone numbers from text | PHN |
 
 `jobs` is written only by `runner.ts`, and `migrations` only by `migrate.ts`. `web/src/lib/` holds what the web shares: motion, price ranges, accent removal and marker icons.
 

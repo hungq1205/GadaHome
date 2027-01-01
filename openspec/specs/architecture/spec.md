@@ -23,6 +23,7 @@ flowchart TB
         moderation[Moderation]
         listings[Listings]
         locator[Locator]
+        places[Places]
     end
     app -.-> home
     app -.-> search
@@ -33,6 +34,7 @@ flowchart TB
     search -.-> pins
     search -->|HTTP| listings
     search -->|HTTP| moderation
+    search -->|HTTP| places
     intake -.-> moderation
     intake -.-> listings
     intake -.-> locator
