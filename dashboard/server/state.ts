@@ -7,7 +7,7 @@ export const STATE = process.env.GADA_STATE_FILE ?? join(homedir(), ".config/gad
 type Obj = Record<string, unknown>;
 export interface Data { posts?: Obj; blocked?: string[]; /** Deleted, and when. */ trash?: Record<string, { at: number; url?: string }>; /** Removed for good: their ids and links, nothing else. */ gone?: string[]; [part: string]: unknown }
 /** A device sends only what it changed, so two devices do not wipe each other. `fill` adds only what is not there yet. */
-export interface Patch { trash?: Record<string, { url?: string } | null>; posts?: Obj; block?: string[]; unblock?: string[]; set?: Obj; fill?: boolean }
+export interface Patch { trash?: Record<string, { url?: string } | null>; posts?: Obj; block?: string[]; unblock?: string[]; set?: Obj; fill?: boolean; /** Log rows deleted, as `rowOf` names them. */ unlog?: string[]; /** Deleted log entries put back. */ relog?: Obj[] }
 
 const PARTS = ["setup", "accounts", "single", "strategy", "auto", "modules", "rules", "collecting", "visit", "thumbs", "refused", "runs", "reads", "log"];
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -22,6 +22,9 @@ export function purge(data: Data, now: number): Data | null {
   for (const [key] of old) { delete trash[key]; delete posts[key]; }
   return { ...data, trash, posts, gone: [...new Set([...(data.gone ?? []), ...old.flatMap(([key, t]) => (t.url ? [key, t.url] : [key]))])] };
 }
+
+/** A row of the log: one visit with all that happened in it, or one thing that happened between visits. */
+export const rowOf = (e: { at?: unknown; session?: unknown }) => (e.session ? `v:${e.session}` : `e:${e.at}`);
 
 export function merge(data: Data, p: Patch, now = Date.now()): Data {
   const next: Data = { ...data }, posts = { ...(data.posts ?? {}) };
@@ -41,6 +44,12 @@ export function merge(data: Data, p: Patch, now = Date.now()): Data {
   for (const part of PARTS) {
     if (!isObj(p.set) || !(part in p.set) || (p.fill && part in data)) continue;
     if (p.set[part] === null) delete next[part]; else next[part] = p.set[part];
+  }
+  // the log grows on this computer while a page is open, so a page names what goes and never sends the whole log
+  if (p.unlog?.length || p.relog?.length) {
+    const log = ((data.log ?? []) as Obj[]).filter((e) => !p.unlog?.includes(rowOf(e))), have = new Set(log.map((e) => JSON.stringify(e)));
+    const back = (p.relog ?? []).filter((e) => isObj(e) && typeof e.at === "number" && typeof e.type === "string" && typeof e.text === "string" && !have.has(JSON.stringify(e)) && !!have.add(JSON.stringify(e)));
+    next.log = [...log, ...back].sort((a, b) => (a.at as number) - (b.at as number)).slice(-600);
   }
   return next;
 }

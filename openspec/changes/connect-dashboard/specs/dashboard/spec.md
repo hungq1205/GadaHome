@@ -484,3 +484,10 @@ The dashboard SHALL list each visit with its new posts, opening to each account 
 #### Scenario: A group ends
 - **WHEN** reading a group ends
 - **THEN** its visit, opened, shows the account, the group, how many posts were new and why it ended
+
+### Requirement: DSH-59 Log rows can be deleted
+The owner SHALL be able to tick rows of the log and delete them, a visit with all in it, and to take that back at once.
+
+#### Scenario: Several rows
+- **WHEN** rows are ticked and deleted
+- **THEN** they leave the log on every device, and Undo brings them back

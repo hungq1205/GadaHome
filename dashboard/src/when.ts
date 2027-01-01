@@ -18,7 +18,7 @@ export function inTime(p: Post, f: TimeFilter, now = Date.now() + db.skew) {
   const times = f.by === "posted" ? (p.posted ? [p.posted] : []) : p.seen;
   return times.some((s) => { const at = `${dateOf(s.day)}T${s.time || "00:00"}`; return (!from || at >= from) && (!to || at <= to); });
 }
-export const describe = (f: TimeFilter) => (f.when === "all" ? "" : `${f.by === "posted" ? "Posted" : "Collected"} ${f.when === "range" ? `${f.from.replace("T", " ") || "the start"} to ${f.to.replace("T", " ") || "now"}` : WHENS[f.when].toLowerCase()}`);
+export const describe = (f: TimeFilter) => (f.when === "all" ? "" : `${f.by === "posted" ? "Posted" : "Crawled"} ${f.when === "range" ? `${f.from.replace("T", " ") || "the start"} to ${f.to.replace("T", " ") || "now"}` : WHENS[f.when].toLowerCase()}`);
 
 /** When a post was written, or when it was collected where that is not known. */
 export const written = (p: Post) => p.posted ?? p;

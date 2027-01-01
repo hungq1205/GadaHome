@@ -177,3 +177,14 @@ test("DSH-58 Collecting keeps a log: starts, why each group ended, errors and sw
   x.it.tick();
   assert.deepEqual([log(x).at(-1)!.account, log(x).at(-1)!.text], [set.accounts[0].name, "Switched off"]);
 });
+
+test("DSH-59 Log rows can be deleted: a visit goes whole, and can be put back", () => {
+  const x = made(async () => ({ code: 0, log: "" }));
+  const log = [{ at: 1, type: "end", text: "Switched off" }, { at: 2, session: 2, type: "start", text: "a" }, { at: 3, session: 2, type: "end", text: "b" }, { at: 4, type: "end", text: "c" }];
+  const texts = () => (x.state.read().data.log as { text: string }[]).map((e) => e.text);
+  x.state.patch({ set: { log } });
+  x.state.patch({ unlog: ["v:2", "e:4"] });
+  assert.deepEqual(texts(), ["Switched off"]);
+  x.state.patch({ relog: [log[2], log[1], log[1], { at: "no" }] });
+  assert.deepEqual(texts(), ["Switched off", "a", "b"]);
+});
