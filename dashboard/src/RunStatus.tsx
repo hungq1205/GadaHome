@@ -6,7 +6,7 @@ import { cx } from "@/utils/cx";
 import { loadCollected } from "./collected";
 import { db } from "./data";
 import { Hint } from "./marks";
-import { ago, runState } from "./when";
+import { ago, latest, runState } from "./when";
 
 type Status = { busy: boolean; running: { user: string; group: string } | null; runs: Record<string, { at: number; added: number }>; last: number | null; now: number };
 
@@ -44,7 +44,7 @@ export function RunStatus() {
   const state = runState(s.busy, on);
   const Icon = s.busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiZzzLine : RiStopCircleLine;
   const tone = s.busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary";
-  const last = !s.busy && s.last ? ago(s.last, s.now) : "";
+  const at = latest(s.runs, s.last), last = !s.busy && at ? ago(at, s.now) : "";
   return (
     <DialogTrigger isOpen={shown} onOpenChange={setShown}>
       <Hint label={trouble && !s.busy ? db.visit?.error?.why ?? "An account is blocked" : state}>

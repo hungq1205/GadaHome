@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { collector, due, type Job, NEW_POSTS, plan, type Line, type Reader, refusal } from "./collect.ts";
 import { joined } from "./collected.ts";
-import { ago, runState } from "../src/when.ts";
+import { ago, latest, runState } from "../src/when.ts";
 import { stateFile } from "./state.ts";
 
 const group = (id: number, link: string, more = {}) => ({ id, name: `Nhóm mẫu ${id}`, link, fid: /^\d+$/.test(link) ? link : "", on: true, owner: 1, ...more });
@@ -123,4 +123,5 @@ test("DSH-50 Whether collecting runs is shown: which account reads now, and when
   assert.deepEqual(x.it.status(), { busy: false, running: null, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon });
   assert.deepEqual([0, 59_000, 5 * 60_000, 3 * 3600_000, 3 * 86400_000].map((ms) => ago(noon - ms, noon)), ["<1m", "<1m", "5m", "3h", "3d"]);
   assert.deepEqual([runState(true, true), runState(false, true), runState(false, false)], ["Running", "Resting", "Stopped"]);
+  assert.deepEqual([latest({ a: { at: noon - 4 * 60_000 }, b: { at: noon - 3 * 60_000 } }, noon - 9 * 60_000), latest({}, noon), latest({}, null)], [noon - 3 * 60_000, noon, null], "the latest run of any account speaks for all");
 });
