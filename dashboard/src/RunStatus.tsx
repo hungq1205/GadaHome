@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiRefreshLine, RiStopCircleLine, RiZzzLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiRefreshLine, RiStopCircleLine, RiZzzLine } from "@remixicon/react";
 import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { cx } from "@/utils/cx";
@@ -11,6 +11,7 @@ import { ago, runState } from "./when";
 type Status = { busy: boolean; running: { user: string; group: string } | null; runs: Record<string, { at: number; added: number }>; last: number | null; now: number };
 
 const REFRESHED = "gada-refreshed";
+const bare = "cursor-pointer rounded-2lg outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring";
 /** Reads the posts and the settings again now, without waiting for the page to notice a change. */
 export function Refresh() {
   const [busy, setBusy] = useState(false);
@@ -21,7 +22,7 @@ export function Refresh() {
     setBusy(false);
   };
   return (
-    <Hint label="Refresh"><Button aria-label="Refresh" isDisabled={busy} onPress={() => void again()} className="grid size-9 cursor-pointer place-items-center rounded-2lg border border-border-button-default bg-background-primary-default text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+    <Hint label="Refresh"><Button aria-label="Refresh" isDisabled={busy} onPress={() => void again()} className={cx(bare, "grid size-9 place-items-center text-foreground-icon-secondary")}>
       <RiRefreshLine className={cx("size-4.5", busy && "animate-spin")} aria-hidden />
     </Button></Hint>
   );
@@ -43,37 +44,50 @@ export function RunStatus() {
   const state = runState(s.busy, on);
   const Icon = s.busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiZzzLine : RiStopCircleLine;
   const tone = s.busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary";
-  const when = s.busy || !s.last ? state : `${state}, ${ago(s.last, s.now)}`;
+  const last = !s.busy && s.last ? ago(s.last, s.now) : "";
   return (
     <DialogTrigger>
-      <Button aria-label={`Collecting: ${when}`} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-2lg border border-border-button-default bg-background-primary-default px-2.5 text-body-2-medium text-text-secondary tabular-nums outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-        <Icon className={cx("size-4.5", tone)} aria-hidden />{when}
-      </Button>
-      <Popover placement="bottom end" className="w-[min(20rem,calc(100vw-2rem))] rounded-3xl border border-border-button-default bg-background-primary-default p-1.5 shadow-card outline-none">
-        <Dialog aria-label="Accounts now" className="divide-y divide-border-button-default outline-none">
-          {db.accounts.map((a) => {
-            const blocked = db.refused[a.user], reading = s.running?.user === a.user, run = s.runs[a.user];
-            const rest = runState(false, on && a.on);
-            const [Mark, colour, say] = reading ? [RiLoader4Line, "animate-spin text-accent-500", "Running"] as const
-              : blocked ? [RiForbidLine, "text-red-500", "Blocked"] as const
-              : [rest === "Resting" ? RiZzzLine : RiStopCircleLine, "text-foreground-icon-tertiary", rest] as const;
-            return (
-              <div key={a.id} className="flex min-h-14 items-center gap-3 px-2 py-2">
-                <Avatar size="sm" initials={a.name[0].toUpperCase()} />
-                <span className="me-auto flex min-w-0 flex-col">
-                  <span className="truncate text-body-medium text-text-primary">{a.name}</span>
-                  {(reading || blocked) && <span className="truncate text-body-2-regular text-text-secondary">{reading ? s.running!.group : blocked!.why}</span>}
-                </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-secondary tabular-nums">
-                  {say}{!reading && !blocked && run ? `, ${ago(run.at, s.now)}, ${run.added} new` : ""}
-                  <Mark className={cx("size-4.5", colour)} aria-hidden />
-                </span>
-              </div>
-            );
-          })}
-          {!db.accounts.length && <p className="p-3 text-body-regular text-text-secondary">No accounts</p>}
-        </Dialog>
+      <Hint label={trouble && !s.busy ? db.visit?.error?.why ?? "An account is blocked" : state}>
+        <Button aria-label={`Collecting: ${state}${last && `, last ran ${last} ago`}`} className={cx(bare, "flex h-9 items-center gap-1.5 px-2 text-body-2-medium text-text-secondary tabular-nums")}>
+          {last}<Icon className={cx("size-4.5", tone)} aria-hidden />
+        </Button>
+      </Hint>
+      <Popover placement="bottom end" className="w-[min(16rem,calc(100vw-2rem))] rounded-3xl border border-border-button-default bg-background-primary-default p-1.5 shadow-card outline-none">
+        <Dialog aria-label="Accounts now" className="outline-none"><Accounts s={s} /></Dialog>
       </Popover>
     </DialogTrigger>
+  );
+}
+
+/** Each account that is on, and those switched off folded away under their own heading. */
+function Accounts({ s }: { s: Status }) {
+  const [open, setOpen] = useState(false);
+  const off = db.accounts.filter((a) => !a.on);
+  const row = (a: (typeof db.accounts)[number]) => {
+    const blocked = db.refused[a.user], reading = s.running?.user === a.user, run = s.runs[a.user];
+    const rest = runState(false, db.collecting);
+    const [Mark, colour, say] = reading ? [RiLoader4Line, "animate-spin text-accent-500", `Reading ${s.running!.group}`] as const
+      : blocked ? [RiForbidLine, "text-red-500", blocked.why] as const
+      : [rest === "Resting" ? RiZzzLine : RiStopCircleLine, "text-foreground-icon-tertiary", rest] as const;
+    return (
+      <div key={a.id} className={cx("flex min-h-12 items-center gap-3 px-2", !a.on && "opacity-45 grayscale")}>
+        <Avatar size="sm" initials={a.name[0].toUpperCase()} />
+        <span className="me-auto min-w-0 truncate text-body-medium text-text-primary">{a.name}</span>
+        <span className="text-body-2-regular text-text-secondary tabular-nums">{!reading && run ? ago(run.at, s.now) : ""}</span>
+        {a.on && <Hint label={say}><Mark role="img" aria-label={say} className={cx("size-4.5", colour)} /></Hint>}
+      </div>
+    );
+  };
+  return (
+    <>
+      {db.accounts.filter((a) => a.on).map(row)}
+      {off.length > 0 && <>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cx(bare, "flex h-9 w-full items-center gap-1.5 px-2 text-body-2-regular text-text-secondary")}>
+          <RiArrowRightSLine className={cx("size-4.5 transition-transform", open && "rotate-90")} aria-hidden />Disabled<span className="ms-auto tabular-nums">{off.length}</span>
+        </button>
+        {open && off.map(row)}
+      </>}
+      {!db.accounts.length && <p className="p-3 text-body-regular text-text-secondary">No accounts</p>}
+    </>
   );
 }

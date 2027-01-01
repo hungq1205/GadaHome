@@ -30,7 +30,7 @@ export const runState = (busy: boolean, on: boolean) => (busy ? "Running" : on ?
 /** How long ago a moment was, both in the serving computer's time. */
 export function ago(at: number, now: number) {
   const min = Math.floor((now - at) / 60_000);
-  return min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 48 * 60 ? `${Math.floor(min / 60)} h ago` : `${Math.floor(min / 1440)} days ago`;
+  return min < 1 ? "<1m" : min < 60 ? `${min}m` : min < 48 * 60 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 1440)}d`;
 }
 /** The chart by hour, oldest first: the last 24 hours, each by when its posts were collected. */
 export function byHour(posts: Post[], now = Date.now() + db.skew, hours = 24) {

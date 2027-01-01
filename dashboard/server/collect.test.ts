@@ -121,6 +121,6 @@ test("DSH-50 Whether collecting runs is shown: which account reads now, and when
   await x.it.tick();
   assert.deepEqual(during, { busy: true, running: { user, group: "Nhóm mẫu 0" }, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon });
   assert.deepEqual(x.it.status(), { busy: false, running: null, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon });
-  assert.deepEqual([0, 59_000, 5 * 60_000, 3 * 3600_000, 3 * 86400_000].map((ms) => ago(noon - ms, noon)), ["just now", "just now", "5 min ago", "3 h ago", "3 days ago"]);
+  assert.deepEqual([0, 59_000, 5 * 60_000, 3 * 3600_000, 3 * 86400_000].map((ms) => ago(noon - ms, noon)), ["<1m", "<1m", "5m", "3h", "3d"]);
   assert.deepEqual([runState(true, true), runState(false, true), runState(false, false)], ["Running", "Resting", "Stopped"]);
 });
