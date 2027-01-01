@@ -9,6 +9,7 @@ import { type Candidate, createLocator, type NameMap, type Spot } from "../../ba
 import { NEW_POSTS } from "./collect.ts";
 import { programs } from "./programs.ts";
 import { type Source as WebSource, website, writeWebsite, written } from "./website.ts";
+import { placesApi, writePlaces, writtenPlaces } from "./places.ts";
 import type { WebHome } from "../src/export.ts";
 import { stateFile } from "./state.ts";
 import { districtEstimate, onlyDistrict } from "./map-engine.ts";
@@ -111,6 +112,7 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
   const engines = Object.fromEntries(Object.entries(ENGINE).map(([id, e]) => [id, createEngineLocator(engine, e.source)]));
   // what each choice of map data has answered, until the engine is started or stopped
   const known = Object.fromEntries(Object.keys(ENGINE).map((id) => [id, new Map<string, Promise<Spot>>()]));
+  let nearby: ReturnType<typeof placesApi> | undefined;
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/collected/")) return next();
@@ -132,6 +134,10 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
       const act = /^\/collected\/programs\/([a-z-]+)\/(start|stop)$/.exec(url.pathname);
       if (act && req.method === "POST") { const wrong = await run.act(act[1], act[2]); Object.values(known).forEach((m) => m.clear()); return answer(wrong ? 500 : 200, JSON.stringify(wrong ? { detail: wrong } : {})); }
       if (url.pathname === "/collected/check" && req.method === "POST" && check) return answer(200, JSON.stringify(await check(url.searchParams.get("user") ?? "")));
+      if (url.pathname.startsWith("/collected/places")) {
+        const [code, body] = await (nearby ??= placesApi(join(dir, "places")))(url.pathname, url.searchParams, req.method ?? "GET", () => text(req));
+        return answer(code, JSON.stringify(body));
+      }
       if (url.pathname === "/collected/website") {
         const folder = process.env.GADA_WEBSITE ?? resolve(import.meta.dirname, "../../web/public/data");
         let rejected: unknown[] = [];
@@ -143,8 +149,9 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
           const made = website(homes, (key) => of.get(key), photoLink);
           writeWebsite(folder, made.homes);
           rejected = made.rejected;
+          writePlaces(join(dir, "places"), folder);
         }
-        return answer(200, JSON.stringify({ ...written(folder), rejected }));
+        return answer(200, JSON.stringify({ ...written(folder), rejected, places: writtenPlaces(folder) }));
       }
       if (req.method === "POST") return answer(404, "{}");
       if (url.pathname === "/collected/status" && status) return answer(200, JSON.stringify(status()));
