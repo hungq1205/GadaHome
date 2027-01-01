@@ -6,7 +6,7 @@ import { between, byDay, trashPosts } from "./data";
 import { Tick } from "./Tick";
 import { Trash } from "./Trash";
 import { TimePick } from "./TimePick";
-import { ANY, byTime, describe, inTime, written } from "./when";
+import { ANY, byHour, byTime, describe, inTime, written } from "./when";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
@@ -44,12 +44,13 @@ const go = (page: string, sub = "") => { const to = page + (sub && `/${sub}`); r
 /* --------------------------------------------------------------- Overview */
 
 function Overview() {
-  const [kind, setKind] = useState<"Room" | "House">("Room");
+  const [kind, setKind] = useState<"Room" | "House">("Room"), [by, setBy] = useState<"Days" | "Hours">("Days");
   const ids = scopeIds();
   const recent = db.posts.filter((p) => p.day < 14 && inScope(p, ids)), ls = all().filter((x) => x.post.day < 14 && inScope(x.post, ids));
   const live = ls.filter((x) => x.l.status === "Published").length;
-  const days = byDay(recent);
-  const top = Math.max(1, ...days.map((d) => d.live + d.held + d.hidden + d.waiting));
+  const bars = by === "Days" ? byDay(recent).map((d) => ({ ...d, key: String(d.d), name: dayName(d.d), tick: String(dayOf(d.d).getDate()), thin: d.d % 2 === 1 }))
+    : byHour(db.posts.filter((p) => inScope(p, ids))).map((h, i) => ({ ...h, key: h.at, name: `${h.hour}:00`, tick: h.hour, thin: i % 2 === 0 }));
+  const top = Math.max(1, ...bars.map((d) => d.live + d.held + d.hidden + d.waiting));
   const count = collected(14, ids), today = collected(1, ids);
   const open = all().filter((x) => inScope(x.post, ids)).filter((x) => ["Doubtful", "Reported"].includes(queueOf(x.l) ?? ""));
   const why = [...new Set(open.flatMap((x) => (x.l.report ? [whyOf(x.l)] : doubts(x.l).map((c) => c.reason))))]
@@ -78,18 +79,18 @@ function Overview() {
         </Panel>
       </Shell>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Shell title="Listings by day">
+        <Shell title={by === "Days" ? "Listings by day" : "Listings by hour"} side={<Seg label="By" value={by} options={["Days", "Hours"] as const} onChange={setBy} />}>
           <Panel className="p-4 pt-6">
-            <div className="flex h-56 items-stretch gap-1 sm:gap-2">
-              {days.map((d) => (
-                <TooltipTrigger key={d.d}>
-                  <AriaButton aria-label={`${dayName(d.d)}: ${d.live} published, ${d.held} held, ${d.hidden} hidden, ${d.waiting} not processed`} className="group flex min-w-0 flex-1 cursor-default flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+            <div className={cx("flex h-56 items-stretch", by === "Days" ? "gap-1 sm:gap-2" : "gap-0.5 sm:gap-1")}>
+              {bars.map((d) => (
+                <TooltipTrigger key={d.key}>
+                  <AriaButton aria-label={`${d.name}: ${d.live} published, ${d.held} held, ${d.hidden} hidden, ${d.waiting} not processed`} className="group flex min-w-0 flex-1 cursor-default flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
                     <span className="flex w-full flex-1 flex-col justify-end gap-0.5">
                       {([["waiting", "bg-accent-500/30"], ["hidden", "bg-foreground-icon-tertiary"], ["held", "bg-chart-8"], ["live", "bg-accent-500 group-hover:bg-accent-600"]] as const).map(([k, c]) => d[k] > 0 && <i key={k} className={cx("w-full rounded-sm first:rounded-t-lg last:rounded-b-lg", c)} style={{ height: `${(d[k] / top) * 100}%` }} />)}
                     </span>
-                    <span className={cx("text-caption-1-regular text-text-secondary tabular-nums", d.d % 2 && "max-sm:invisible")}>{dayOf(d.d).getDate()}</span>
+                    <span className={cx("text-caption-1-regular text-text-secondary tabular-nums", d.thin && "max-sm:invisible")}>{d.tick}</span>
                   </AriaButton>
-                  <Tooltip>{dayName(d.d)}: {d.live} published, {d.held} to review{d.hidden > 0 && `, ${d.hidden} hidden`}{d.waiting > 0 && `, ${d.waiting} posts not processed`}</Tooltip>
+                  <Tooltip>{d.name}: {d.live} published, {d.held} to review{d.hidden > 0 && `, ${d.hidden} hidden`}{d.waiting > 0 && `, ${d.waiting} posts not processed`}</Tooltip>
                 </TooltipTrigger>
               ))}
             </div>

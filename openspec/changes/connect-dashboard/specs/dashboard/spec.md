@@ -417,3 +417,10 @@ The owner SHALL be able to check a marked account, which asks Facebook once with
 #### Scenario: Still refused
 - **WHEN** the check is refused
 - **THEN** the mark stays and says why
+
+### Requirement: DSH-49 The listings chart goes by day or by hour
+The listings chart SHALL show the last 14 days or, when the owner chooses hours, the last 24 hours, by when the posts were collected.
+
+#### Scenario: Hours
+- **WHEN** the owner chooses hours
+- **THEN** each bar is one of the last 24 hours

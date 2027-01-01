@@ -1,5 +1,5 @@
 /** Posts by when they were collected, or posted, down to the minute. Times are Hanoi's, as the posts have them. */
-import { db, type Post } from "./data.ts";
+import { db, type Post, tally } from "./data.ts";
 import { dateOf } from "./export.ts";
 
 export const WHENS = { all: "Any time", hour: "Last hour", day: "Last 24 hours", week: "Last 7 days", range: "From – to" } as const;
@@ -24,3 +24,11 @@ export const describe = (f: TimeFilter) => (f.when === "all" ? "" : `${f.by === 
 export const written = (p: Post) => p.posted ?? p;
 /** Sorts posts by when they were written: the newest first, or the oldest. `day` counts back from today. */
 export const byTime = (newest: boolean) => (a: Post, b: Post) => (newest ? 1 : -1) * (written(a).day - written(b).day || written(b).time.localeCompare(written(a).time));
+
+/** The chart by hour, oldest first: the last 24 hours, each by when its posts were collected. */
+export function byHour(posts: Post[], now = Date.now() + db.skew, hours = 24) {
+  return Array.from({ length: hours }, (_, i) => hours - 1 - i).map((h) => {
+    const at = minute(now - h * 3600_000).slice(0, 13);
+    return { at, hour: at.slice(11), ...tally(posts.filter((p) => `${dateOf(p.day)}T${(p.time || "00:00").slice(0, 2)}` === at)) };
+  });
+}
