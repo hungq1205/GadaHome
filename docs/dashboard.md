@@ -10,6 +10,11 @@ The owner's page for collected posts, in `dashboard/`. What it must do is in the
   Each version says why it failed or found nothing, in the shape of `backend/src/shared/detail.ts` (ARC-10).
 - Playground runs the address search and the extractor on one input and changes nothing.
 
+## Order of posts
+
+By when a post was posted, or collected where that is not known, newest first. A button turns it round; the
+choice is not kept.
+
 ## Collecting
 
 `server/collect.ts` runs a visit while the switch is on. Makeshift: the reader of Facebook is a script outside this

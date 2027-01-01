@@ -373,3 +373,10 @@ The photos of a newly collected post SHALL be shown from their links on Facebook
 #### Scenario: A link that no longer opens
 - **WHEN** a photo's link does not open
 - **THEN** a placeholder stands in its place
+
+### Requirement: DSH-43 Posts are listed by time
+The posts page SHALL list posts by when they were posted, the newest first unless the owner turns the order round, and show that time on each.
+
+#### Scenario: A new visit
+- **WHEN** posts are added
+- **THEN** the most recently posted one is at the top
