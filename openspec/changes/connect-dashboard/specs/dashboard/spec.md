@@ -491,3 +491,17 @@ The owner SHALL be able to tick rows of the log and delete them, a visit with al
 #### Scenario: Several rows
 - **WHEN** rows are ticked and deleted
 - **THEN** they leave the log on every device, and Undo brings them back
+
+### Requirement: DSH-60 The labels of newly crawled posts are read
+The dashboard SHALL read `labels-<date>.json`, where a post holds what its homes share and `listings` holds what differs, a listing's own value winning.
+
+#### Scenario: A labelled post
+- **WHEN** a crawled post has a label with two homes
+- **THEN** it no longer waits, and shows two homes that each carry the shared fields
+
+### Requirement: DSH-61 An unsure post asks for review
+A post labelled `review` SHALL wait in Review with the reason given, and one with no home SHALL stay there until it is marked checked.
+
+#### Scenario: An unsure post
+- **WHEN** a label says review
+- **THEN** its homes are held for a person, who sees why

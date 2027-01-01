@@ -45,6 +45,13 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
 It is not yet in the architecture test, which reads live specs only; `dashboard/server/requirements.test.ts`
 checks its requirements until the specs go live.
 
+## Labels of new posts
+
+- `collected/labels-<date>.json` holds one label for each newly crawled post, matched by `source` and `source_row`. A post with no label still shows as waiting. A later date wins.
+- Its shape differs from the 621: shared fields sit on the post, `listings` holds only what differs for each home. `expand` in `server/collected.ts` turns it into the older shape, so both go through the same code.
+- `status` "review" holds the homes in Review with `review_reason` until published. A post with no home (wanted, roommate, other) is marked "Checked" in the Posts list.
+- `extra` is not shown.
+
 ## Not tested
 
 - DSH-53 The page refreshes itself: a timer in the page; checked in the browser

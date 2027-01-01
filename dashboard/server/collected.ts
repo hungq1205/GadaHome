@@ -2,7 +2,7 @@
  * The collected posts, read from this computer and given only to the dashboard open on it.
  * They hold names and phone numbers, so they stay outside the repository and never go into the build.
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, join, resolve } from "node:path";
 import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
@@ -16,7 +16,22 @@ import type { Given, GivenPost } from "../src/collected.ts";
 
 type Row = { source: string; source_row: number };
 export type Collected = Row & { group?: string; poster?: string; url?: string; posted_at?: string | null; collected_at?: string; photos?: unknown[]; more_photos?: number; photo_count?: number; text: string };
-export type Label = Row & { kind: string; posted_at?: string; text: string; listings?: Record<string, unknown>[] };
+export type Label = Row & { kind: string; posted_at?: string; text: string; listings?: Record<string, unknown>[]; /** Why a person should look: the labeller was unsure. */ review?: string };
+/** A label of the newly collected posts: what the homes of a post share is on the post, and `listings` holds only what differs. */
+export type NewLabel = Row & { type?: string; status?: string; review_reason?: string; posted_at?: string | null; text: string; listings?: Record<string, unknown>[]; [shared: string]: unknown };
+
+/** The same shape as the older labels, with every field in each listing. A listing's own value wins over the post's. */
+export function expand({ source, source_row, type, status, review_reason, posted_at, text, listings, kind: _, ...shared }: NewLabel): Label {
+  const kind = type ?? "other";
+  const one = (own: Record<string, unknown>) => {
+    const extra = { ...(shared.extra as object | undefined), ...(own.extra as object | undefined) };
+    return { ...shared, type: kind, ...own, ...(Object.keys(extra).length && { extra }) };
+  };
+  const units = listings?.length ? listings.map(one) : type && type !== "other" ? [one({})] : [];
+  return { source, source_row, kind, text, posted_at: posted_at ?? undefined, listings: units, ...(status === "review" && { review: review_reason || "Unclear" }) };
+}
+/** One file for each day of labelling, beside the posts: labels-2027-01-01.json. */
+export const labelFiles = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => /^labels-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().map((f) => join(dir, f)) : []);
 type Locate = (address: string | null, district: string | null) => Spot;
 
 /** A date in Hanoi as [day, time]. The time is empty when only the day is known. */
@@ -36,17 +51,18 @@ export const bestEffort = (find: ReturnType<typeof createLocator>): ReturnType<t
 };
 /** A collected link is somebody else's text: a page is only ever pointed at Facebook's picture servers. */
 const photoLink = (link: unknown): link is string => { try { const u = new URL(String(link)); return u.protocol === "https:" && u.hostname.endsWith(".fbcdn.net"); } catch { return false; } };
-/** `fresh`: collected from the dashboard. Nothing has read those yet, so they wait. */
-export function joined(posts: Collected[], labels: Label[], locate: Locate, groups: { name: string; url: string }[] = [], fresh: Collected[] = []): Given {
+/** `fresh`: collected from the dashboard. Those with no label in `newer` wait to be read. */
+export function joined(posts: Collected[], labels: Label[], locate: Locate, groups: { name: string; url: string }[] = [], fresh: Collected[] = [], newer: Label[] = []): Given {
   const key = (r: Row) => `${r.source}:${r.source_row}`, of = new Map(posts.map((p) => [key(p), p]));
-  const unread = fresh.map((p): Label => ({ source: p.source, source_row: p.source_row, kind: "other", text: p.text, listings: [] }));
+  const read = new Map(newer.map((e) => [key(e), e])), crawled = new Set(fresh.map(key));
+  const rest = fresh.map((p): Label => read.get(key(p)) ?? { source: p.source, source_row: p.source_row, kind: "other", text: p.text, listings: [] });
   for (const p of fresh) of.set(key(p), p);
   return {
-    posts: [...labels, ...unread].map((e, i): GivenPost => {
+    posts: [...labels, ...rest].map((e): GivenPost => {
       const p = of.get(key(e)), at = known(p?.collected_at), posted = known(e.posted_at ?? p?.posted_at), day = e.source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
       return {
         key: key(e), kind: e.kind, text: e.text, group: p?.group ?? "", group_name: groups.find((g) => p?.group && g.url.toLowerCase().replace(/\/$/, "").endsWith(`/groups/${p.group.toLowerCase()}`))?.name ?? "",
-        ...(i >= labels.length && { waiting: true, pics: (p!.photos ?? []).filter(photoLink) }), group_id: p?.url?.match(/groups\/(\d+)/)?.[1] ?? (/^\d+$/.test(p?.group ?? "") ? p!.group! : ""), url: p?.url ?? null, poster: p?.poster ?? null,
+        ...(crawled.has(key(e)) && { pics: (p!.photos ?? []).filter(photoLink), ...(!read.has(key(e)) && { waiting: true }) }), ...(e.review && { review: e.review }), group_id: p?.url?.match(/groups\/(\d+)/)?.[1] ?? (/^\d+$/.test(p?.group ?? "") ? p!.group! : ""), url: p?.url ?? null, poster: p?.poster ?? null,
         // only how many: opening the links would ask Facebook for them
         photos: p?.photo_count ?? (p?.photos?.length ?? 0) + (p?.more_photos ?? 0),
         collected: at ? hanoi(at) : [day ?? (posted ? hanoi(posted)[0] : "1970-01-01"), ""], posted: posted ? hanoi(posted) : null,
@@ -129,8 +145,9 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
       // what was removed for good is left out; the collected files themselves are never changed
       const gone = new Set(state.read().data.gone);
       const more = join(dir, NEW_POSTS), fresh = existsSync(more) ? (read(more) as Collected[]) : [];
-      const now = [by, gone.size, ...[...files, ...(fresh.length ? [more] : [])].map((f) => statSync(f).mtimeMs)].join();
-      if (now !== made) { const labels = read(files[1]) as Label[], all = joined(read(files[0]), labels, byEngine ? await askedFirst(labels, byEngine, known[by]) : locator(), existsSync(list) ? read(list) : [], fresh); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
+      const labelled = labelFiles(dir);
+      const now = [by, gone.size, ...[...files, ...(fresh.length ? [more] : []), ...labelled].map((f) => statSync(f).mtimeMs)].join();
+      if (now !== made) { const labels = read(files[1]) as Label[], newer = labelled.flatMap((f) => (read(f) as NewLabel[]).map(expand)), all = joined(read(files[0]), labels, byEngine ? await askedFirst([...labels, ...newer], byEngine, known[by]) : locator(), existsSync(list) ? read(list) : [], fresh, newer); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
       answer(200, body);
     } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, JSON.stringify({ detail: { ...detail, why: `It stopped with an error: ${(e as Error).message}`, raw: rawError(e) } })); }
   };

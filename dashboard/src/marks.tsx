@@ -5,7 +5,7 @@ import {
   RiHourglassLine, RiMapPinLine, RiMoreLine, RiPriceTag3Line, RiProhibitedLine, RiQuestionFill, RiStore2Line, RiSubtractLine, RiSparklingLine, RiRefreshLine, RiFileCopyLine, RiUserSearchLine, RiGroupLine,
 } from "@remixicon/react";
 import { cx } from "@/utils/cx";
-import { doubts, KINDS, type Kind, type Listing, type Post, queueOf, whyOf } from "./data";
+import { doubts, KINDS, type Kind, type Listing, type Post, queueOf, unsure, whyOf } from "./data";
 
 /** Says what an icon means on hover, on keyboard focus of the control around it, and on a tap. */
 export function Hint({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
@@ -45,6 +45,7 @@ export const MARKS: Record<string, Mark> = {
   Review: mark("Needs review", RiQuestionFill, warn),
   Doubtful: mark("Doubtful", RiQuestionFill, warn),
   "No price": mark("No price", RiPriceTag3Line, warn),
+  Unclear: mark("Unclear", RiQuestionFill, warn),
   "No location": mark("No location", RiMapPinLine, warn),
   Fixed: mark("Fixed, not published yet", RiCheckDoubleLine, "text-accent-500"),
   Reported: mark("Reported", RiFlagFill, bad),
@@ -62,13 +63,14 @@ export const MARKS: Record<string, Mark> = {
 const named = (label: string): Mark => MARKS[label] ?? { ...MARKS.Reported, label };
 export const listingMarks = (l: Listing): Mark[] => {
   const d = queueOf(l) === "Doubtful" ? doubts(l) : [];
-  return d.length ? d.map((c) => named(c.reason)) : [named(whyOf(l))];
+  // the labeller's own words say more than "Unclear"
+  return d.length ? d.map((c) => (c.field === "doubt" ? { ...MARKS.Unclear, label: l.doubt! } : named(c.reason))) : [named(whyOf(l))];
 };
 /** What still needs a person comes first. Otherwise the state of the first listing. */
 export const postMarks = (p: Post): Mark[] => {
   if (p.waiting) return [MARKS.Waiting];
   if (p.failed) return [MARKS.Failed];
-  if (!p.listings.length) return [MARKS["No listing"]];
+  if (!p.listings.length) return [unsure(p) ? { ...MARKS.Unclear, label: p.doubt! } : MARKS["No listing"]];
   const open = p.listings.filter((l) => ["Doubtful", "Reported"].includes(queueOf(l) ?? ""));
   return [...new Map((open.length ? open : p.listings.slice(0, 1)).flatMap(listingMarks).map((m) => [m.label, m])).values()];
 };

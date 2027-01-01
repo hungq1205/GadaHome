@@ -3,7 +3,7 @@ import { ErrorDetail } from "./ErrorDetail";
 import { Log } from "./Log";
 import { Playground } from "./Playground";
 import { RiDeleteBinLine, RiArrowDownLine, RiArrowUpLine } from "@remixicon/react";
-import { between, byDay, trashPosts } from "./data";
+import { between, byDay, trashPosts, unsure } from "./data";
 import { Tick } from "./Tick";
 import { Trash } from "./Trash";
 import { TimePick } from "./TimePick";
@@ -217,7 +217,7 @@ function Compare() {
 
 const FILTERS = ["All", "Published", "Review", "Expired", "No listing", "Waiting", "Failed"] as const;
 const inFilter = (p: Post, f: (typeof FILTERS)[number]) =>
-  f === "All" || (f === "Waiting" ? !!p.waiting : f === "Failed" ? !!p.failed : !p.waiting && !p.failed && (f === "No listing" ? !p.listings.length : p.listings.some((l) => (f === "Review" ? ["Doubtful", "Reported"].includes(queueOf(l) ?? "") : l.status === f))));
+  f === "All" || (f === "Waiting" ? !!p.waiting : f === "Failed" ? !!p.failed : !p.waiting && !p.failed && (f === "No listing" ? !p.listings.length : f === "Review" && unsure(p) ? true : p.listings.some((l) => (f === "Review" ? ["Doubtful", "Reported"].includes(queueOf(l) ?? "") : l.status === f))));
 const reveal = (e: HTMLElement | null) => { if (matchMedia("(min-width:40rem)").matches) e?.scrollIntoView({ block: "nearest" }); };
 function Posts() {
   const [sel, setSel] = useState<Set<number>>(new Set()), last = useRef<string | null>(null);
@@ -300,7 +300,7 @@ function Posts() {
                   <RiArrowDownSLine className={cx("size-5 text-foreground-icon-tertiary transition-transform max-sm:hidden", on && "rotate-180")} aria-hidden />
                 </button>
                 </div>
-                {on && <div ref={reveal} className="scroll-my-4 bg-background-secondary-default p-2 sm:h-[min(42rem,calc(100dvh-7rem))] sm:min-h-[26rem]"><Detail post={p} listing={li} onListing={setLi} actions={p.failed ? <Button size="small" onClick={() => change(() => { p.failed = false; p.waiting = true; })}>Retry</Button> : l && p.listings[li] && queueOf(p.listings[li]) ? <Button size="small" variant="secondary" onClick={() => { db.why = ""; go("review", `${queueOf(p.listings[li])}/${p.listings[li].id}`); }}>Open in review</Button> : undefined} /></div>}
+                {on && <div ref={reveal} className="scroll-my-4 bg-background-secondary-default p-2 sm:h-[min(42rem,calc(100dvh-7rem))] sm:min-h-[26rem]"><Detail post={p} listing={li} onListing={setLi} actions={p.failed ? <Button size="small" onClick={() => change(() => { p.failed = false; p.waiting = true; })}>Retry</Button> : l && p.listings[li] && queueOf(p.listings[li]) ? <Button size="small" variant="secondary" onClick={() => { db.why = ""; go("review", `${queueOf(p.listings[li])}/${p.listings[li].id}`); }}>Open in review</Button> : unsure(p) ? <Hint label={p.doubt!}><Button size="small" variant="secondary" onClick={() => change(() => { p.checked = true; })}>Checked</Button></Hint> : undefined} /></div>}
               </div>
             );
           })}

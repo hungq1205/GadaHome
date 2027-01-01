@@ -26,6 +26,8 @@ export type Listing = {
   lost?: boolean;
   /** A person settled it. Only the fact is kept, not when. */
   reviewed?: boolean;
+  /** Why the labeller was unsure of the post. */
+  doubt?: string;
 };
 /** `changed`: an update, with what was different. Without it, a sighting after the first is a duplicate. */
 export type Seen = { group: number; day: number; time: string; changed?: { key: string; from: Value; to: Value }[] };
@@ -38,6 +40,8 @@ export type Post = {
   /** Links the photos are shown from. */
   pics?: string[];
   kind: Kind; waiting?: boolean; failed?: boolean; segs: Seg[]; text: string; listings: Listing[];
+  /** Why the labeller was unsure, and that a person has looked. Only a post with no listing needs these two. */
+  doubt?: string; checked?: boolean;
 };
 
 const NAMES = ["Nhóm mẫu Hoa Sen", "Nhóm mẫu Cây Bàng", "Nhóm mẫu Sông Xanh", "Nhóm mẫu Mái Ngói", "Nhóm mẫu Gió Mùa", "Nhóm mẫu Đèn Lồng", "Nhóm mẫu Cầu Vồng"];
@@ -104,6 +108,7 @@ export const QUALITY: Record<"Room" | "House", [string, number, number, number][
 export const CHECKS: { reason: string; field: string; must: boolean; fails: (l: Listing) => boolean }[] = [
   { reason: "No location", field: "match", must: true, fails: (l) => l.match === "None" || !!l.lost },
   { reason: "No price", field: "price_from", must: false, fails: (l) => l.f.price_from?.v == null },
+  { reason: "Unclear", field: "doubt", must: false, fails: (l) => !!l.doubt && !l.reviewed },
 ];
 export const doubts = (l: Listing) => CHECKS.filter((c) => c.fails(l));
 export const canPublish = (l: Listing) => !doubts(l).some((c) => c.must);
@@ -114,7 +119,9 @@ export const queueOf = (l: Listing): Queue | null =>
 export const whyOf = (l: Listing) =>
   l.status === "Hidden" ? (l.blocked ? "Blocked number" : "Hidden")
     : l.report ? (l.report === "Remove" ? "Removal request" : `Reported: ${l.report.toLowerCase()}`)
-      : l.status === "Review" ? doubts(l).map((c) => c.reason).join(", ") || "Fixed" : l.status;
+      : l.status === "Review" ? doubts(l).map((c) => (c.field === "doubt" ? l.doubt : c.reason)).join(", ") || "Fixed" : l.status;
+/** A post with no home that the labeller was unsure of, until a person has looked. */
+export const unsure = (p: Post) => !!p.doubt && !p.checked && !p.listings.length;
 
 /* ----------------------------------------------------------------- posts */
 
