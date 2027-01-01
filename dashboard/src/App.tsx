@@ -10,7 +10,7 @@ import { TimePick } from "./TimePick";
 import { ANY, byHour, byTime, describe, inTime, nextOrder, type Order, written } from "./when";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine, RiHistoryLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine, RiHistoryLine, RiDownload2Line } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import { Counter } from "@/components/base/badges/counter";
 import { Button } from "@/components/base/buttons/button";
@@ -26,6 +26,9 @@ import { Empty, Head, Panel, ScopeSelect, Seg, Shell } from "./ui";
 import { Thumb } from "./Photos";
 import { Detail } from "./Detail";
 import { ExportPosts } from "./ExportPosts";
+import { ExportTab } from "./ExportTab";
+import { asked as filtering, NONE, passes } from "./filter";
+import { PostFilter } from "./PostFilter";
 import { Hint, KindIcon, listingMarks, type Mark, MarkIcon, Marks, MARKS, postMarks } from "./marks";
 
 const NAV = [
@@ -34,6 +37,7 @@ const NAV = [
   { id: "review", label: "Review", icon: RiInboxLine },
   { id: "playground", label: "Playground", icon: RiFlaskLine },
   { id: "log", label: "Log", icon: RiHistoryLine },
+  { id: "export", label: "Export", icon: RiDownload2Line },
   { id: "configuration", label: "Configuration", icon: RiSettings3Line },
 ];
 const QUEUES: Queue[] = ["Doubtful", "Reported", "Hidden"];
@@ -222,8 +226,8 @@ const reveal = (e: HTMLElement | null) => { if (matchMedia("(min-width:40rem)").
 function Posts() {
   const [sel, setSel] = useState<Set<number>>(new Set()), last = useRef<string | null>(null);
   const [f, setF] = useState<(typeof FILTERS)[number]>("All"), [q, setQ] = useState(""), [open, setOpen] = useState<number | null>(null), [li, setLi] = useState(0), [n, setN] = useState(25);
-  const [time, setTime] = useState(ANY), [asked, setAsked] = useState<number[] | null>(null), [order, setOrder] = useState<Order | null>({ by: "posted", newest: true });
-  const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)) && inTime(p, time));
+  const [time, setTime] = useState(ANY), [has, setHas] = useState(NONE), [asked, setAsked] = useState<number[] | null>(null), [order, setOrder] = useState<Order | null>({ by: "posted", newest: true });
+  const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)) && inTime(p, time) && passes(p, has));
   const found = base.filter((p) => inFilter(p, f)), list = order ? found.sort(byTime(order)) : found, waiting = db.posts.filter((p) => p.waiting).length;
   const cols = "sm:gap-x-3 sm:grid-cols-[minmax(0,1fr)_1.5rem_5rem_4.25rem_4.5rem_4rem_1.25rem] xl:grid-cols-[minmax(0,1.6fr)_1.5rem_7rem_minmax(0,0.8fr)_4.5rem_4.5rem_5rem_1.25rem]";
   /** A column's heading: no arrow while it does not order the list. */
@@ -244,7 +248,7 @@ function Posts() {
     last.current = String(id);
   };
   // what the selection was narrowed by, said before a large delete
-  const covers = [f !== "All" && f, q && `"${q}"`, db.scope !== "all" && "the chosen groups", describe(time)].filter(Boolean).join(", ") || "all posts";
+  const covers = [f !== "All" && f, q && `"${q}"`, db.scope !== "all" && "the chosen groups", filtering(has) > 0 && "the filter", describe(time)].filter(Boolean).join(", ") || "all posts";
   // deletes exactly the posts counted when asked, whatever the filters match by then
   const drop = (these = chosen) => {
     if (these.length > 25 && !asked) return setAsked(these);
@@ -264,9 +268,10 @@ function Posts() {
       <div className="flex flex-wrap items-center gap-3">
         <Seg label="Status" marks={MARKS} value={f} options={FILTERS} onChange={(v) => { setF(v); setOpen(null); setN(25); }} count={(x) => base.filter((p) => inFilter(p, x)).length} />
         <TimePick value={time} onChange={(v) => { setTime(v); setOpen(null); setN(25); }} />
-        <div className="ms-auto flex gap-2 max-lg:w-full">
-            <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1" />
+        <div className="ms-auto flex gap-2 max-lg:w-full max-sm:flex-wrap">
+            <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1 max-sm:basis-full" />
           <ScopeSelect className="w-56 max-lg:flex-1" />
+          <PostFilter value={has} onChange={(v) => { setHas(v); setOpen(null); setN(25); }} />
         </div>
       </div>
       <Shell>
@@ -431,7 +436,7 @@ export default function App() {
     return (
       <a key={id} href={`#${id}`} aria-current={on ? "page" : undefined}
         className={cx("flex h-9 items-center gap-2 rounded-2lg px-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring max-lg:h-12 max-lg:min-w-0 max-lg:flex-auto max-lg:px-0.5 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-caption-1-medium", on ? "bg-linear-to-b from-accent-500 to-accent-600 text-text-white shadow-nav-selected" : "text-text-secondary hover:bg-background-secondary-hover")}>
-        <Icon className={cx("size-5 shrink-0", !on && "text-foreground-icon-secondary")} aria-hidden /><span>{label}</span>
+        <Icon className={cx("size-5 shrink-0", !on && "text-foreground-icon-secondary")} aria-hidden /><span className={cx(!on && "max-sm:sr-only")}>{label}</span>
         {n > 0 && <Counter color={on ? "primary" : "neutral"} className="ms-auto max-lg:hidden">{n}</Counter>}
       </a>
     );
@@ -447,7 +452,7 @@ export default function App() {
       </aside>
       <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]", page === "playground" && "h-dvh min-h-[34rem] gap-3")}>
         <div className="flex items-center justify-between lg:hidden"><span className="text-title-3-semibold text-text-primary">Gada</span><ThemeToggle appearance="segmented" /></div>
-        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : page === "log" ? <Log /> : <Configuration />}
+        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : page === "log" ? <Log /> : page === "export" ? <ExportTab /> : <Configuration />}
       </main>
       <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-0.5 border-t border-border-button-default bg-background-primary-default p-1.5 lg:hidden">{items}</nav>
       <ErrorDetail />

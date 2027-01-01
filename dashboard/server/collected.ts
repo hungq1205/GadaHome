@@ -8,6 +8,8 @@ import { basename, join, resolve } from "node:path";
 import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import { NEW_POSTS } from "./collect.ts";
 import { programs } from "./programs.ts";
+import { type Source as WebSource, website, writeWebsite, written } from "./website.ts";
+import type { WebHome } from "../src/export.ts";
 import { stateFile } from "./state.ts";
 import { districtEstimate, onlyDistrict } from "./map-engine.ts";
 import { createEngineLocator, engineProblem, type Source } from "./map-engine.ts";
@@ -130,6 +132,20 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
       const act = /^\/collected\/programs\/([a-z-]+)\/(start|stop)$/.exec(url.pathname);
       if (act && req.method === "POST") { const wrong = await run.act(act[1], act[2]); Object.values(known).forEach((m) => m.clear()); return answer(wrong ? 500 : 200, JSON.stringify(wrong ? { detail: wrong } : {})); }
       if (url.pathname === "/collected/check" && req.method === "POST" && check) return answer(200, JSON.stringify(await check(url.searchParams.get("user") ?? "")));
+      if (url.pathname === "/collected/website") {
+        const folder = process.env.GADA_WEBSITE ?? resolve(import.meta.dirname, "../../web/public/data");
+        let rejected: unknown[] = [];
+        Object.assign(detail, { module: "Exporter", version: "Website files", step: req.method === "POST" ? "Writing the files" : "Reading what was written", input: { folder } });
+        if (req.method === "POST") {
+          const { homes } = JSON.parse(await text(req)) as { homes: WebHome[] }, more = join(dir, NEW_POSTS);
+          const posts = [...read(files[0]) as Collected[], ...(existsSync(more) ? (read(more) as Collected[]) : [])];
+          const of = new Map<string, WebSource>(posts.map((p) => [`${p.source}:${p.source_row}`, p]));
+          const made = website(homes, (key) => of.get(key), photoLink);
+          writeWebsite(folder, made.homes);
+          rejected = made.rejected;
+        }
+        return answer(200, JSON.stringify({ ...written(folder), rejected }));
+      }
       if (req.method === "POST") return answer(404, "{}");
       if (url.pathname === "/collected/status" && status) return answer(200, JSON.stringify(status()));
       if (url.pathname === "/collected/spot") {
