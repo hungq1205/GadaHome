@@ -52,6 +52,12 @@ checks its requirements until the specs go live.
 - `status` "review" holds the homes in Review with `review_reason` until published. A post with no home (wanted, roommate, other) is marked "Checked" in the Posts list.
 - `extra` is not shown.
 
+## Export and the website's files
+
+- The Export tab writes `collected/website/` (or `GADA_WEBSITE`): `cards.json` and `listings/<id>.json`, shaped like the backend's `GET /cards` and `GET /listings/:id`. The shape is in `server/website.ts` only. A stopgap until the homes are in the database.
+- Only published homes; of posts with the same words the newest; no nearby places yet. The files are written when Update is pressed, not by themselves.
+- They hold phone numbers: never commit them.
+
 ## Not tested
 
 - DSH-53 The page refreshes itself: a timer in the page; checked in the browser
