@@ -14,7 +14,7 @@ export function TimePick({ value, onChange }: { value: TimeFilter; onChange: (v:
       {value.when === "range" && (["from", "to"] as const).map((k) => (
         <Hint key={k} label={k === "from" ? "From" : "To"}><input type="datetime-local" aria-label={k === "from" ? "From" : "To"} value={value[k]} onChange={(e) => onChange({ ...value, [k]: e.target.value })} className={box} /></Hint>
       ))}
-      {value.when !== "all" && <Seg label="Which time" value={value.by === "posted" ? "Posted" : "Collected"} options={["Collected", "Posted"] as const} onChange={(v) => onChange({ ...value, by: v === "Posted" ? "posted" : "collected" })} />}
+      {value.when !== "all" && <Seg label="Which time" value={value.by === "posted" ? "Posted" : "Crawled"} options={["Crawled", "Posted"] as const} onChange={(v) => onChange({ ...value, by: v === "Posted" ? "posted" : "collected" })} />}
     </div>
   );
 }

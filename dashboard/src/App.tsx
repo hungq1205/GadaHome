@@ -72,7 +72,7 @@ function Overview() {
       <Head title="Overview"><span className="text-body-regular text-text-secondary">{dayName(13)} – {dayName(0)}</span><ScopeSelect /></Head>
       <Shell>
         <Panel className="grid grid-cols-2 gap-px bg-border-button-default sm:grid-cols-3 xl:grid-cols-6 [&>*]:bg-background-primary-default">
-          {stat("Collected", count.total, `+${today.total}`)}
+          {stat("Crawled", count.total, `+${today.total}`)}
           {stat("New posts", count.fresh, `+${today.fresh}`)}
           {stat("Duplicates", count.copies)}
           {stat("Updates", count.updates)}

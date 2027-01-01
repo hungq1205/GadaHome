@@ -4,7 +4,7 @@ import { type Detail, detail, rawError } from "./errors.ts";
 
 type Obj = Record<string, unknown>;
 type Blob = { posts?: Obj; blocked?: string[] } & Obj;
-export interface Patch { trash: Obj; posts: Obj; block: string[]; unblock: string[]; set: Obj; fill?: boolean }
+export interface Patch { trash: Obj; posts: Obj; block: string[]; unblock: string[]; set: Obj; fill?: boolean; unlog?: string[]; relog?: object[] }
 const PARTS = ["setup", "accounts", "single", "strategy", "auto", "modules", "rules", "collecting", "thumbs"];
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -62,6 +62,18 @@ export const store = (failed: (d: Detail) => void) => ({
     });
   },
 });
+/** An act that is not a difference between two saves, such as deleting log rows. False when it did not get there. */
+export function send(act: Partial<Patch>, failed: (d: Detail) => void): Promise<boolean> {
+  if (!shared) return Promise.resolve(true);
+  waiting++;
+  const done = turn.then(async () => {
+    try { const got = await call({ trash: {}, posts: {}, block: [], unblock: [], set: {}, ...act }); blob = { ...blob, log: got.data.log }; if (got.rev === rev + 1) rev = got.rev; return true; }
+    catch (e) { failed(detail("Dashboard", "shared settings", "Saving a change", "The change did not reach the computer", { raw: rawError(e) })); return false; }
+    finally { waiting--; }
+  });
+  turn = done;
+  return done;
+}
 /** A change of this device is still on its way. */
 export const saving = () => waiting > 0;
 /** True when another device changed something since. */
