@@ -395,3 +395,10 @@ Where a post has no photo, or an asked photo cannot be opened, the dashboard SHA
 #### Scenario: A post without photos
 - **WHEN** a post with no photos is listed or opened
 - **THEN** a crossed-out box stands where its photos would be
+
+### Requirement: DSH-46 The chart by day counts posts not processed
+The chart of listings by day SHALL also show, on the day each was collected, the posts that nothing has processed.
+
+#### Scenario: Collected and not processed
+- **WHEN** posts were collected today and none processed
+- **THEN** today's bar shows how many
