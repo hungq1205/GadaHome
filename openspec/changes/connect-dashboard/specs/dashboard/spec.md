@@ -454,3 +454,10 @@ While a page is on screen it SHALL look for new posts and changes every 15 secon
 #### Scenario: Posts found during a visit
 - **WHEN** posts are added while the page is on screen
 - **THEN** they are listed within 15 seconds
+
+### Requirement: DSH-54 Switching an account or group off takes effect at once
+When an account or group being read is switched off or removed, the visit SHALL end and start over with only what is on.
+
+#### Scenario: Off during a visit
+- **WHEN** an account is switched off while a visit reads with it
+- **THEN** it is asked nothing more within a few seconds

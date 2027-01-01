@@ -132,3 +132,19 @@ test("DSH-52 An account can be given a time limit: none unless set, and the long
   assert.deepEqual([job().timeout, job(0).timeout, job(20).timeout], [-1, -1, 20]);
   assert.deepEqual(job(20, { "123456789": 5, "222222222": 2 }).groups.map((g) => g.key), ["333333333", "222222222", "123456789"]);
 });
+
+test("DSH-54 Switching an account or group off takes effect at once: the visit starts over without it", async () => {
+  const jobs: Job[] = [];
+  const x = made((job, _, off) => { jobs.push(job); return new Promise((done) => { if (jobs.length > 1) return done({ code: 0, log: "" }); off.addEventListener("abort", () => done({ code: null, log: "" })); }); });
+  const two = { id: 2, name: "hai", on: true, user: "100000000000002" };
+  x.state.patch({ set: { accounts: [...set.accounts, two], setup: { groups: [group(0, "123456789"), group(1, "222222222", { owner: 2 })] } } });
+  const first = x.it.tick();
+  x.it.tick();
+  assert.equal(jobs.length, 1, "nothing changed, so it goes on");
+  x.state.patch({ set: { accounts: [...set.accounts, { ...two, on: false }] } });
+  x.it.tick();
+  await first;
+  await x.it.tick();
+  assert.deepEqual(jobs.map((j) => j.accounts.map((a) => a.user)), [["100000000000001", "100000000000002"], ["100000000000001"]]);
+  assert.equal(x.state.read().data.collecting, true);
+});
