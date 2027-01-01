@@ -248,9 +248,9 @@ function GroupForm({ group, onClose, onAdded }: { group?: Group; onClose: () => 
 const COVER = { WebkitTextSecurity: "disc" } as React.CSSProperties;
 function AccountForm({ id, onClose }: { id?: number; onClose: () => void }) {
   const old = db.accounts.find((a) => a.id === id), self = id ?? null;
-  const [name, setName] = useState(old?.name ?? ""), [cookie, setCookie] = useState(""), [open, setOpen] = useState(false), [tried, setTried] = useState(false);
+  const [name, setName] = useState(old?.name ?? ""), [cookie, setCookie] = useState(""), [open, setOpen] = useState(false), [tried, setTried] = useState(false), [timeout, setTimeoutMin] = useState(old?.timeout ?? -1);
   const problem = accountProblem(name, cookie, self);
-  const save = () => { setTried(true); if (problem) return; if (old) change(() => { saveAccount(name, cookie, self); }); else act("Account added", () => { saveAccount(name, cookie); }); onClose(); };
+  const save = () => { setTried(true); if (problem) return; if (old) change(() => { saveAccount(name, cookie, self, timeout); }); else act("Account added", () => { saveAccount(name, cookie, null, timeout); }); onClose(); };
   return (
     <div className={formClass} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} onKeyDownCapture={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); save(); } }}>
       <TextField aria-label="Name" size="small" fieldClassName={fieldClass} value={name} onChange={setName}><InputBase autoFocus autoComplete="off" placeholder="Name" /></TextField>
@@ -259,6 +259,9 @@ function AccountForm({ id, onClose }: { id?: number; onClose: () => void }) {
         <IconButton label={open ? "Cover the cookie" : "Show the cookie"} icon={open ? RiEyeOffLine : RiEyeLine} onClick={() => setOpen(!open)} />
       </div>
       <Problem>{tried || cookie ? problem : ""}</Problem>
+      <div className="flex items-center justify-between gap-2"><span className="text-body-regular text-text-primary">Timeout</span>
+        <span className="flex items-center gap-2"><NumberField aria-label="Timeout in minutes, -1 for none" size="small" className="w-32" fieldClassName={fieldClass} minValue={-1} value={timeout} onChange={(v) => setTimeoutMin(v > 0 ? v : -1)} /><span className="w-8 text-body-2-regular text-text-secondary">min</span></span>
+      </div>
       <div className="flex items-center gap-2"><Button size="small" onClick={save} disabled={!name.trim() || (!old && !cookie.trim())}>{old ? "Save" : "Add"}</Button><Button size="small" variant="secondary" onClick={onClose}>Cancel</Button></div>
     </div>
   );

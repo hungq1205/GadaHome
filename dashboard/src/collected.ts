@@ -3,7 +3,7 @@ import { age, change, db, doubts, type Field, type Folder, type Group, isListing
 import type { Candidate } from "../../backend/src/modules/locator/map-names/locate.ts";
 import { ask, type Detail, detail, rawError } from "./errors.ts";
 import { chosen } from "./modules.ts";
-import { changedElsewhere, pull, shared, store } from "./shared.ts";
+import { changedElsewhere, pull, saving, shared, store } from "./shared.ts";
 
 type Spot = { lat: number | null; lon: number | null; match: string };
 export type GivenPost = {
@@ -151,9 +151,20 @@ export async function loadCollected() {
   return true;
 }
 let watching = false;
-/** Another device's changes appear within a few seconds. */
+/** While the page is looked at, every 15 seconds: new posts, and another device's changes. */
 function watch() {
   if (watching || !shared) return;
   watching = true;
-  setInterval(() => { if (!document.hidden) void changedElsewhere().then(async (yes) => { if (yes) await loadCollected(); }).catch(() => {}); }, 5000);
+  let stamp: number | undefined;
+  const look = async () => {
+    if (document.hidden || saving()) return;
+    const r = await fetch("/collected/status"), now = r.ok ? ((await r.json()) as { stamp?: number }).stamp : undefined;
+    const elsewhere = await changedElsewhere(), added = stamp !== undefined && now !== stamp;
+    stamp = now;
+    if ((elsewhere || added) && !saving()) await loadCollected();
+  };
+  const quietly = () => void look().catch(() => {});
+  quietly();
+  setInterval(quietly, 15_000);
+  document.addEventListener("visibilitychange", quietly);
 }

@@ -9,7 +9,7 @@ export interface Data { posts?: Obj; blocked?: string[]; /** Deleted, and when. 
 /** A device sends only what it changed, so two devices do not wipe each other. `fill` adds only what is not there yet. */
 export interface Patch { trash?: Record<string, { url?: string } | null>; posts?: Obj; block?: string[]; unblock?: string[]; set?: Obj; fill?: boolean }
 
-const PARTS = ["setup", "accounts", "single", "strategy", "auto", "modules", "rules", "collecting", "visit", "thumbs", "refused", "runs"];
+const PARTS = ["setup", "accounts", "single", "strategy", "auto", "modules", "rules", "collecting", "visit", "thumbs", "refused", "runs", "reads"];
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 
 const KEEP = 7 * 86400_000;

@@ -26,6 +26,7 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
 - An answer that is about the account (a login or identity check, signed out, limited, blocked) also marks it.
   It reads nothing until the owner presses check and that one try returns posts. Nothing checks by itself.
   What marks it is read from the wording of the answer, so a new wording may stop the visit without a mark.
+- An account can have a time limit per visit; the reader checks it between requests.
 - New posts go to `facebook-posts-new.json`. Nothing reads them yet, so they wait.
 - Photos are shown straight from their links, so the viewer's browser asks Facebook's picture servers. The
   links stop opening after a while; the owner chose this over saving copies. The feed gives at most five of an
@@ -41,6 +42,7 @@ checks its requirements until the specs go live.
 
 ## Not tested
 
+- DSH-53 The page refreshes itself: a timer in the page; checked in the browser
 - DSH-51 The owner can refresh a page: a button on the page; checked in the browser
 - DSH-45 A missing photo is crossed out: what a box looks like; checked by eye in the browser
 - DSH-01 Post beside what was read: no test yet

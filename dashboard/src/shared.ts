@@ -62,5 +62,7 @@ export const store = (failed: (d: Detail) => void) => ({
     });
   },
 });
+/** A change of this device is still on its way. */
+export const saving = () => waiting > 0;
 /** True when another device changed something since. */
 export const changedElsewhere = async () => !waiting && (await call()).rev !== rev && !waiting;

@@ -439,3 +439,18 @@ Every page SHALL offer, before its other buttons at the top right, one that read
 - **GIVEN** a visit has found posts and not ended
 - **WHEN** the owner refreshes
 - **THEN** those posts are listed
+
+### Requirement: DSH-52 An account can be given a time limit
+The owner SHALL be able to limit the minutes each account reads in one visit, with no limit unless set, and the groups it read longest ago SHALL come first.
+
+#### Scenario: Time is up
+- **GIVEN** an account with a limit and several groups
+- **WHEN** its time is up
+- **THEN** it reads no more, and the groups left come first next time
+
+### Requirement: DSH-53 The page refreshes itself
+While a page is on screen it SHALL look for new posts and changes every 15 seconds.
+
+#### Scenario: Posts found during a visit
+- **WHEN** posts are added while the page is on screen
+- **THEN** they are listed within 15 seconds

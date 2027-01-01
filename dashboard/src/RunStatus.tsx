@@ -35,9 +35,10 @@ export function RunStatus() {
     let live = true;
     const look = () => { if (!document.hidden) void fetch("/collected/status").then(async (r) => { if (r.ok && live) setS(await r.json()); }).catch(() => {}); };
     look();
-    const every = setInterval(look, 5000);
+    const every = setInterval(look, 15_000);
+    document.addEventListener("visibilitychange", look);
     addEventListener(REFRESHED, look);
-    return () => { live = false; clearInterval(every); removeEventListener(REFRESHED, look); };
+    return () => { live = false; clearInterval(every); removeEventListener(REFRESHED, look); document.removeEventListener("visibilitychange", look); };
   }, []);
   if (!s) return null;
   const on = db.collecting, trouble = !!db.visit?.error || db.accounts.some((a) => db.refused[a.user]);

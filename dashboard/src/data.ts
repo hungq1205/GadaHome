@@ -206,7 +206,7 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 /** `user` is c_user, the account's own number. The rest of its cookie is checked and then dropped, never kept in this page. */
 /** One round of reading the groups. `held`: the groups left out, and why. */
 export type Visit = { at: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
-export type Account = { id: number; name: string; on: boolean; user: string };
+export type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit. Left out: no limit. */ timeout?: number };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */
 export type Group = { /** Only on a group of collected posts: how they name it. */ key?: string; id: number; name: string; link: string; /** Facebook's number for the group. The crawler skips a group without it. */ fid: string; on: boolean; owner: number | null; folder: number | null; gone?: boolean };
@@ -283,12 +283,13 @@ export function accountProblem(name: string, cookie: string, self: number | null
   const { user, problem } = readCookie(cookie), same = others.find((a) => a.user === user);
   return problem || (same ? `Same login as ${same.name}` : "");
 }
-export function saveAccount(name: string, cookie: string, self: number | null = null) {
+export function saveAccount(name: string, cookie: string, self: number | null = null, timeout = -1) {
   if (accountProblem(name, cookie, self)) return false;
   const old = db.accounts.find((a) => a.id === self), user = readCookie(cookie).user;
-  if (old) { old.name = name.trim(); if (user) old.user = user; return true; }
+  const limit = timeout > 0 ? { timeout } : {};
+  if (old) { old.name = name.trim(); if (user) old.user = user; delete old.timeout; Object.assign(old, limit); return true; }
   const id = Math.max(0, ...db.accounts.map((a) => a.id)) + 1;
-  db.accounts.push({ id, name: name.trim(), on: true, user });
+  db.accounts.push({ id, name: name.trim(), on: true, user, ...limit });
   db.single ??= id;
   return true;
 }
