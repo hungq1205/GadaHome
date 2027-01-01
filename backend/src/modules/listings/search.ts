@@ -7,7 +7,7 @@ import { newestPost } from './store.ts';
 
 const CARD = `l.id::text, l.kind, l.address, l.district, l.price_from, l.price_to, l.negotiable, l.area_m2, l.bedrooms, l.bathrooms, l.floors, l.on_floor,
   l.furnishing, l.private_bathroom, l.washer, l.elevator, l.balcony_or_yard, l.car_access, l.motorbike_parking, l.landlord_free, l.pets,
-  l.layout, l.building, l.details, l.place_match, l.posted_at, ST_Y(l.geom) AS lat, ST_X(l.geom) AS lon,
+  l.layout, l.building, l.private_kitchen, l.parking_fee, l.contract_months, l.lease_takeover, l.short_stay, l.details, l.place_match, l.posted_at, ST_Y(l.geom) AS lat, ST_X(l.geom) AS lon,
   ${LIVE_LINKS} AS photos`;
 const SHOWN = `l.status = 'published'`;
 const MOST = 5000;                                            // above this the design moves filtering to the server
