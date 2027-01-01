@@ -85,6 +85,15 @@ const readList = (path: string): Collected[] => (existsSync(path) ? JSON.parse(r
 export function collector(dir: string, state: ReturnType<typeof stateFile>, read: Reader = reader, now = Date.now) {
   let off: AbortController | null = null, checking = false;
   let current: { user: string; group: string } | null = null, ran: Runs = {};
+  // what the visit under way was told to read, and whether another is wanted at once because that changed
+  let going: { job: Job; all: Collected[] } | null = null, again = false;
+  /** True when something the visit under way was told to read has been switched off, removed or given away. */
+  const dropped = (data: Record<string, unknown>) => {
+    if (!going) return false;
+    const pairs = (accounts: Job["accounts"]) => accounts.flatMap((a) => a.groups.map((g) => `${a.user} ${g.key}`));
+    const wanted = new Set(pairs(plan(data, going.all).accounts));
+    return pairs(going.job.accounts).some((p) => !wanted.has(p));
+  };
   const file = join(dir, NEW_POSTS);
 
   const mark = (user: string, as: Refused[string] | null) => {
@@ -106,6 +115,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     const fail = (why: string, raw?: string) => { result.error = { module: "Pipeline", version: "Facebook reader", step: "Collecting posts", input: {}, tried: [...tried], why, time: new Date(now()).toISOString(), raw }; };
     const save = (more: Record<string, unknown> = {}) => state.patch({ set: { visit: result, ...more } });
     save();
+    going = { job, all };
     ran = {};
     off = new AbortController();
     const day = new Date(at + 7 * 3600_000).toISOString().slice(0, 10);
@@ -142,6 +152,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       }
     } catch (e) { blocked = true; fail("The reader could not run, so collecting was turned off", (e as Error).message); }
     off = null;
+    going = null;
     current = null;
     result.running = false;
     if (result.error) result.error.tried.push(...held.map((h) => ({ what: h, result: "held back" })));
@@ -149,12 +160,17 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
   }
 
   return {
-    /** Called every few seconds: starts a visit that is due, and ends one when the switch goes off. */
+    /** Called every few seconds: starts a visit that is due, and ends one when the switch or something it reads goes off. */
     tick(): Promise<void> | void {
       const { data } = state.read();
-      if (off) { if (data.collecting !== true) off.abort(); return; }
+      if (off) {
+        if (data.collecting !== true) off.abort();
+        // the reader cannot be told midway, so it is ended and started over with what is on now
+        else if (!off.signal.aborted && dropped(data)) { again = true; off.abort(); }
+        return;
+      }
       if (checking) return;
-      if (due(data, now())) return visit(data);
+      if (due(again ? { ...data, visit: undefined } : data, now())) { again = false; return visit(data); }
     },
     /** What is being read now, and when each account last did. Asked for often, so nothing is written for it. */
     status() {
