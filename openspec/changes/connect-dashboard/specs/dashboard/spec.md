@@ -461,3 +461,11 @@ When an account or group being read is switched off or removed, the visit SHALL 
 #### Scenario: Off during a visit
 - **WHEN** an account is switched off while a visit reads with it
 - **THEN** it is asked nothing more within a few seconds
+
+### Requirement: DSH-55 A gap can be left between visits
+The owner SHALL be able to set minutes of rest after a visit ends before the next begins, with none unless set.
+
+#### Scenario: A long visit
+- **GIVEN** a gap of ten minutes
+- **WHEN** a visit ends after the next one was already due
+- **THEN** the next begins ten minutes after it ended

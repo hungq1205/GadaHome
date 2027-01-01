@@ -205,7 +205,7 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 
 /** `user` is c_user, the account's own number. The rest of its cookie is checked and then dropped, never kept in this page. */
 /** One round of reading the groups. `held`: the groups left out, and why. */
-export type Visit = { at: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
+export type Visit = { at: number; /** When it was over. */ ended?: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
 export type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit. Left out: no limit. */ timeout?: number };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */
@@ -361,6 +361,8 @@ export const db = {
   stop: { known: 3, minutes: 5, posts: 100, age: 3 },
   /** Minutes between two visits. */
   every: 180, from: 6, to: 24, expire: 30,
+  /** Minutes of rest after a visit ends before the next; 0 for none. */
+  gap: 0,
   /** Which version each module uses. See modules.ts. */
   modules: {} as Record<string, string>,
   /** The error whose details are open. */

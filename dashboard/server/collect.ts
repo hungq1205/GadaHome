@@ -74,11 +74,12 @@ export function plan(data: Record<string, unknown>, posts: Collected[]) {
   return { accounts: [...mine.values()], held };
 }
 
-/** Hours of the day in Hanoi, and minutes since the last visit began. */
+/** Hours of the day in Hanoi, minutes since the last visit began, and the rest owed since it ended. */
 export function due(data: Record<string, unknown>, now: number) {
-  const rules = (data.rules ?? {}) as { every?: number; from?: number; to?: number };
-  const hour = new Date(now + 7 * 3600_000).getUTCHours(), last = (data.visit as Visit | undefined)?.at ?? 0;
-  return data.collecting === true && hour >= (rules.from ?? 6) && hour < (rules.to ?? 24) && now - last >= Math.max(1, rules.every ?? 180) * 60_000;
+  const rules = (data.rules ?? {}) as { every?: number; from?: number; to?: number; gap?: number };
+  const hour = new Date(now + 7 * 3600_000).getUTCHours(), { at: last = 0, ended = 0 } = (data.visit as Visit | undefined) ?? {};
+  return data.collecting === true && hour >= (rules.from ?? 6) && hour < (rules.to ?? 24) && now - last >= Math.max(1, rules.every ?? 180) * 60_000
+    && now - ended >= Math.max(0, rules.gap ?? 0) * 60_000;
 }
 
 const readList = (path: string): Collected[] => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : []);
@@ -160,6 +161,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     going = null;
     current = null;
     result.running = false;
+    result.ended = now();
     if (result.error) result.error.tried.push(...held.map((h) => ({ what: h, result: "held back" })));
     save({ runs: { ...(state.read().data.runs as Runs | undefined), ...ran }, reads: { ...(state.read().data.reads as Record<string, number> | undefined), ...reads }, ...(blocked && { collecting: null }) });
   }
@@ -208,7 +210,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     /** A visit the server did not live to end is not still running. */
     settle() {
       const v = state.read().data.visit as Visit | undefined;
-      if (v?.running && !off) state.patch({ set: { visit: { ...v, running: false } } });
+      if (v?.running && !off) state.patch({ set: { visit: { ...v, running: false, ended: now() } } });
     },
   };
 }
