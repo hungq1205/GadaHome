@@ -56,7 +56,14 @@ checks its requirements until the specs go live.
 
 - The Export tab writes `web/public/data/homes.json` (or into `GADA_WEBSITE`), shaped and checked as in [data-files.md](data-files.md). A stopgap until the homes are in the database. Do not publish a site built with that file in it.
 - A home's `source` and `source_id` are `facebook` and the post's id when its link has one, else where it was collected to.
-- Only published homes; of posts with the same words the newest. The file is written when Update is pressed, not by itself. `places.json` is not written yet.
+- Only published homes; of posts with the same words the newest. The files are written when Update is pressed, not by themselves.
+
+## Nearby places
+
+- `server/places.py` reads gyms, schools, markets, cafés and bus stops of Hanoi from a map file: OpenStreetMap with `osmium` (the map engine's Python), Overture with `pyarrow`. Load reads the files the map engine has; Update downloads a newer one first.
+- What was read and the hand changes (`edits.json`) are in `collected/places/`. Changes are laid over each reading by `source` and `source_id`, so they survive it.
+- Unnamed places are left out, and Overture ones it is under 70 % sure of. The same name and kind within 60 m is taken once. Nearby duplicates with different names are merged by hand.
+- Not checked: Update (the download), and whether the places are really there.
 
 ## Not tested
 
