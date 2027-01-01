@@ -12,7 +12,7 @@ import { detailOf, find, hasPlace, search } from "./place";
 import { DetailsButton } from "./ErrorDetail";
 import { detail, showDetail } from "./errors";
 import { problem } from "./problem";
-import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, parseMoney, recheck, setKind, addListing, changed, revert, trashPosts, type Kind, type Post, type Value, when } from "./data";
+import { before, change, dayName, db, defsFor, money, type Def, doubts, groupName, KINDS, type Listing, parseMoney, readRows, recheck, setKind, addListing, changed, revert, trashPosts, type Kind, type Post, type Value, when } from "./data";
 
 export const fieldClass = "bg-background-secondary-default";
 
@@ -158,7 +158,7 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
   const [added, setAdded] = useState<string[]>([]);
   const l = post.waiting || post.failed ? undefined : post.listings[listing];
   useEffect(() => setAdded([]), [l?.id]);
-  const defs = FIELDS[post.kind], bad = l ? doubts(l).map((c) => c.field) : [], many = post.listings.length > 1;
+  const defs = l ? defsFor(post.kind, l) : [], bad = l ? doubts(l).map((c) => c.field) : [], many = post.listings.length > 1;
   const main = ["price_from", "address", "phone"];
   const shown = l ? defs.filter((d) => l.f[d.key] || main.includes(d.key) || added.includes(d.key)) : [];
   const rest = l ? defs.filter((d) => !shown.includes(d) && d.key !== "price_to") : [];
@@ -205,7 +205,12 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
             )}
           </div>
         ) : (
-          <div className="flex flex-1 items-start justify-center p-4">
+          <div className="flex min-h-0 flex-1 flex-col items-center gap-3 p-2 sm:overflow-y-auto">
+            {!post.waiting && !post.failed && post.read?.map((u, i) => (
+              <dl key={i} className="flex w-full flex-col">
+                {readRows(u).map(([k, v]) => <div key={k} className="flex min-h-9 items-center gap-3 px-3"><dt className="w-32 shrink-0 text-body-regular text-text-secondary @max-sm:w-22">{k}</dt><dd className="min-w-0 flex-1 text-end text-body-regular break-words text-text-primary">{v}</dd></div>)}
+              </dl>
+            ))}
             {post.failed && <DetailsButton onPress={() => showDetail(detail("Extraction", "Made-up reading", "Reading the post", "This made-up post stands for one that could not be read", { input: { post: post.id, text: post.text } }))} />}
           </div>
         )}

@@ -21,7 +21,7 @@ export type Label = Row & { kind: string; posted_at?: string; text: string; list
 export type NewLabel = Row & { type?: string; status?: string; review_reason?: string; posted_at?: string | null; text: string; listings?: Record<string, unknown>[]; [shared: string]: unknown };
 
 /** The same shape as the older labels, with every field in each listing. A listing's own value wins over the post's. */
-export function expand({ source, source_row, type, status, review_reason, posted_at, text, listings, kind: _, ...shared }: NewLabel): Label {
+export function expand({ source, source_row, type, status, review_reason, posted_at, text, listings, kind: _, copy_of: _c, ...shared }: NewLabel): Label {
   const kind = type ?? "other";
   const one = (own: Record<string, unknown>) => {
     const extra = { ...(shared.extra as object | undefined), ...(own.extra as object | undefined) };

@@ -79,19 +79,36 @@ const D: Record<string, Def> = Object.fromEntries(([
   { key: "deposit_months", label: "Deposit", unit: "months", type: "num" },
   { key: "pay_months", label: "Paid every", unit: "months", type: "num" },
   { key: "available", label: "Free from", type: "text" },
+  { key: "use", label: "Use", type: "pick", options: [["office", "Office"], ["shop", "Shop"], ["warehouse", "Warehouse"], ["any", "Any"]] },
+  { key: "parking_fee", label: "Parking fee", unit: "₫/month", type: "money" },
+  { key: "contract_months", label: "Contract", unit: "months", type: "num" },
   { key: "layout", label: "Layout", type: "text" },
   { key: "tenants", label: "Only for", type: "pick", options: [["family_only", "Families"], ["female_only", "Women"], ["male_only", "Men"]] },
   yes("balcony_or_yard", "Balcony or yard"), yes("free_hours", "Free hours"), yes("foreigners", "Foreigners"), yes("electric_bikes", "Electric bikes"), yes("business_use", "Business use"), yes("state_price", "State prices"),
-  yes("private_bathroom", "Private bathroom"), yes("landlord_free", "No shared landlord"), yes("pets", "Pets"),
+  yes("private_bathroom", "Private bathroom"), yes("private_kitchen", "Private kitchen"), yes("lease_takeover", "Lease takeover"), yes("short_stay", "Short stay"), yes("landlord_free", "No shared landlord"), yes("pets", "Pets"),
   yes("loft", "Loft"), yes("negotiable", "Negotiable"), yes("elevator", "Elevator"), yes("motorbike_parking", "Motorbike parking"),
 ] as Def[]).map((d) => [d.key, d]));
 const pick = (s: string) => s.split(" ").map((k) => D[k]);
-const room = pick("price_from price_to address district phone area_m2 bedrooms bathrooms furnishing building on_floor max_people washer private_bathroom landlord_free pets loft negotiable electricity water internet layout balcony_or_yard elevator motorbike_parking free_hours electric_bikes foreigners tenants water_per service service_per state_price deposit_months pay_months available");
+const room = pick("price_from price_to address district phone area_m2 bedrooms bathrooms furnishing building on_floor max_people washer private_bathroom landlord_free pets loft negotiable electricity water internet layout balcony_or_yard elevator motorbike_parking free_hours electric_bikes foreigners tenants water_per service service_per state_price deposit_months pay_months available private_kitchen parking_fee contract_months lease_takeover short_stay");
 export const FIELDS: Record<Kind, Def[]> = {
   room, shared_bed: room.filter((d) => !["bedrooms", "loft", "building"].includes(d.key)),
-  house: pick("price_from address district phone area_m2 floors bedrooms bathrooms furnishing car_access motorbike_parking elevator negotiable price_to on_floor layout balcony_or_yard business_use tenants washer private_bathroom landlord_free pets electric_bikes foreigners free_hours max_people building electricity water water_per internet service service_per state_price deposit_months pay_months available"),
+  house: pick("price_from address district phone area_m2 floors bedrooms bathrooms furnishing car_access motorbike_parking elevator negotiable price_to on_floor layout balcony_or_yard business_use tenants washer private_bathroom landlord_free pets electric_bikes foreigners free_hours max_people building electricity water water_per internet service service_per state_price deposit_months pay_months available parking_fee contract_months lease_takeover short_stay"),
   business: [], wanted: [], roommate: [], other: [],
 };
+
+/** The fields of a home: those of its kind, and any other one the post states. */
+export const defsFor = (kind: Kind, l: Listing): Def[] => [...FIELDS[kind], ...Object.keys(l.f).flatMap((k) => (D[k] && !FIELDS[kind].includes(D[k]) ? [D[k]] : []))];
+/** Names of what only posts with no home carry. */
+const MORE: Record<string, string> = { phones: "Phone", budget: "Budget", wanted_areas: "Areas wanted", looking_for: "Looking for", people: "People" };
+/** What was read from a post that offers no home, as name and value. */
+export const readRows = (u: Record<string, unknown>): [string, string][] => Object.entries(u).flatMap(([k, v]): [string, string][] => {
+  if (v === null || v === undefined || v === "" || k === "type" || k === "extra" || (Array.isArray(v) && !v.length)) return [];
+  const d = D[k], amount = (n: unknown) => (typeof n === "number" ? money(n) : String(n));
+  const said = typeof v === "boolean" ? (v ? "Yes" : "No") : Array.isArray(v) ? v.join(", ")
+    : typeof v === "object" ? [(v as { from?: unknown }).from, (v as { to?: unknown }).to].map((n) => (n == null ? "" : amount(n))).join(" – ").trim()
+      : d?.options?.find((o) => o[0] === v)?.[1] ?? (d?.type === "money" ? amount(v) : String(v));
+  return [[d?.label ?? MORE[k] ?? k, said]];
+});
 
 /** Measured on the labelled posts: [field, listings that state it %, right, of]. */
 export const QUALITY: Record<"Room" | "House", [string, number, number, number][]> = {
