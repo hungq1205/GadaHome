@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { collector, due, type Job, NEW_POSTS, plan, type Reader } from "./collect.ts";
+import { collector, due, type Job, NEW_POSTS, plan, type Line, type Reader, refusal } from "./collect.ts";
 import { joined } from "./collected.ts";
 import { stateFile } from "./state.ts";
 
@@ -71,4 +71,38 @@ test("DSH-38 Collecting follows the switch and the schedule: switching off ends 
   x.it.tick();
   await running;
   assert.deepEqual([ended, (x.state.read().data.visit as { running: boolean }).running], [true, false]);
+});
+
+test("DSH-47 A refused account is marked and left alone: only an answer about the account marks it", () => {
+  assert.equal(refusal("HTTP 302, redirect to https://www.facebook.com/checkpoint/"), "Facebook asks it to prove who it is");
+  assert.equal(refusal("token page: HTTP 302, redirect to https://www.facebook.com/login/"), "It is signed out");
+  assert.equal(refusal("errors: 1675004  Rate limit exceeded"), "Facebook is limiting it");
+  assert.equal(refusal("feed answer without posts"), null);
+  assert.equal(refusal("request failed: ConnectionError"), null);
+});
+test("DSH-47 A refused account is marked and left alone: its groups wait, and no other account reads them", async () => {
+  const x = made(async (_, line) => { line({ stop: "HTTP 302, redirect to /checkpoint/", network: false, account: "100000000000001" }); return { code: 1, log: "" }; });
+  await x.it.tick();
+  const data = x.state.read().data, two = { id: 2, name: "hai", on: true, user: "100000000000002" };
+  assert.equal((data.refused as Record<string, { why: string }>)["100000000000001"].why, "Facebook asks it to prove who it is");
+  const next = plan({ ...data, strategy: "Round robin", accounts: [...set.accounts, two], setup: { groups: [group(0, "123456789"), group(1, "222222222")] } }, []);
+  assert.deepEqual(next.accounts.map((a) => [a.user, a.groups.map((g) => g.link)]), [["100000000000002", ["222222222"]]]);
+  assert.equal(next.held.length, 1);
+});
+test("DSH-48 A marked account can be checked: the mark goes only when it reads again", async () => {
+  const user = "100000000000001";
+  let answer: Line = { stop: "HTTP 302, redirect to /checkpoint/", network: false }, job!: Job;
+  const x = made(async (j, line) => { job = j; line(answer); return { code: 0, log: "" }; });
+  x.state.patch({ set: { collecting: null, refused: { [user]: { at: 1, why: "It is signed out" } } } });
+  const marked = () => (x.state.read().data.refused as Record<string, unknown> | undefined)?.[user];
+  assert.equal((await x.it.check(user)).ok, false);
+  assert.equal(job.check, true);
+  assert.deepEqual(marked(), { at: noon, why: "Facebook asks it to prove who it is" });
+  answer = { stop: "request failed: ConnectionError", network: true };
+  assert.equal((await x.it.check(user)).ok, false);
+  assert.ok(marked());
+  answer = { ok: true };
+  assert.equal((await x.it.check(user)).ok, true);
+  assert.equal(marked(), undefined);
+  assert.equal((await x.it.check("999")).ok, false);
 });

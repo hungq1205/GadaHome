@@ -343,6 +343,8 @@ export const db = {
   thumbs: false,
   /** What the last visit to the groups did. Written by the computer that serves the page. */
   visit: null as Visit | null,
+  /** Accounts Facebook refused, by their number, until a check finds they read again. Written by the computer that serves the page. */
+  refused: {} as Record<string, { at: number; why: string }>,
   /** The posts are collected ones, not made up. */
   real: false,
   /** Reason the review queue is narrowed to. Empty shows all. */

@@ -402,3 +402,18 @@ The chart of listings by day SHALL also show, on the day each was collected, the
 #### Scenario: Collected and not processed
 - **WHEN** posts were collected today and none processed
 - **THEN** today's bar shows how many
+
+### Requirement: DSH-47 A refused account is marked and left alone
+An account that Facebook refuses SHALL be marked with why and since when, and SHALL read nothing until the mark is gone, without another account taking its groups.
+
+#### Scenario: Switched on again
+- **GIVEN** one account is marked
+- **WHEN** collecting is switched on
+- **THEN** only the other accounts read, each its own groups
+
+### Requirement: DSH-48 A marked account can be checked
+The owner SHALL be able to check a marked account, which asks Facebook once with it and takes the mark away only when posts are returned.
+
+#### Scenario: Still refused
+- **WHEN** the check is refused
+- **THEN** the mark stays and says why

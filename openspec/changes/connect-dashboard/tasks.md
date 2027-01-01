@@ -29,6 +29,7 @@
 - [x] 0.25 Placeholders in the list unless switched on; tests for DSH-44 pass; note updated
 - [x] 0.26 Cross out missing photos; checked in the running app; note updated
 - [x] 0.27 Chart by day shows posts not processed; tests for DSH-46 pass
+- [x] 0.28 Mark a refused account and check it on demand; tests for DSH-47 and DSH-48 pass; note updated
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 
