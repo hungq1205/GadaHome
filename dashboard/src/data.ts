@@ -422,6 +422,13 @@ export function crawlMinutes(range: Range, ids: Set<number> | null = null) {
   for (const g of db.groups) if (!ids || ids.has(g.id)) for (let day = 0; day < (range || 1); day++) sum += (2 + ((g.id * 7 + day * 3) % 4)) * (range === 0 ? 1 : day === 0 ? 3 : 6);
   return sum;
 }
+/** The chart by day, oldest first: listings by how they stand, and the posts collected that nothing has processed. */
+export function byDay(posts: Post[], days = 14) {
+  return Array.from({ length: days }, (_, i) => days - 1 - i).map((d) => {
+    const ps = posts.filter((p) => p.day === d), n = (s: string) => ps.filter((p) => !p.waiting).flatMap((p) => p.listings).filter((l) => l.status === s).length;
+    return { d, posts: ps.length, waiting: ps.filter((p) => p.waiting).length, live: n("Published"), held: n("Review"), hidden: n("Hidden") };
+  });
+}
 /** The value a field had before its latest update. */
 export const before = (p: Post, key: string) => p.seen.find((s) => s.changed?.some((c) => c.key === key))?.changed!.find((c) => c.key === key)!.from;
 const copy = (p: Post, group: number, day: number, time: string): Post => ({ ...p, id: ++ids, group, day, time, seen: [{ group, day, time }] });

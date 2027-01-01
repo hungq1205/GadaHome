@@ -2,7 +2,7 @@ import { RiFlaskLine } from "@remixicon/react";
 import { ErrorDetail } from "./ErrorDetail";
 import { Playground } from "./Playground";
 import { RiDeleteBinLine, RiSortAsc, RiSortDesc } from "@remixicon/react";
-import { between, trashPosts } from "./data";
+import { between, byDay, trashPosts } from "./data";
 import { Tick } from "./Tick";
 import { Trash } from "./Trash";
 import { TimePick } from "./TimePick";
@@ -48,11 +48,8 @@ function Overview() {
   const ids = scopeIds();
   const recent = db.posts.filter((p) => p.day < 14 && inScope(p, ids)), ls = all().filter((x) => x.post.day < 14 && inScope(x.post, ids));
   const live = ls.filter((x) => x.l.status === "Published").length;
-  const days = Array.from({ length: 14 }, (_, i) => 13 - i).map((d) => {
-    const ps = recent.filter((p) => p.day === d), n = (s: string) => ps.filter((p) => !p.waiting).flatMap((p) => p.listings).filter((l) => l.status === s).length;
-    return { d, posts: ps.length, live: n("Published"), held: n("Review"), hidden: n("Hidden") };
-  });
-  const top = Math.max(1, ...days.map((d) => d.live + d.held + d.hidden));
+  const days = byDay(recent);
+  const top = Math.max(1, ...days.map((d) => d.live + d.held + d.hidden + d.waiting));
   const count = collected(14, ids), today = collected(1, ids);
   const open = all().filter((x) => inScope(x.post, ids)).filter((x) => ["Doubtful", "Reported"].includes(queueOf(x.l) ?? ""));
   const why = [...new Set(open.flatMap((x) => (x.l.report ? [whyOf(x.l)] : doubts(x.l).map((c) => c.reason))))]
@@ -86,13 +83,13 @@ function Overview() {
             <div className="flex h-56 items-stretch gap-1 sm:gap-2">
               {days.map((d) => (
                 <TooltipTrigger key={d.d}>
-                  <AriaButton aria-label={`${dayName(d.d)}: ${d.live} published, ${d.held} held, ${d.hidden} hidden`} className="group flex min-w-0 flex-1 cursor-default flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+                  <AriaButton aria-label={`${dayName(d.d)}: ${d.live} published, ${d.held} held, ${d.hidden} hidden, ${d.waiting} not processed`} className="group flex min-w-0 flex-1 cursor-default flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
                     <span className="flex w-full flex-1 flex-col justify-end gap-0.5">
-                      {([["hidden", "bg-foreground-icon-tertiary"], ["held", "bg-chart-8"], ["live", "bg-accent-500 group-hover:bg-accent-600"]] as const).map(([k, c]) => d[k] > 0 && <i key={k} className={cx("w-full rounded-sm first:rounded-t-lg last:rounded-b-lg", c)} style={{ height: `${(d[k] / top) * 100}%` }} />)}
+                      {([["waiting", "bg-accent-500/30"], ["hidden", "bg-foreground-icon-tertiary"], ["held", "bg-chart-8"], ["live", "bg-accent-500 group-hover:bg-accent-600"]] as const).map(([k, c]) => d[k] > 0 && <i key={k} className={cx("w-full rounded-sm first:rounded-t-lg last:rounded-b-lg", c)} style={{ height: `${(d[k] / top) * 100}%` }} />)}
                     </span>
                     <span className={cx("text-caption-1-regular text-text-secondary tabular-nums", d.d % 2 && "max-sm:invisible")}>{dayOf(d.d).getDate()}</span>
                   </AriaButton>
-                  <Tooltip>{dayName(d.d)}: {d.live} published, {d.held} to review{d.hidden > 0 && `, ${d.hidden} hidden`}</Tooltip>
+                  <Tooltip>{dayName(d.d)}: {d.live} published, {d.held} to review{d.hidden > 0 && `, ${d.hidden} hidden`}{d.waiting > 0 && `, ${d.waiting} posts not processed`}</Tooltip>
                 </TooltipTrigger>
               ))}
             </div>

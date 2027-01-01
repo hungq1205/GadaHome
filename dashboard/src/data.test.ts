@@ -1,7 +1,7 @@
 /** The dashboard's rules, checked without the page: node --test src/data.test.ts */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { before, crawlMinutes, inRange, reviewedPosts, accountProblem, addFolder, between, groupProblem, heldBack, lookUp, readLines, saveAccount, saveGroup, slugOf, inScope, liveGroups, reader, removeAccount, removeFolder, scopeIds, undoable, addListing, age, all, canPublish, collected, db, doubts, isListing, parseMoney, plain, queueOf, recheck, setKind } from "./data.ts";
+import { before, byDay, type Post, crawlMinutes, inRange, reviewedPosts, accountProblem, addFolder, between, groupProblem, heldBack, lookUp, readLines, saveAccount, saveGroup, slugOf, inScope, liveGroups, reader, removeAccount, removeFolder, scopeIds, undoable, addListing, age, all, canPublish, collected, db, doubts, isListing, parseMoney, plain, queueOf, recheck, setKind } from "./data.ts";
 
 test("a missing price or location waits for review, nothing else does", () => {
   for (const { l } of all()) {
@@ -105,4 +105,10 @@ test("time ranges sit inside each other, and minutes are crawling time", () => {
   assert.ok(inRange({ day: 0, time: "12:00" }, 0) && !inRange({ day: 0, time: "11:59" }, 0) && !inRange({ day: 1, time: "14:00" }, 0));
   assert.ok(crawlMinutes(1) < 24 * 60 && crawlMinutes(0) < crawlMinutes(1)); assert.equal(crawlMinutes(14), db.groups.reduce((s, g) => s + crawlMinutes(14, new Set([g.id])), 0));
   assert.ok(reviewedPosts() > 0);
+});
+
+test("DSH-46 The chart by day counts posts not processed: each under the day it was collected, beside the listings", () => {
+  const post = (day: number, waiting: boolean, ...status: string[]) => ({ day, waiting, listings: status.map((s) => ({ status: s })) }) as unknown as Post;
+  const days = byDay([post(0, true), post(0, true), post(0, false, "Published", "Review"), post(1, false, "Hidden")], 2);
+  assert.deepEqual(days.map((d) => [d.d, d.waiting, d.live, d.held, d.hidden]), [[1, 0, 0, 0, 1], [0, 2, 1, 1, 0]]);
 });
