@@ -12,6 +12,8 @@ export type GivenPost = {
   collected: [string, string]; posted: [string, string] | null;
   /** Nothing has read it yet. */
   waiting?: boolean;
+  /** Why the labeller was unsure. */
+  review?: string;
   /** Links its photos are shown from. */
   pics?: string[];
   units: (Record<string, unknown> & { spot: Spot })[];
@@ -39,7 +41,7 @@ function marked(text: string, listings: Listing[]): Seg[] {
   return [...segs, { t: text.slice(from) }].filter((s) => s.t);
 }
 
-function toListing(id: string, { spot, type: _, phones, ...unit }: GivenPost["units"][number]): Listing {
+function toListing(id: string, { spot, type: _, phones, ...unit }: GivenPost["units"][number], doubt?: string): Listing {
   const f: Record<string, Field> = {};
   for (const [k, v] of Object.entries(unit)) {
     if (v === null || v === undefined || typeof v === "object") continue;
@@ -48,6 +50,7 @@ function toListing(id: string, { spot, type: _, phones, ...unit }: GivenPost["un
   if (Array.isArray(phones) && phones.length) f.phone = { v: phones.join(", ") };
   const l: Listing = { id, f, match: matchOf(spot.match), status: "Review" };
   if (spot.lat !== null && spot.lon !== null) l.at = [spot.lat, spot.lon];
+  if (doubt) l.doubt = doubt;
   l.status = doubts(l).length ? "Review" : "Published";
   return l;
 }
@@ -62,9 +65,9 @@ export function putCollected(given: Given, now: [string, string]) {
     stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30, gap: 0, collecting: false, visit: null, thumbs: false, refused: {}, log: [] });
   db.posts = given.posts.map((p, id): Post => {
     const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
-    const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
+    const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u, p.review)) : [];
     return {
-      id: id + 1, key: p.key, day, time, group, kind, waiting: p.waiting, pics: p.pics, photos: p.photos, text: p.text, url: p.url, poster: p.poster, posted: p.posted && { day: daysAgo(p.posted[0], now[0]), time: p.posted[1] },
+      id: id + 1, key: p.key, day, time, group, kind, waiting: p.waiting, doubt: p.review, pics: p.pics, photos: p.photos, text: p.text, url: p.url, poster: p.poster, posted: p.posted && { day: daysAgo(p.posted[0], now[0]), time: p.posted[1] },
       seen: [{ group, day, time }], segs: marked(p.text, listings), listings,
       read: isListing(kind) ? [] : p.units.map(({ spot: _, type: _t, ...u }) => u),
     };
@@ -75,9 +78,9 @@ export function putCollected(given: Given, now: [string, string]) {
 }
 
 /* What a person changed, by post. Kept in this browser until there is a database: a closed page must not lose it. */
-type Kept = Pick<Post, "kind" | "listings">;
+type Kept = Pick<Post, "kind" | "listings" | "checked">;
 type Setup = { groups: Group[]; folders: Folder[] };
-const part = (p: Post): Kept => ({ kind: p.kind, listings: p.listings });
+const part = (p: Post): Kept => ({ kind: p.kind, listings: p.listings, ...(p.checked && { checked: true }) });
 export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   const setup = (): Setup => ({ groups: db.groups, folders: db.folders }), untouched = JSON.stringify(setup());
   const initial = { strategy: "Assigned", auto: true };

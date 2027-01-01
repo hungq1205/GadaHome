@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import type { Detail } from "../../backend/src/shared/detail.ts";
 import { type LogEntry, lookUp, type Visit } from "../src/data.ts";
-import type { Collected } from "./collected.ts";
+import { type Collected, labelFiles } from "./collected.ts";
 import type { stateFile } from "./state.ts";
 
 /** What was collected from the dashboard. The two first files are never written. */
@@ -242,7 +242,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     /** What is being read now, and when each account last did. Asked for often, so nothing is written for it. */
     status() {
       const { data } = state.read();
-      return { busy: !!off, running: current, runs: { ...(data.runs as Runs | undefined), ...ran }, last: (data.visit as Visit | undefined)?.at ?? null, now: now(), /** Changes when posts were added. */ stamp: existsSync(file) ? statSync(file).mtimeMs : 0 };
+      return { busy: !!off, running: current, runs: { ...(data.runs as Runs | undefined), ...ran }, last: (data.visit as Visit | undefined)?.at ?? null, now: now(), /** Changes when posts were added or labelled. */ stamp: Math.max(0, ...[file, ...labelFiles(dir)].filter((f) => existsSync(f)).map((f) => statSync(f).mtimeMs)) };
     },
     /** The owner asks whether a marked account reads again. One try, and only when asked. */
     async check(user: string): Promise<{ ok: boolean; why: string }> {

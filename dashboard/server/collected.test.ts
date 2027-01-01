@@ -9,11 +9,11 @@ import test from "node:test";
 import { createLocator } from "../../backend/src/modules/locator/index.ts";
 import { keepChanges, putCollected } from "../src/collected.ts";
 import { asText, type Detail } from "../../backend/src/shared/detail.ts";
-import { collected, db, queueOf } from "../src/data.ts";
+import { canPublish, collected, db, doubts, queueOf, unsure } from "../src/data.ts";
 import { collectedIn, toCSV, toExport } from "../src/export.ts";
 import { changes } from "../src/shared.ts";
 import { merge } from "./state.ts";
-import { type Collected, joined, type Label, serveCollected } from "./collected.ts";
+import { type Collected, expand, joined, type Label, serveCollected } from "./collected.ts";
 
 const locate = createLocator({ streets: { "Phố Trần Vỹ": [[21.04, 105.775]] }, buildings: {}, places: {} });
 const room = { type: "room", address: "Trần Vỹ", price_from: 3000000, phones: ["0900000001"] };
@@ -160,4 +160,26 @@ test("DSH-37 Loading posts waits for the map engine: each address is asked once,
   assert.equal(await load(), 200);
   assert.equal(asked.length, new Set(asked).size);
   for (const x of [engine, page, shared]) { x.s.closeAllConnections(); x.s.close(); }
+});
+
+test("DSH-60 The labels of newly crawled posts are read: shared fields with each home's own, and review", () => {
+  const row = { source: "dashboard-2027-01-01", source_row: 1 };
+  const label = expand({ ...row, type: "room", status: "review", review_reason: "two prices", text: "t", phones: ["0900000000"], price_from: 1, private_bathroom: false, extra: { a: 1 }, listings: [{ address: "x" }, { address: "y", price_from: 2, extra: { b: 2 } }] });
+  assert.equal(label.review, "two prices");
+  assert.deepEqual(label.listings!.map((u) => [u.address, u.price_from, u.private_bathroom, u.extra]), [["x", 1, false, { a: 1 }], ["y", 2, false, { a: 1, b: 2 }]]);
+  assert.equal(expand({ ...row, type: "house", status: "labelled", text: "t", address: "z" }).listings!.length, 1);
+  assert.deepEqual([expand({ ...row, status: "no_text", text: "" }).kind, expand({ ...row, type: "other", text: "t" }).listings], ["other", []]);
+  const post = { ...row, group: "1", text: "t", photos: ["https://a.fbcdn.net/1.jpg"] }, place = () => ({ lat: null, lon: null, match: "none" as const, name: null });
+  const [read, waits] = joined([], [], place, [], [post, { ...post, source_row: 2 }], [label]).posts;
+  assert.deepEqual([read.waiting, read.kind, read.review, read.units.length, read.pics!.length, waits.waiting], [undefined, "room", "two prices", 2, 1, true]);
+});
+
+test("DSH-61 An unsure post asks for review: its homes wait in Review, and one with no home until it is checked", () => {
+  const given = (key: string, kind: string, units: number) => ({ key, kind, text: "t", group: "g", group_name: "", group_id: "", url: null, poster: null, photos: 0, collected: ["2027-01-01", ""] as [string, string], posted: null, review: "two prices",
+    units: Array.from({ length: units }, () => ({ address: "x", price_from: 1, spot: { lat: 21, lon: 105.8, match: "street" as const, name: "x" } })) });
+  putCollected({ posts: [given("a", "room", 1), given("b", "other", 0)] }, ["2027-01-01", "15:00"]);
+  const [room, other] = ["a", "b"].map((k) => db.posts.find((p) => p.key === k)!), l = room.listings[0];
+  assert.deepEqual([queueOf(l), doubts(l).map((c) => c.reason), canPublish(l), unsure(other)], ["Doubtful", ["Unclear"], true, true]);
+  l.reviewed = true; other.checked = true;
+  assert.deepEqual([doubts(l).length, unsure(other)], [0, false]);
 });

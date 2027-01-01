@@ -41,6 +41,7 @@
 - [x] 0.37 A Log page: starts, stops, why each group ended, errors; tests for DSH-58 pass; checked in the running app
 - [x] 0.38 The log folds by visit, with posts per account and group; checked in the running app
 - [x] 0.39 The log shows less text, and rows can be ticked and deleted; tests for DSH-59 pass; checked in the running app
+- [x] 0.40 The labels of newly crawled posts are shown, and unsure ones ask for review; tests for DSH-60 and DSH-61 pass; checked with the real labels file
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 
