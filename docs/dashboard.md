@@ -27,6 +27,8 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
   It reads nothing until the owner presses check and that one try returns posts. Nothing checks by itself.
   What marks it is read from the wording of the answer, so a new wording may stop the visit without a mark.
 - An account can have a time limit per visit; the reader checks it between requests.
+- A gap can be set: rest after a visit ends before the next begins, none by default. Switching something off
+  during a visit starts it over without waiting.
 - New posts go to `facebook-posts-new.json`. Nothing reads them yet, so they wait.
 - Photos are shown straight from their links, so the viewer's browser asks Facebook's picture servers. The
   links stop opening after a while; the owner chose this over saving copies. The feed gives at most five of an

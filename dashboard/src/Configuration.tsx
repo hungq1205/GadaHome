@@ -387,8 +387,8 @@ function Modules() {
 
 const Line = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-14 items-center justify-between gap-4 px-4"><span className="text-body-regular text-text-primary">{label}</span>{children}</div>;
 export function Configuration() {
-  const num = (label: string, value: number, set: (v: number) => void, unit = "") => (
-    <Line label={label}><span className="flex items-center gap-2"><NumberField aria-label={label} size="small" className="w-32" fieldClassName={fieldClass} minValue={1} value={value} onChange={(v) => change(() => set(v || 1))} /><span className="w-10 text-body-2-regular text-text-secondary">{unit}</span></span></Line>
+  const num = (label: string, value: number, set: (v: number) => void, unit = "", least = 1) => (
+    <Line label={label}><span className="flex items-center gap-2"><NumberField aria-label={label} size="small" className="w-32" fieldClassName={fieldClass} minValue={least} value={value} onChange={(v) => change(() => set(v || least))} /><span className="w-10 text-body-2-regular text-text-secondary">{unit}</span></span></Line>
   );
   const hour = (label: string, key: "from" | "to", from: number, to: number) => (
     <Line label={label}><span className="flex items-center gap-2"><Select aria-label={label} className="w-32" selectedKey={String(db[key])} onSelectionChange={(k) => change(() => { db[key] = +k!; })}>
@@ -411,7 +411,7 @@ export function Configuration() {
           {num("Post age", db.stop.age, (v) => { db.stop.age = v; }, "days")}
         </Panel></Shell>
         <Shell title="Schedule"><Panel className="divide-y divide-border-button-default">
-          {num("Every", db.every, (v) => { db.every = v; }, "min")}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
+          {num("Every", db.every, (v) => { db.every = v; }, "min")}{num("Gap", db.gap, (v) => { db.gap = v; }, "min", 0)}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
           {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
         </Panel></Shell>
         <Shell title="Display"><Panel className="divide-y divide-border-button-default">

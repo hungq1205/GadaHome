@@ -59,7 +59,7 @@ export function putCollected(given: Given, now: [string, string]) {
   db.groups = names.map((key, id): Group => ({ key, id, name: given.posts.find((p) => p.group === key)!.group_name || key, link: "", fid: given.posts.find((p) => p.group === key && p.group_id)?.group_id ?? "", on: true, owner: null, folder: null }));
   db.groups.forEach((g) => { if (g.fid) g.link = g.fid; });
   Object.assign(db, { trash: [], strategy: "Assigned", auto: true, folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true,
-    stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30, collecting: false, visit: null, thumbs: false, refused: {} });
+    stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30, gap: 0, collecting: false, visit: null, thumbs: false, refused: {} });
   db.posts = given.posts.map((p, id): Post => {
     const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
     const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
@@ -82,7 +82,7 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   const setup = (): Setup => ({ groups: db.groups, folders: db.folders }), untouched = JSON.stringify(setup());
   const initial = { strategy: "Assigned", auto: true };
   // when to visit, when to stop and when a listing expires
-  const rules = () => ({ every: db.every, from: db.from, to: db.to, expire: db.expire, stop: { ...db.stop } }), asBefore = JSON.stringify(rules());
+  const rules = () => ({ every: db.every, from: db.from, to: db.to, expire: db.expire, gap: db.gap, stop: { ...db.stop } }), asBefore = JSON.stringify(rules());
   remember();
   const first = new Map(db.posts.map((p) => [p.key!, JSON.stringify(part(p))]));
   try {
