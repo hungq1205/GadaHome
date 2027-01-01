@@ -46,7 +46,7 @@ const go = (page: string, sub = "") => { const to = page + (sub && `/${sub}`); r
 /* --------------------------------------------------------------- Overview */
 
 function Overview() {
-  const [kind, setKind] = useState<"Room" | "House">("Room"), [by, setBy] = useState<"Days" | "Hours">("Days");
+  const [kind, setKind] = useState<"Room" | "House">("Room"), [by, setBy] = useState<"Days" | "Hours">("Hours");
   const ids = scopeIds();
   const recent = db.posts.filter((p) => p.day < 14 && inScope(p, ids)), ls = all().filter((x) => x.post.day < 14 && inScope(x.post, ids));
   const live = ls.filter((x) => x.l.status === "Published").length;
@@ -81,7 +81,7 @@ function Overview() {
         </Panel>
       </Shell>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Shell title={by === "Days" ? "Listings by day" : "Listings by hour"} side={<Seg label="By" value={by} options={["Days", "Hours"] as const} onChange={setBy} />}>
+        <Shell title={by === "Days" ? "Listings by day" : "Listings by hour"} side={<Seg label="By" value={by} options={["Hours", "Days"] as const} onChange={setBy} />}>
           <Panel className="p-4 pt-6">
             <div className={cx("flex h-56 items-stretch", by === "Days" ? "gap-1 sm:gap-2" : "gap-0.5 sm:gap-1")}>
               {bars.map((d) => (
