@@ -52,7 +52,7 @@ export function RunStatus() {
           {last}<Icon className={cx("size-4.5", tone)} aria-hidden />
         </Button>
       </Hint>
-      <Popover placement="bottom end" className="w-[min(16rem,calc(100vw-2rem))] rounded-3xl border border-border-button-default bg-background-primary-default p-1.5 shadow-card outline-none">
+      <Popover placement="bottom end" className="w-[min(16rem,calc(100vw-2rem))] rounded-3xl border border-border-button-default bg-background-primary-default p-1.5 shadow-xl shadow-black/15 outline-none dark:shadow-black/50">
         <Dialog aria-label="Accounts now" className="outline-none"><Accounts s={s} /></Dialog>
       </Popover>
     </DialogTrigger>
