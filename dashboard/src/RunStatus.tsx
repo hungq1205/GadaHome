@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { RiCloudOffLine, RiDownloadCloud2Line, RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiPauseCircleLine, RiRefreshLine } from "@remixicon/react";
+import { RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiRefreshLine, RiStopCircleLine, RiZzzLine } from "@remixicon/react";
 import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { cx } from "@/utils/cx";
 import { loadCollected } from "./collected";
 import { db } from "./data";
 import { Hint } from "./marks";
-import { ago } from "./when";
+import { ago, runState } from "./when";
 
 type Status = { busy: boolean; running: { user: string; group: string } | null; runs: Record<string, { at: number; added: number }>; last: number | null; now: number };
 
@@ -27,7 +27,7 @@ export function Refresh() {
   );
 }
 
-/** At the top right of every page: whether collecting runs and when it last did. Opened, the same for each account. */
+/** At the top right of every page: whether collecting is running, resting or stopped, and when it last ran. Opened, the same for each account. */
 export function RunStatus() {
   const [s, setS] = useState<Status | null>(null);
   useEffect(() => {
@@ -40,22 +40,23 @@ export function RunStatus() {
   }, []);
   if (!s) return null;
   const on = db.collecting, trouble = !!db.visit?.error || db.accounts.some((a) => db.refused[a.user]);
-  const Icon = s.busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiDownloadCloud2Line : RiCloudOffLine;
+  const state = runState(s.busy, on);
+  const Icon = s.busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiZzzLine : RiStopCircleLine;
   const tone = s.busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary";
-  const when = s.busy ? "Running" : s.last ? ago(s.last, s.now) : "Never";
+  const when = s.busy || !s.last ? state : `${state}, ${ago(s.last, s.now)}`;
   return (
     <DialogTrigger>
-      <Button aria-label={`Collecting: ${s.busy ? "running" : on ? "waiting" : "off"}, ${when}`} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-2lg border border-border-button-default bg-background-primary-default px-2.5 text-body-2-medium text-text-secondary tabular-nums outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+      <Button aria-label={`Collecting: ${when}`} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-2lg border border-border-button-default bg-background-primary-default px-2.5 text-body-2-medium text-text-secondary tabular-nums outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
         <Icon className={cx("size-4.5", tone)} aria-hidden />{when}
       </Button>
       <Popover placement="bottom end" className="w-[min(20rem,calc(100vw-2rem))] rounded-3xl border border-border-button-default bg-background-primary-default p-1.5 shadow-card outline-none">
         <Dialog aria-label="Accounts now" className="divide-y divide-border-button-default outline-none">
           {db.accounts.map((a) => {
             const blocked = db.refused[a.user], reading = s.running?.user === a.user, run = s.runs[a.user];
-            const [Mark, colour, say] = reading ? [RiLoader4Line, "animate-spin text-accent-500", "Reading"] as const
+            const rest = runState(false, on && a.on);
+            const [Mark, colour, say] = reading ? [RiLoader4Line, "animate-spin text-accent-500", "Running"] as const
               : blocked ? [RiForbidLine, "text-red-500", "Blocked"] as const
-              : !a.on ? [RiPauseCircleLine, "text-foreground-icon-tertiary", "Off"] as const
-              : [RiDownloadCloud2Line, "text-foreground-icon-tertiary", run ? ago(run.at, s.now) : "Not yet"] as const;
+              : [rest === "Resting" ? RiZzzLine : RiStopCircleLine, "text-foreground-icon-tertiary", rest] as const;
             return (
               <div key={a.id} className="flex min-h-14 items-center gap-3 px-2 py-2">
                 <Avatar size="sm" initials={a.name[0].toUpperCase()} />
@@ -64,7 +65,7 @@ export function RunStatus() {
                   {(reading || blocked) && <span className="truncate text-body-2-regular text-text-secondary">{reading ? s.running!.group : blocked!.why}</span>}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5 text-body-2-regular text-text-secondary tabular-nums">
-                  {say}{!reading && !blocked && a.on && run ? `, ${run.added} new` : ""}
+                  {say}{!reading && !blocked && run ? `, ${ago(run.at, s.now)}, ${run.added} new` : ""}
                   <Mark className={cx("size-4.5", colour)} aria-hidden />
                 </span>
               </div>
