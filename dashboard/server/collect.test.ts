@@ -157,3 +157,21 @@ test("DSH-55 A gap can be left between visits: none unless set, counted from whe
   const at = (gap: number | undefined, ago: number) => due({ collecting: true, rules: { every: 1, from: 0, to: 24, gap }, visit: { at: now - 60 * minute, ended: now - ago * minute } }, now);
   assert.deepEqual([at(undefined, 0), at(0, 0), at(10, 9), at(10, 10)], [true, true, false, true]);
 });
+
+test("DSH-58 Collecting keeps a log: starts, why each group ended, errors and switches", async () => {
+  const log = (x: ReturnType<typeof made>) => (x.state.read().data.log as { type: string; account?: string; group?: string; text: string; raw?: string }[]);
+  const x = made(async (_, line) => {
+    line({ reading: "123456789", account: "100000000000001" });
+    line({ read: "123456789", account: "mot", new: 0, why: "posts older than 3 days" });
+    line({ reading: "123456789", account: "100000000000001" });
+    line({ stop: "HTTP 302, redirect to /checkpoint/", network: false, account: "100000000000001" });
+    return { code: 1, log: "" };
+  });
+  await x.it.tick();
+  assert.deepEqual(log(x).map((e) => e.type), ["start", "group", "error", "end"]);
+  assert.equal(log(x)[1].text, "0 new. Stopped: posts older than 3 days");
+  assert.match(log(x)[2].raw!, /checkpoint/);
+  x.state.patch({ set: { accounts: [{ ...set.accounts[0], on: false }] } });
+  x.it.tick();
+  assert.deepEqual([log(x).at(-1)!.account, log(x).at(-1)!.text], [set.accounts[0].name, "Switched off"]);
+});

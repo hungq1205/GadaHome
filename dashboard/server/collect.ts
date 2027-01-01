@@ -9,7 +9,7 @@ import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "n
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import type { Detail } from "../../backend/src/shared/detail.ts";
-import { lookUp, type Visit } from "../src/data.ts";
+import { type LogEntry, lookUp, type Visit } from "../src/data.ts";
 import type { Collected } from "./collected.ts";
 import type { stateFile } from "./state.ts";
 
@@ -19,7 +19,7 @@ export const NEW_POSTS = "facebook-posts-new.json";
 type Group = { key?: string; id: number; name: string; link: string; fid: string; on: boolean; owner: number | null; gone?: boolean };
 type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit; none when not above 0. */ timeout?: number };
 export type Job = { accounts: { name: string; user: string; timeout: number; groups: { key: string; name: string; link: string; fid: string }[] }[]; limit: number; minutes: number; known_in_row: number; age_days: number; known_ids: string[]; known_texts: string[]; /** Only try whether the one account can read. */ check?: boolean };
-export type Line = { post?: { post_id: string; text: string; author_name?: string | null; created_time?: string | null; permalink?: string | null; image_urls?: string[] }; group?: string; at?: string; held?: string; read?: string; why?: string; stop?: string; network?: boolean; account?: string; ok?: boolean; reading?: string };
+export type Line = { post?: { post_id: string; text: string; author_name?: string | null; created_time?: string | null; permalink?: string | null; image_urls?: string[] }; group?: string; at?: string; held?: string; read?: string; why?: string; stop?: string; network?: boolean; account?: string; ok?: boolean; reading?: string; new?: number };
 /** Runs the reader: every line it prints goes to `line`. Resolves when it has ended, with its exit code. */
 export type Reader = (job: Job, line: (l: Line) => void, off: AbortSignal) => Promise<{ code: number | null; log: string }>;
 
@@ -84,9 +84,14 @@ export function due(data: Record<string, unknown>, now: number) {
 
 const readList = (path: string): Collected[] => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : []);
 
+/** How much of the log is kept. */
+export const LOG_KEPT = 400;
+
 export function collector(dir: string, state: ReturnType<typeof stateFile>, read: Reader = reader, now = Date.now) {
   let off: AbortController | null = null, checking = false;
   let current: { user: string; group: string } | null = null, ran: Runs = {};
+  // the group being read, until the reader says it is done with it
+  let open: { account: string; group: string; before: number } | null = null;
   // what the visit under way was told to read, and whether another is wanted at once because that changed
   let going: { job: Job; all: Collected[] } | null = null, again = false;
   /** True when something the visit under way was told to read has been switched off, removed or given away. */
@@ -97,6 +102,26 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     return pairs(going.job.accounts).some((p) => !wanted.has(p));
   };
   const file = join(dir, NEW_POSTS);
+  // the switches as last seen, so that a change of one is written down
+  let seen: { collecting: boolean; on: Map<string, string> } | null = null;
+
+  /** Adds to the log. One that says the same as the last only moves its time. */
+  const note = (entry: Omit<LogEntry, "at">) => {
+    const log = [...((state.read().data.log as LogEntry[] | undefined) ?? [])], last = log.at(-1);
+    if (last && last.type === entry.type && last.text === entry.text && last.account === entry.account && last.group === entry.group) log.pop();
+    log.push({ at: now(), ...entry });
+    state.patch({ set: { log: log.slice(-LOG_KEPT) } });
+  };
+  const watch = (data: Record<string, unknown>) => {
+    const accounts = (data.accounts as Account[] | undefined) ?? [];
+    const is = { collecting: data.collecting === true, on: new Map(accounts.filter((a) => a.on).map((a) => [a.user, a.name])) };
+    if (seen) {
+      if (is.collecting !== seen.collecting) note({ type: is.collecting ? "start" : "end", text: `Collecting switched ${is.collecting ? "on" : "off"}` });
+      for (const [user, name] of is.on) if (!seen.on.has(user)) note({ type: "start", account: name, text: "Switched on" });
+      for (const [user, name] of seen.on) if (!is.on.has(user)) note({ type: "end", account: name, text: accounts.some((a) => a.user === user) ? "Switched off" : "Removed" });
+    }
+    seen = is;
+  };
 
   const mark = (user: string, as: Refused[string] | null) => {
     const refused = { ...(state.read().data.refused as Refused | undefined) };
@@ -116,20 +141,33 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     const tried: Detail["tried"] = [];
     const fail = (why: string, raw?: string, input: Detail["input"] = {}) => { result.error = { module: "Pipeline", version: "Facebook reader", step: "Collecting posts", input, tried: [...tried], why, time: new Date(now()).toISOString(), raw }; };
     const save = (more: Record<string, unknown> = {}) => state.patch({ set: { visit: result, ...more } });
+    // what was read so far is kept as it goes, so a restart does not lose it
+    const progress = () => ({ runs: { ...(state.read().data.runs as Runs | undefined), ...ran }, reads: { ...(state.read().data.reads as Record<string, number> | undefined), ...reads } });
     save();
+    if (accounts.length) note({ type: "start", text: `Visit started: ${accounts.map((a) => `${a.name}, ${a.groups.length} ${a.groups.length === 1 ? "group" : "groups"}`).join("; ")}`, ...(held.length && { more: [...held] }) });
     going = { job, all };
     ran = {};
     off = new AbortController();
     const day = new Date(at + 7 * 3600_000).toISOString().slice(0, 10);
     let row = added.filter((p) => p.source === `dashboard-${day}`).length, blocked = false;
     const line = (l: Line) => {
-      if (l.held) { held.push(`${l.held}: ${l.why}`); return; }
+      if (l.held) { held.push(`${l.held}: ${l.why}`); note({ type: "held", group: l.held, text: `Not read: ${l.why}` }); return; }
       if (l.reading && l.account) {
         const key = accounts.find((a) => a.user === l.account)?.groups.find((g) => g.name === l.reading)?.key;
         if (key) reads[key] = now();
-        current = { user: l.account, group: l.reading }; ran[l.account] = { at: now(), added: ran[l.account]?.added ?? 0 }; return;
+        current = { user: l.account, group: l.reading }; ran[l.account] = { at: now(), added: ran[l.account]?.added ?? 0 };
+        open = { account: accounts.find((a) => a.user === l.account)?.name ?? "", group: l.reading, before: result.added };
+        save(progress());
+        return;
       }
-      if (l.read) { if (current) ran[current.user].at = now(); tried.push({ what: l.read, result: `read with ${(l as { account?: string }).account}` }); return; }
+      if (l.read) {
+        if (current) ran[current.user].at = now();
+        tried.push({ what: l.read, result: `read with ${l.account}` });
+        note({ type: "group", account: l.account, group: l.read, text: `${l.new ?? result.added - (open?.before ?? 0)} new. Stopped: ${l.why ?? "done"}` });
+        open = null;
+        save(progress());
+        return;
+      }
       if (l.stop) {
         blocked = !l.network;
         const who = accounts.find((a) => a.user === l.account)?.name, group = current && current.user === l.account ? current.group : undefined;
@@ -139,6 +177,8 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
           : why && who ? `Account ${who}: ${why}. Collecting was turned off`
           : `Facebook did not answer ${who ? `account ${who} ` : ""}as expected, so collecting was turned off`, l.stop, { ...(who && { account: who }), ...(group && { group }) });
         if (why) mark(l.account!, { at: now(), why });
+        note({ type: "error", account: who, group, text: result.error!.why, raw: l.stop.slice(0, 600) });
+        open = null;
         return;
       }
       const p = l.post;
@@ -151,25 +191,35 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       if (current) ran[current.user].added++;
     };
     try {
-      if (!accounts.length) held.push("Nothing to read: no group that is on has an account");
+      if (!accounts.length) {
+        held.push("Nothing to read: no group that is on has an account");
+        note({ type: "held", text: "Nothing to read: no group that is on has an enabled account", ...(held.length > 1 && { more: held.slice(0, -1) }) });
+      }
       else {
         const { code, log } = await read(job, line, off.signal);
-        if (code !== 0 && !result.error && !off.signal.aborted) { blocked = true; fail("The reader broke off, so collecting was turned off", log); }
+        if (code !== 0 && !result.error && !off.signal.aborted) { blocked = true; fail("The reader broke off, so collecting was turned off", log); note({ type: "error", text: result.error!.why, raw: log.slice(-600) }); }
       }
-    } catch (e) { blocked = true; fail("The reader could not run, so collecting was turned off", (e as Error).message); }
+    } catch (e) { blocked = true; fail("The reader could not run, so collecting was turned off", (e as Error).message); note({ type: "error", text: result.error!.why, raw: (e as Error).message.slice(0, 600) }); }
+    const cut = off?.signal.aborted ? (again ? "what it was reading was switched off or removed" : "collecting was switched off") : null;
+    if (open && (cut || result.error)) note({ type: "group", account: open.account, group: open.group, text: `${result.added - open.before} new. Cut short: ${cut ?? "the visit ended here"}` });
+    open = null;
+    if (accounts.length) note({ type: "end", text: `Visit ${cut ? "stopped" : result.error ? "ended with an error" : "finished"}: ${result.added} new${cut ? `, ${cut}` : ""}` });
     off = null;
     going = null;
     current = null;
     result.running = false;
     result.ended = now();
     if (result.error) result.error.tried.push(...held.map((h) => ({ what: h, result: "held back" })));
-    save({ runs: { ...(state.read().data.runs as Runs | undefined), ...ran }, reads: { ...(state.read().data.reads as Record<string, number> | undefined), ...reads }, ...(blocked && { collecting: null }) });
+    save({ ...progress(), ...(blocked && { collecting: null }) });
+    // turned off by what went wrong, which is written down already
+    if (blocked && seen) seen.collecting = false;
   }
 
   return {
     /** Called every few seconds: starts a visit that is due, and ends one when the switch or something it reads goes off. */
     tick(): Promise<void> | void {
       const { data } = state.read();
+      watch(data);
       if (off) {
         if (data.collecting !== true) off.abort();
         // the reader cannot be told midway, so it is ended and started over with what is on now
@@ -200,17 +250,18 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       try { await read(job, (l) => { if (l.ok || l.stop) said = l; }, new AbortController().signal); }
       catch (e) { return { ok: false, why: (e as Error).message }; }
       finally { checking = false; }
-      if (said.ok) { mark(user, null); return { ok: true, why: `${account.name} reads again` }; }
+      if (said.ok) { mark(user, null); note({ type: "start", account: account.name, text: "Checked: reads again" }); return { ok: true, why: `${account.name} reads again` }; }
       if (!said.stop) return { ok: false, why: "The check gave no answer" };
       if (said.network) return { ok: false, why: "Facebook could not be reached" };
       const why = refusal(said.stop);
       if (why) mark(user, { at: now(), why });
+      note({ type: "error", account: account.name, text: `Check: ${why ?? "no posts came back"}`, raw: said.stop.slice(0, 600) });
       return { ok: false, why: why ?? said.stop };
     },
     /** A visit the server did not live to end is not still running. */
     settle() {
       const v = state.read().data.visit as Visit | undefined;
-      if (v?.running && !off) state.patch({ set: { visit: { ...v, running: false, ended: now() } } });
+      if (v?.running && !off) { state.patch({ set: { visit: { ...v, running: false, ended: now() } } }); note({ type: "end", text: `Visit cut short: the dashboard restarted. ${v.added} new` }); }
     },
   };
 }
