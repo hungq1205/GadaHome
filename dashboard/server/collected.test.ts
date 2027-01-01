@@ -9,7 +9,7 @@ import test from "node:test";
 import { createLocator } from "../../backend/src/modules/locator/index.ts";
 import { keepChanges, putCollected } from "../src/collected.ts";
 import { asText, type Detail } from "../../backend/src/shared/detail.ts";
-import { canPublish, collected, db, doubts, queueOf, unsure } from "../src/data.ts";
+import { canPublish, collected, db, defsFor, doubts, FIELDS, queueOf, readRows, unsure } from "../src/data.ts";
 import { collectedIn, toCSV, toExport } from "../src/export.ts";
 import { changes } from "../src/shared.ts";
 import { merge } from "./state.ts";
@@ -182,4 +182,13 @@ test("DSH-61 An unsure post asks for review: its homes wait in Review, and one w
   assert.deepEqual([queueOf(l), doubts(l).map((c) => c.reason), canPublish(l), unsure(other)], ["Doubtful", ["Unclear"], true, true]);
   l.reviewed = true; other.checked = true;
   assert.deepEqual([doubts(l).length, unsure(other)], [0, false]);
+});
+
+test("DSH-62 Every agreed field of a label is shown: a home's in its fields, and a post with no home lists them", () => {
+  const added = ["private_kitchen", "parking_fee", "contract_months", "lease_takeover", "short_stay"];
+  for (const k of added) assert.ok(FIELDS.room.some((d) => d.key === k), k);
+  assert.ok(defsFor("house", { id: "1", f: { private_kitchen: { v: true } }, match: "None", status: "Review" }).some((d) => d.key === "private_kitchen"));
+  assert.equal("copy_of" in expand({ source: "s", source_row: 2, type: "room", text: "t", copy_of: 1 }).listings![0], false);
+  assert.deepEqual(readRows({ type: "wanted", budget: { to: 3_000_000 }, looking_for: "room", short_stay: true, parking_fee: 0, private_kitchen: false, phones: [], extra: { a: 1 } }).map(([k, v]) => [k, v.includes("3") ? "3" : v]),
+    [["Budget", "3"], ["Looking for", "room"], ["Short stay", "Yes"], ["Parking fee", "0"], ["Private kitchen", "No"]]);
 });

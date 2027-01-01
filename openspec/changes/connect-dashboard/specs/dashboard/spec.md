@@ -505,3 +505,10 @@ A post labelled `review` SHALL wait in Review with the reason given, and one wit
 #### Scenario: An unsure post
 - **WHEN** a label says review
 - **THEN** its homes are held for a person, who sees why
+
+### Requirement: DSH-62 Every agreed field of a label is shown
+A post's details SHALL show the agreed fields of each home, and for a post with no home what was read from it.
+
+#### Scenario: A post looking for a roommate
+- **WHEN** its details are opened
+- **THEN** its price, kitchen and other read fields are listed
