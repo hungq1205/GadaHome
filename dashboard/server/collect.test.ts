@@ -78,6 +78,7 @@ test("DSH-47 A refused account is marked and left alone: only an answer about th
   assert.equal(refusal("HTTP 302, redirect to https://www.facebook.com/checkpoint/"), "Facebook asks it to prove who it is");
   assert.equal(refusal("token page: HTTP 302, redirect to https://www.facebook.com/login/"), "It is signed out");
   assert.equal(refusal("errors: 1675004  Rate limit exceeded"), "Facebook is limiting it");
+  assert.equal(refusal("error 1357053: Please review your account Your account is currently restricted from performing this action"), "Facebook has restricted it");
   assert.equal(refusal("feed answer without posts"), null);
   assert.equal(refusal("request failed: ConnectionError"), null);
 });
