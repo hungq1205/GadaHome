@@ -526,3 +526,17 @@ Posts SHALL be filterable by kind, price, area, bedrooms, contract length, what 
 #### Scenario: Two things asked for
 - **WHEN** a kitchen and a district are asked for
 - **THEN** a post is listed only if one of its homes has both
+
+### Requirement: DSH-65 Nearby places can be corrected by hand
+The Map tab SHALL show gyms, schools, markets, coffee shops and bus stops from OpenStreetMap and Overture, and let the owner add, move, edit, hide and merge them, each correction outliving an update of the map.
+
+#### Scenario: An update after a correction
+- **WHEN** a renamed place is read again from a newer map
+- **THEN** it keeps the owner's name
+
+### Requirement: DSH-66 The places file is written for the website
+Update on the Export tab SHALL write `places.json` with the places shown and not merged away, and SHALL leave the file alone while no place was read.
+
+#### Scenario: A map that cannot be read
+- **WHEN** reading a map fails or finds nothing
+- **THEN** the places read before stay, and the error can be opened
