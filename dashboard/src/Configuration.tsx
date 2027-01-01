@@ -369,6 +369,9 @@ export function Configuration() {
           {num("Every", db.every, (v) => { db.every = v; }, "min")}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
           {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
         </Panel></Shell>
+        <Shell title="Display"><Panel className="divide-y divide-border-button-default">
+          <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
+        </Panel></Shell>
       </div>
     </>
   );

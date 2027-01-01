@@ -5,7 +5,7 @@ import { type Detail, detail, rawError } from "./errors.ts";
 type Obj = Record<string, unknown>;
 type Blob = { posts?: Obj; blocked?: string[] } & Obj;
 export interface Patch { trash: Obj; posts: Obj; block: string[]; unblock: string[]; set: Obj; fill?: boolean }
-const PARTS = ["setup", "accounts", "single", "strategy", "auto", "modules", "rules", "collecting"];
+const PARTS = ["setup", "accounts", "single", "strategy", "auto", "modules", "rules", "collecting", "thumbs"];
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** What differs between two saves: only that is sent. */

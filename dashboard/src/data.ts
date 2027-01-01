@@ -339,6 +339,8 @@ export const db = {
   blocked: new Set<string>(["09xx xxx 000"]),
   auto: true,
   collecting: false,
+  /** Whether the list shows the photos themselves. A post opened always does. */
+  thumbs: false,
   /** What the last visit to the groups did. Written by the computer that serves the page. */
   visit: null as Visit | null,
   /** The posts are collected ones, not made up. */
