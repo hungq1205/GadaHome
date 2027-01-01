@@ -76,3 +76,5 @@ engine's `map-engine/` folder with `patch -p1 < whole-address.patch`; without it
 House numbers the map lacks can also come from Overture Maps places, which `engine/overture_numbers.py` turns into
 a list the patched engine reads after its own numbers. Run it once; its first lines say how. Without the list the
 engine works as before.
+
+Collecting needs the reader in `rae-ubuntu` beside the repository; `docs/dashboard.md` says how it behaves.

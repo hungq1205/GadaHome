@@ -23,6 +23,7 @@
 - [x] 0.19 The most exact point there is, else the district; tests for DSH-35 pass, and well-known places were tried on the engine
 - [x] 0.20 Choose the map data the engine reads; tests for DSH-36 pass
 - [x] 0.21 Loading posts does not time out on a busy engine; tests for DSH-37 pass
+- [x] 0.22 Collect on the schedule while the switch is on; tests for DSH-38 to DSH-41 pass; note updated
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

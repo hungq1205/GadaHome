@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiErrorWarningFill, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
 import { Tick } from "./Tick";
@@ -10,6 +10,8 @@ import { Switch } from "@/components/base/switch/switch";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
 import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef, undoable } from "./data";
+import { DetailsButton } from "./ErrorDetail";
+import { showDetail } from "./errors";
 import { Hint } from "./marks";
 import { fieldClass } from "./Detail";
 import { loadCollected } from "./collected";
@@ -183,7 +185,8 @@ function GroupLine({ d, first, only, note, onPatch, onPaste, onDrop }: { d: Draf
     patch.current(() => ({ busy: true }));
     const t = setTimeout(() => {
       seen.current = slug;
-      const found = lookUp(slug);
+      // nothing can ask Facebook for them here, and made-up ones would be taken for real
+      const found = db.real ? { name: "", fid: /^\d+$/.test(slug) ? slug : "" } : lookUp(slug);
       patch.current((x) => ({ busy: false, auto: found, name: !x.name || x.name === x.auto?.name ? found.name : x.name, fid: !x.fid || x.fid === x.auto?.fid ? found.fid : x.fid }));
     }, 900);
     return () => clearTimeout(t);
@@ -283,6 +286,24 @@ function Accounts() {
   );
 }
 
+/** The main switch, with how the last visit went behind its icon. */
+function Collecting() {
+  const v = db.visit, failed = v?.error, on = db.collecting, reading = on && !!v?.running;
+  const at = v ? new Date(v.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const label = failed && !on ? failed.why : !on ? "Not collecting from Facebook" : reading ? "Reading now"
+    : !v ? "Collecting from Facebook" : [`Last visit ${at}: ${v.added} new`, ...v.held, ...(failed ? [failed.why] : [])].join(". ");
+  const Icon = reading ? RiLoader4Line : failed ? RiErrorWarningFill : on ? RiDownloadCloud2Line : RiCloudOffLine;
+  return (
+    <span className="flex items-center gap-1">
+      <Hint label={label} className="gap-2">
+        <Icon role="img" aria-label={label} className={cx("size-5", reading ? "animate-spin text-accent-500" : failed ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary")} />
+        <Switch aria-label="Collect from Facebook" isSelected={on} onChange={(x) => change(() => { db.collecting = x; })} />
+      </Hint>
+      {failed && <DetailsButton onPress={() => showDetail(failed)} />}
+    </span>
+  );
+}
+
 /** Which version of each module does the work, in the order a post goes through them. */
 function Modules() {
   const [busy, setBusy] = useState(false);
@@ -332,10 +353,7 @@ export function Configuration() {
   return (
     <>
       <Head title="Configuration">
-        <Hint label={db.collecting ? "Collecting from Facebook" : "Not collecting from Facebook"} className="gap-2">
-          {db.collecting ? <RiDownloadCloud2Line className="size-5 text-accent-500" aria-hidden /> : <RiCloudOffLine className="size-5 text-foreground-icon-tertiary" aria-hidden />}
-          <Switch aria-label="Collect from Facebook" isSelected={db.collecting} onChange={(v) => change(() => { db.collecting = v; })} />
-        </Hint>
+        <Collecting />
       </Head>
       <Groups />
       <Modules />

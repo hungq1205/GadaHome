@@ -1,0 +1,72 @@
+/** When the reader runs and what is done with what it says, with made-up posts and no Facebook. */
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { collector, due, type Job, NEW_POSTS, plan, type Reader } from "./collect.ts";
+import { joined } from "./collected.ts";
+import { stateFile } from "./state.ts";
+
+const group = (id: number, link: string, more = {}) => ({ id, name: `Nhóm mẫu ${id}`, link, fid: /^\d+$/.test(link) ? link : "", on: true, owner: 1, ...more });
+const set = { collecting: true, accounts: [{ id: 1, name: "một", on: true, user: "100000000000001" }], setup: { groups: [group(0, "123456789")], folders: [] } };
+const noon = Date.parse("2026-12-31T05:00:00Z");                    // 12:00 in Hanoi
+const post = { post_id: "555", text: "Phòng mẫu mới", permalink: "https://www.facebook.com/groups/123456789/posts/555/", image_urls: ["a", "b"] };
+function made(read: Reader) {
+  const dir = mkdtempSync(join(tmpdir(), "collect-")), state = stateFile(join(dir, "state.json"), () => noon);
+  writeFileSync(join(dir, "facebook-posts-merged.json"), JSON.stringify([{ source: "s", source_row: 1, group: "123456789", text: "Phòng cũ", url: "https://www.facebook.com/groups/123456789/posts/9/" }]));
+  state.patch({ set });
+  return { dir, state, it: collector(dir, state, read, () => noon), posts: () => JSON.parse(readFileSync(join(dir, NEW_POSTS), "utf8")) };
+}
+
+test("DSH-38 Collecting follows the switch and the schedule: within the hours, once in the minutes set", () => {
+  const on = { collecting: true, rules: { every: 30, from: 6, to: 24 } };
+  assert.equal(due(on, noon), true);
+  assert.equal(due({ ...on, collecting: false }, noon), false);
+  assert.equal(due({ ...on, visit: { at: noon - 29 * 60_000 } }, noon), false);
+  assert.equal(due({ ...on, visit: { at: noon - 30 * 60_000 } }, noon), true);
+  assert.equal(due(on, Date.parse("2026-12-30T21:00:00Z")), false, "04:00 in Hanoi");
+});
+test("DSH-39 A group is read by its account: off and unread groups are left, and a made-up number is not sent", () => {
+  const { accounts, held } = plan({ ...set, setup: { groups: [group(0, "123456789"), group(1, "nhom.mau", { fid: "900000000000001" }), group(2, "2222222", { on: false }), group(3, "3333333", { owner: null })] } }, []);
+  assert.deepEqual(accounts.map((a) => [a.user, a.groups.map((g) => g.link)]), [["100000000000001", ["123456789", "nhom.mau"]]]);
+  assert.equal(held.length, 1);
+});
+test("DSH-40 New posts are added beside the collected ones: they wait to be read, and the first files stay", async () => {
+  let job!: Job;
+  const x = made(async (j, line) => { job = j; line({ post, group: "123456789", at: "2026-12-31T05:00:00Z" }); return { code: 0, log: "" }; });
+  const before = readFileSync(join(x.dir, "facebook-posts-merged.json"), "utf8");
+  await x.it.tick();
+  assert.deepEqual(job.known_ids, ["9"]);
+  assert.equal(readFileSync(join(x.dir, "facebook-posts-merged.json"), "utf8"), before);
+  assert.deepEqual([x.posts().length, x.posts()[0].url, x.posts()[0].photo_count], [1, post.permalink, 2]);
+  const given = joined([], [], () => ({ lat: null, lon: null, match: "none", name: null }), [], x.posts());
+  assert.deepEqual([given.posts[0].waiting, given.posts[0].photos, given.posts[0].units], [true, 2, []]);
+  assert.equal((x.state.read().data.visit as { added: number }).added, 1);
+  assert.equal(x.it.tick(), undefined, "not again before its time");
+});
+test("DSH-41 A refusal turns collecting off: what was read is kept and the reason can be opened", async () => {
+  const x = made(async (_, line) => { line({ post, group: "123456789" }); line({ stop: "HTTP 302, redirect to /checkpoint/", network: false }); return { code: 1, log: "" }; });
+  await x.it.tick();
+  const data = x.state.read().data, error = (data.visit as { error: { why: string; raw: string } }).error;
+  assert.equal(data.collecting, undefined);
+  assert.match(error.raw, /checkpoint/);
+  assert.equal(x.posts().length, 1);
+});
+test("DSH-41 A refusal turns collecting off: a network that is down does not, and a reader that cannot run does", async () => {
+  const down = made(async (_, line) => { line({ stop: "request failed: ConnectionError", network: true }); return { code: 1, log: "" }; });
+  await down.it.tick();
+  assert.equal(down.state.read().data.collecting, true);
+  const broken = made(async () => { throw new Error("no python"); });
+  await broken.it.tick();
+  assert.equal(broken.state.read().data.collecting, undefined);
+});
+test("DSH-38 Collecting follows the switch and the schedule: switching off ends a visit", async () => {
+  let ended = false;
+  const x = made((_, __, off) => new Promise((done) => off.addEventListener("abort", () => { ended = true; done({ code: null, log: "" }); })));
+  const running = x.it.tick();
+  x.state.patch({ set: { collecting: null } });
+  x.it.tick();
+  await running;
+  assert.deepEqual([ended, (x.state.read().data.visit as { running: boolean }).running], [true, false]);
+});

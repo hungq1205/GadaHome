@@ -248,7 +248,7 @@ function Posts() {
         {sel.size > 0 && <Button size="small" variant="secondary" leadingIcon={RiDeleteBinLine} onClick={() => drop()}>Delete {chosen.length}</Button>}
         <Hint label="Trash"><Button size="small" variant="secondary" aria-label="Trash" leadingIcon={RiDeleteBinLine} onClick={() => go("posts", "Trash")}>{db.trash.length}</Button></Hint>
         <ExportPosts posts={list} ids={ids} />
-        {!db.auto && waiting > 0 && <Button size="small" onClick={process}>Process {waiting}</Button>}
+        {!db.auto && !db.real && waiting > 0 && <Button size="small" onClick={process}>Process {waiting}</Button>}
         <Hint label={db.auto ? "New posts are processed by themselves" : "New posts wait for you"} className="gap-2"><RiFlashlightLine className="size-5 text-foreground-icon-secondary" aria-hidden /><Switch aria-label="Process new posts by themselves" isSelected={db.auto} onChange={(v) => change(() => { db.auto = v; })} /></Hint>
       </Head>
       <div className="flex flex-wrap items-center gap-3">
@@ -407,7 +407,7 @@ export default function App() {
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
-  useEffect(() => { if (!db.auto) return; const t = setTimeout(() => { if (db.auto && db.posts.some((p) => p.waiting)) process(); }, 6000); return () => clearTimeout(t); }, [db.auto]);
+  useEffect(() => { if (!db.auto || db.real) return; const t = setTimeout(() => { if (db.auto && db.posts.some((p) => p.waiting)) process(); }, 6000); return () => clearTimeout(t); }, [db.auto]);
   const page = NAV.some((n) => n.id === at[0]) ? at[0] : "overview";
   const items = NAV.map(({ id, label, icon: Icon }) => {
     const on = id === page, n = id === "review" ? todo() : 0;

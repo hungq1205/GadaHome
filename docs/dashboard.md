@@ -7,8 +7,21 @@ The owner's page for collected posts, in `dashboard/`. What it must do is in the
 - `src/` is the page. Changes are kept on the computer that serves it, in
   `~/.config/gada-dashboard/state.json`, until it is connected to the backend.
 - Modules (extraction, address to map, duplicates, pipeline, exporter) are chosen in Configuration.
-  Each version says why it failed or found nothing, in the shape of `backend/src/shared/detail.ts` (ARC-09).
+  Each version says why it failed or found nothing, in the shape of `backend/src/shared/detail.ts` (ARC-10).
 - Playground runs the address search and the extractor on one input and changes nothing.
+
+## Collecting
+
+`server/collect.ts` runs a visit while the switch is on. Makeshift: the reader of Facebook is a script outside this
+repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its own `config.yaml`.
+
+- Asks for the newest posts first, five seconds between requests, and ends a group at known or old posts.
+- Any answer but posts turns the switch off. Nothing is retried and no other account takes over.
+  A network that is down leaves the switch on for the next visit.
+- New posts go to `facebook-posts-new.json`. Nothing reads them yet, so they wait.
+- An account works only when the reader's `config.yaml` has its login; the page keeps none.
+- Decision, 1 January 2027: the owner asked for collecting to work and to be paused with the switch. It replaces
+  the stop of 31 December 2026. Passed over: collecting only by hand.
 
 It is not yet in the architecture test, which reads live specs only; `dashboard/server/requirements.test.ts`
 checks its requirements until the specs go live.

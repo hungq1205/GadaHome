@@ -22,7 +22,7 @@ The owner's dashboard is in `dashboard/` and runs on made-up data. The backend a
 | Locator | | | |
 | Dashboard | its own spec, export | reads and writes through the backend instead of made-up data | the made-up data, once nothing uses it |
 
-Not in this change: collecting from Facebook, which is stopped; looking up a group's name on Facebook; reading posts by itself (Extractor); more doubt checks; finding reworded duplicates; sign-in; the public map.
+Not in this change: reading Facebook in this repository (a makeshift reader beside it does that, see docs/dashboard.md); looking up a group's name on Facebook; reading posts by itself (Extractor); more doubt checks; finding reworded duplicates; sign-in; the public map.
 
 ## Capabilities
 

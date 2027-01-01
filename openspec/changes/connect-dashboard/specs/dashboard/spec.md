@@ -239,7 +239,7 @@ Without a password the dashboard SHALL answer its own computer only. With one it
 - **THEN** it has to wait, longer each time
 
 ### Requirement: DSH-26 Every error opens its details
-Every error the dashboard shows SHALL offer its details as ARC-09 gives them, and a button that copies them.
+Every error the dashboard shows SHALL offer its details as ARC-10 gives them, and a button that copies them.
 
 #### Scenario: An address is not found
 - **WHEN** the owner opens the details of "Address not found"
@@ -335,3 +335,34 @@ Loading the posts with the map engine SHALL wait its turn rather than fail while
 - **GIVEN** two pages load the posts at the same time
 - **WHEN** the posts are placed
 - **THEN** each address is asked once and both get them
+
+### Requirement: DSH-38 Collecting follows the switch and the schedule
+While the switch is on, the dashboard SHALL visit the groups that are on once in the set minutes within the set hours, and switching it off SHALL end a visit.
+
+#### Scenario: Switched off during a visit
+- **GIVEN** a visit is running
+- **WHEN** the owner switches collecting off
+- **THEN** the visit ends and no other starts
+
+### Requirement: DSH-39 A group is read by its account
+Each group that is on SHALL be read only by the account the chosen strategy gives it, and a group without one SHALL be shown as held.
+
+#### Scenario: No account
+- **GIVEN** a group that no account reads
+- **WHEN** a visit runs
+- **THEN** it is left and named as held
+
+### Requirement: DSH-40 New posts are added beside the collected ones
+A visit SHALL add only posts not collected before, keep them apart from the first files, and show them as waiting to be read.
+
+#### Scenario: A new post
+- **WHEN** a visit finds a post not seen before
+- **THEN** it is listed as waiting and the first files are unchanged
+
+### Requirement: DSH-41 A refusal turns collecting off
+At the first answer from Facebook that is not the posts asked for, the visit SHALL stop, turn collecting off and show why.
+
+#### Scenario: A login check
+- **GIVEN** an account is asked to prove who it is
+- **WHEN** a visit meets that
+- **THEN** nothing more is asked, collecting is off and the reason can be opened
