@@ -4,6 +4,7 @@ import { CSS, play, reduce } from '../lib/motion.js';
 import { homeIcon } from '../lib/homeIcons.js';
 import { DATA, ITEMS } from './data.js';
 import { KINDS, PLACES } from './places.js';
+import { placePins } from './place-pins.js';
 import { NEAR, group as merge } from '../pin-placer/index.js';
 import { homePin } from './pin-html.js';
 
@@ -43,14 +44,24 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
   let ready = false; const drawn = () => { if (!ready && alive) { ready = true; onReady?.(); } };
   tiles.once('load', drawn); const slow = setTimeout(drawn, 3500);   // a slow or missing connection never holds the search up
 
-  // the places around, under the homes
-  const places = PLACES.map((p, i) => L.marker(p.ll, { keyboard: false, zIndexOffset: -1000,
-    icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pl" data-i="${i}"><button class="pl-pin" aria-label="${p.name}, ${KINDS[p.kind].name}">${KINDS[p.kind].svg}</button></div>` }) }).addTo(map));
-  // zoomed far out they would only pile up on the homes, so they wait until the map is closer
-  const crowd = () => el.classList.toggle('far', map.getZoom() < 12);
-  map.on('zoomend viewreset load', crowd);
-  map.whenReady(crowd);
-  const spot = m => m.getElement()?.querySelector('.pl');
+  // the places around, under the homes. Only those to be seen have a marker (place-pins.js); it is made and dropped as the view moves
+  const places = new Map();         // position in PLACES => its marker
+  let raised = null;
+  const spot = m => m?.getElement()?.querySelector('.pl');
+  const placeMarker = i => {
+    const p = PLACES[i];
+    return L.marker(p.ll, { keyboard: false, zIndexOffset: i === raised ? 2000 : -1000,
+      icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pl" data-i="${i}"><button class="pl-pin" aria-label="${p.name}, ${KINDS[p.kind].name}">${KINDS[p.kind].svg}</button></div>` }) }).addTo(map);
+  };
+  const drawPlaces = () => {
+    const z = map.getZoom(), box = map.getBounds().pad(.15);
+    const want = new Set(placePins(PLACES, { zoom: z, west: box.getWest(), south: box.getSouth(), east: box.getEast(), north: box.getNorth() }, p => map.project(p.ll, z)));
+    if (raised !== null) want.add(raised);      // the one with its card open stays, wherever the map goes
+    places.forEach((m, i) => { if (!want.has(i)) { m.remove(); places.delete(i); } });
+    want.forEach(i => { if (!places.has(i)) places.set(i, placeMarker(i)); });
+  };
+  map.on('moveend', drawPlaces);
+  map.whenReady(drawPlaces);
 
   ITEMS.forEach(d => {
     const html = homePin(d, PIN(d.type));
@@ -121,11 +132,11 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
 
   return {
     map, pin, fit, drop,
-    spot: i => spot(places[i]),
+    spot: i => spot(places.get(i)),
     /** Puts one home above the rest while its card shows beside an open one. */
     over: id => { lifted = id ?? null; group(); ITEMS.forEach(d => pins[d.id].setZIndexOffset(d.id === id ? 3000 : pin(d.id).classList.contains('on') ? 1000 : 0)); },
     /** Puts one place above everything while its card is open. */
-    raise: i => places.forEach((m, k) => m.setZIndexOffset(k === i ? 2000 : -1000)),
+    raise: i => { raised = i; places.forEach((m, k) => m.setZIndexOffset(k === i ? 2000 : -1000)); },
     hop: id => play(pp(id), [{ transform: 'none' }, { transform: 'translateY(2px) scale(1.14,.88)', offset: .22 }, { transform: 'translateY(-12px) scale(.92,1.1)', offset: .55, easing: CSS.heavy }, { transform: 'translateY(1px) scale(1.06,.95)', offset: .82 }, { transform: 'none' }], { duration: 440, easing: CSS.out }),
     look: id => { focus = id; group(); ITEMS.forEach(d => { pin(d.id).classList.toggle('on', d.id === id); pins[d.id].setZIndexOffset(d.id === id ? 1000 : 0); }); },
     show(list) {

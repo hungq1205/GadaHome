@@ -22,7 +22,9 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 
 **Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names has an automated test; the rest was tried in a test browser. Place names are cleaned of `<>"` when they are read, because the map builds its markers from text.
 
-**Limits:** a homes file holds every phone number and post text, so a site built with one must not be published. Homes from a file do not expire, and a number blocked in the database is not checked against it: whoever writes the file leaves those out. The map draws one marker for each place; thousands were not tried.
+**Limits:** a homes file holds every phone number and post text, so a site built with one must not be published. Homes from a file do not expire, and a number blocked in the database is not checked against it: whoever writes the file leaves those out.
+
+**Measured** on 1 January 2027 with made-up data of the export's size (2,349 homes, 21,551 places), in a test browser: the page showed in about 1 second, and each zoom step and opening a place took under half a second. Before places were drawn only where looked at, it took 8 seconds, and a zoom up to 28. With the processor slowed 4 times: 6 seconds to show, 1.2 to change the kind of home; every home still has its own marker. Not tried on a real phone.
 
 ## Not tested
 
@@ -62,13 +64,25 @@ No test names these requirements yet.
 | --- | --- |
 | Front page | `home/` |
 | Search page, list, filters | `search/Search.jsx`, `Results.jsx`, `Filters.jsx` |
-| Map and pins | `search/map.js`, `search/pin-html.js` |
+| Map and pins | `search/map.js`, `search/pin-html.js`, `search/place-pins.js` |
 | Listing sheet and page | `search/Room.jsx`, `Detail.jsx` |
 | Loading real listings | `search/api.js`, `search/feed.js`, `main.jsx` |
 
 It needs [Listings search](../backend/listings.md), [Reports and removal](../backend/moderation.md), [Places](../backend/places.md), the file check in [Shared code](../backend/shared.md), [Pin placer](pin-placer.md), [Sentence search](sentence-search.md), [Saved](saved.md).
 
 ## Decisions
+
+### Draw only the places in view, thinned when there are many
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | 21,551 places made the page freeze. |
+| Chosen | Markers only in view; with over 300 places, from zoom 14 and one to each 100 pixel square until zoom 17 |
+| Who | Claude |
+| Look again when | the owner wants places seen from further out |
+
+Passed over: drawing on a canvas, which would redo the pins' look; a clustering library, whose count bubbles look like home groups.
 
 ### Data files until the site reads the database
 
