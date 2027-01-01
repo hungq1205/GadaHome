@@ -25,6 +25,7 @@
 - [x] 0.21 Loading posts does not time out on a busy engine; tests for DSH-37 pass
 - [x] 0.22 Collect on the schedule while the switch is on; tests for DSH-38 to DSH-41 pass; note updated
 - [x] 0.23 Show the photos of new posts from their links; note updated
+- [x] 0.24 List posts by posted time, newest first; tests for DSH-43 pass; note updated
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

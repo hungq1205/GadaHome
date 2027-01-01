@@ -19,3 +19,8 @@ export function inTime(p: Post, f: TimeFilter, now = Date.now() + db.skew) {
   return times.some((s) => { const at = `${dateOf(s.day)}T${s.time || "00:00"}`; return (!from || at >= from) && (!to || at <= to); });
 }
 export const describe = (f: TimeFilter) => (f.when === "all" ? "" : `${f.by === "posted" ? "Posted" : "Collected"} ${f.when === "range" ? `${f.from.replace("T", " ") || "the start"} to ${f.to.replace("T", " ") || "now"}` : WHENS[f.when].toLowerCase()}`);
+
+/** When a post was written, or when it was collected where that is not known. */
+export const written = (p: Post) => p.posted ?? p;
+/** Sorts posts by when they were written: the newest first, or the oldest. `day` counts back from today. */
+export const byTime = (newest: boolean) => (a: Post, b: Post) => (newest ? 1 : -1) * (written(a).day - written(b).day || written(b).time.localeCompare(written(a).time));

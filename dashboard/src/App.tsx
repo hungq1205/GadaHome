@@ -1,12 +1,12 @@
 import { RiFlaskLine } from "@remixicon/react";
 import { ErrorDetail } from "./ErrorDetail";
 import { Playground } from "./Playground";
-import { RiDeleteBinLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiSortAsc, RiSortDesc } from "@remixicon/react";
 import { between, trashPosts } from "./data";
 import { Tick } from "./Tick";
 import { Trash } from "./Trash";
 import { TimePick } from "./TimePick";
-import { ANY, describe, inTime } from "./when";
+import { ANY, byTime, describe, inTime, written } from "./when";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
@@ -222,9 +222,9 @@ const reveal = (e: HTMLElement | null) => { if (matchMedia("(min-width:40rem)").
 function Posts() {
   const [sel, setSel] = useState<Set<number>>(new Set()), last = useRef<string | null>(null);
   const [f, setF] = useState<(typeof FILTERS)[number]>("All"), [q, setQ] = useState(""), [open, setOpen] = useState<number | null>(null), [li, setLi] = useState(0), [n, setN] = useState(25);
-  const [time, setTime] = useState(ANY), [asked, setAsked] = useState<number[] | null>(null);
+  const [time, setTime] = useState(ANY), [asked, setAsked] = useState<number[] | null>(null), [newest, setNewest] = useState(true);
   const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)) && inTime(p, time));
-  const list = base.filter((p) => inFilter(p, f)), waiting = db.posts.filter((p) => p.waiting).length;
+  const list = base.filter((p) => inFilter(p, f)).sort(byTime(newest)), waiting = db.posts.filter((p) => p.waiting).length;
   const cols = "sm:grid-cols-[minmax(0,1fr)_1.5rem_7rem_6rem_1.25rem] lg:grid-cols-[minmax(0,1.6fr)_1.5rem_7.5rem_minmax(0,0.8fr)_6rem_1.25rem]";
   // only what is on screen can be deleted, never a post a filter has since hidden
   const shown = list.slice(0, n), chosen = list.filter((p) => sel.has(p.id)).map((p) => p.id), pageTicked = shown.length > 0 && shown.every((p) => sel.has(p.id));
@@ -255,6 +255,7 @@ function Posts() {
         <Seg label="Status" marks={MARKS} value={f} options={FILTERS} onChange={(v) => { setF(v); setOpen(null); setN(25); }} count={(x) => base.filter((p) => inFilter(p, x)).length} />
         <TimePick value={time} onChange={(v) => { setTime(v); setOpen(null); setN(25); }} />
         <div className="ms-auto flex gap-2 max-lg:w-full">
+          <Hint label={newest ? "Newest first" : "Oldest first"}><Button size="small" variant="secondary" aria-label={newest ? "Newest first" : "Oldest first"} leadingIcon={newest ? RiSortDesc : RiSortAsc} onClick={() => { setNewest(!newest); setOpen(null); setN(25); }} /></Hint>
           <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1" />
           <ScopeSelect className="w-56 max-lg:flex-1" />
         </div>
@@ -274,7 +275,7 @@ function Posts() {
                   className={cx("grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", cols, on && "bg-background-primary-hover")}>
                   <span className="flex min-w-0 items-center gap-3"><Thumb post={p} /><span className="flex min-w-0 flex-col">
                     <span className="truncate text-body-medium text-text-primary" lang="vi">{p.text}</span>
-                    <span className="truncate text-body-2-regular text-text-secondary">{when(p)} · {groupName(ids ? p.seen.find((s) => ids.has(s.group))!.group : p.group)}</span>
+                    <span className="truncate text-body-2-regular text-text-secondary">{when(written(p))} · {groupName(ids ? p.seen.find((s) => ids.has(s.group))!.group : p.group)}</span>
                   </span></span>
                   <span className="text-body-regular text-text-secondary max-sm:hidden">{!p.waiting && !p.failed && <KindIcon kind={p.kind} />}</span>
                   <span className="text-end text-body-medium text-text-primary tabular-nums max-sm:hidden">{l ? priceOf(l) : ""}{l && more > 0 && <span className="ms-1.5 text-text-secondary">+{more}</span>}</span>
