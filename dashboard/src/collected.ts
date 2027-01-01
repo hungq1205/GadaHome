@@ -59,7 +59,7 @@ export function putCollected(given: Given, now: [string, string]) {
   db.groups = names.map((key, id): Group => ({ key, id, name: given.posts.find((p) => p.group === key)!.group_name || key, link: "", fid: given.posts.find((p) => p.group === key && p.group_id)?.group_id ?? "", on: true, owner: null, folder: null }));
   db.groups.forEach((g) => { if (g.fid) g.link = g.fid; });
   Object.assign(db, { trash: [], strategy: "Assigned", auto: true, folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true,
-    stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30, collecting: false, visit: null, thumbs: false });
+    stop: { known: 3, minutes: 5, posts: 100, age: 3 }, every: 180, from: 6, to: 24, expire: 30, collecting: false, visit: null, thumbs: false, refused: {} });
   db.posts = given.posts.map((p, id): Post => {
     const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
     const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
@@ -86,7 +86,7 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
   remember();
   const first = new Map(db.posts.map((p) => [p.key!, JSON.stringify(part(p))]));
   try {
-    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup; trash?: Record<string, { at: number }>; rules?: ReturnType<typeof rules>; collecting?: boolean; thumbs?: boolean; visit?: typeof db.visit } & Partial<Pick<typeof db, "accounts" | "single" | "strategy" | "auto" | "modules">>;
+    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup; trash?: Record<string, { at: number }>; rules?: ReturnType<typeof rules>; collecting?: boolean; thumbs?: boolean; refused?: typeof db.refused; visit?: typeof db.visit } & Partial<Pick<typeof db, "accounts" | "single" | "strategy" | "auto" | "modules">>;
     for (const k of ["accounts", "single", "strategy", "auto", "modules"] as const) if (kept[k] !== undefined) Object.assign(db, { [k]: kept[k] });
     for (const p of db.posts) if (kept.posts?.[p.key!]) Object.assign(p, kept.posts[p.key!]);
     const binned = (p: Post) => kept.trash?.[p.key!];
@@ -94,7 +94,7 @@ export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
     db.posts = db.posts.filter((p) => !binned(p));
     db.blocked = new Set(kept.blocked ?? []);
     Object.assign(db, kept.rules);
-    db.collecting = kept.collecting === true; db.visit = kept.visit ?? null; db.thumbs = kept.thumbs === true;
+    db.collecting = kept.collecting === true; db.visit = kept.visit ?? null; db.thumbs = kept.thumbs === true; db.refused = kept.refused ?? {};
     if (kept.setup) {
       const { groups, folders } = kept.setup, mine = db.groups;
       db.folders = folders;

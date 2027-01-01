@@ -23,6 +23,9 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
 - Asks for the newest posts first, five seconds between requests, and ends a group at known or old posts.
 - Any answer but posts turns the switch off. Nothing is retried and no other account takes over.
   A network that is down leaves the switch on for the next visit.
+- An answer that is about the account (a login or identity check, signed out, limited, blocked) also marks it.
+  It reads nothing until the owner presses check and that one try returns posts. Nothing checks by itself.
+  What marks it is read from the wording of the answer, so a new wording may stop the visit without a mark.
 - New posts go to `facebook-posts-new.json`. Nothing reads them yet, so they wait.
 - Photos are shown straight from their links, so the viewer's browser asks Facebook's picture servers. The
   links stop opening after a while; the owner chose this over saving copies. The feed gives at most five of an

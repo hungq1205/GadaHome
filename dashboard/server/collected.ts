@@ -81,10 +81,10 @@ const text = (req: IncomingMessage) => new Promise<string>((done, fail) => {
   let body = "";
   req.setEncoding("utf8").on("data", (d: string) => { body += d; if (body.length > 8e6) { fail(new Error("The change is too large")); req.destroy(); } }).on("end", () => done(body)).on("error", fail);
 });
-type Extra = { state?: ReturnType<typeof stateFile>; programs?: ReturnType<typeof programs> };
+type Extra = { state?: ReturnType<typeof stateFile>; programs?: ReturnType<typeof programs>; /** Tries whether a marked account reads again. */ check?: (user: string) => Promise<{ ok: boolean; why: string }> };
 /** Where the collected posts are: GADA_COLLECTED, or the folder `collected` beside the repository. */
 export const COLLECTED = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected");
-export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine) }: Extra = {}) {
+export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine), check }: Extra = {}) {
   const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
@@ -113,6 +113,7 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
       if (url.pathname === "/collected/programs") return answer(200, JSON.stringify(await run.list()));
       const act = /^\/collected\/programs\/([a-z-]+)\/(start|stop)$/.exec(url.pathname);
       if (act && req.method === "POST") { const wrong = await run.act(act[1], act[2]); Object.values(known).forEach((m) => m.clear()); return answer(wrong ? 500 : 200, JSON.stringify(wrong ? { detail: wrong } : {})); }
+      if (url.pathname === "/collected/check" && req.method === "POST" && check) return answer(200, JSON.stringify(await check(url.searchParams.get("user") ?? "")));
       if (req.method === "POST") return answer(404, "{}");
       if (url.pathname === "/collected/spot") {
         const address = url.searchParams.get("address"), district = url.searchParams.get("district");

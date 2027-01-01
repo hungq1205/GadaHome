@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiErrorWarningFill, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiErrorWarningFill, RiForbidLine, RiRefreshLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
 import { Tick } from "./Tick";
@@ -263,6 +263,27 @@ function AccountForm({ id, onClose }: { id?: number; onClose: () => void }) {
     </div>
   );
 }
+/** An account Facebook refused: why, and a button to try it once more. */
+function Refused({ name, user }: { name: string; user: string }) {
+  const [busy, setBusy] = useState(false), r = db.refused[user];
+  const label = `${r.why}. Since ${new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+  const check = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const got = (await (await fetch(`/collected/check?user=${encodeURIComponent(user)}`, { method: "POST", headers: { "x-gada": "1" } })).json()) as { ok: boolean; why: string };
+      if (got.ok) { change(() => { delete db.refused[user]; }); toast(got.why, { status: "success" }); }
+      else toast(`${name} is still not reading: ${got.why}`, { status: "error" });
+    } catch { toast(`${name} could not be checked`, { status: "error" }); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <Hint label={label}><RiForbidLine role="img" aria-label={label} className="size-5 text-red-500" /></Hint>
+      <IconButton label={busy ? "Checking" : `Check ${name} again`} icon={busy ? RiLoader4Line : RiRefreshLine} className={busy ? "animate-spin" : undefined} onClick={() => void check()} />
+    </>
+  );
+}
 function Accounts() {
   const [edit, setEdit] = useState<number | "new" | null>(null);
   return (
@@ -275,7 +296,8 @@ function Accounts() {
           <div key={a.id} className="flex min-h-14 items-center gap-1 px-4">
             <Avatar size="sm" initials={a.name[0].toUpperCase()} />
             <span className={cx("ms-2 min-w-0 truncate text-body-medium", a.on ? "text-text-primary" : "text-text-tertiary")}>{a.name}</span>
-            <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && count(n, "group")}</span>
+            <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && !db.refused[a.user] && count(n, "group")}</span>
+            {db.refused[a.user] && <Refused name={a.name} user={a.user} />}
             <IconButton label={`Edit ${a.name}`} icon={RiPencilLine} onClick={() => setEdit(a.id)} />
             <IconButton label={`Remove ${a.name}`} icon={RiDeleteBinLine} onClick={() => act(n ? `Account removed, ${count(n, "group")} paused` : "Account removed", () => removeAccount(a.id))} />
             <Switch className="ms-1.5" aria-label={`Enable ${a.name}`} isSelected={a.on} onChange={(v) => act(`${a.name} ${v ? "enabled" : "disabled"}`, () => db.accounts.forEach((x) => { if (x.id === a.id) x.on = v; }))} />

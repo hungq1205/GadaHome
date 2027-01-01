@@ -2,6 +2,7 @@
  * Collects on the owner's schedule while the switch is on. The reader of Facebook and its logins are outside this
  * repository, in `rae-ubuntu` beside it: here is only when it runs, what it is told, and what is done with its answer.
  * It stops at the first refusal and turns the switch off; nothing is retried and no other account takes over.
+ * An account that is refused is marked and left alone until the owner has it checked and it reads again.
  */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -17,8 +18,8 @@ export const NEW_POSTS = "facebook-posts-new.json";
 
 type Group = { key?: string; id: number; name: string; link: string; fid: string; on: boolean; owner: number | null; gone?: boolean };
 type Account = { id: number; name: string; on: boolean; user: string };
-export type Job = { accounts: { name: string; user: string; groups: { key: string; name: string; link: string; fid: string }[] }[]; limit: number; minutes: number; known_in_row: number; age_days: number; known_ids: string[]; known_texts: string[] };
-export type Line = { post?: { post_id: string; text: string; author_name?: string | null; created_time?: string | null; permalink?: string | null; image_urls?: string[] }; group?: string; at?: string; held?: string; read?: string; why?: string; stop?: string; network?: boolean };
+export type Job = { accounts: { name: string; user: string; groups: { key: string; name: string; link: string; fid: string }[] }[]; limit: number; minutes: number; known_in_row: number; age_days: number; known_ids: string[]; known_texts: string[]; /** Only try whether the one account can read. */ check?: boolean };
+export type Line = { post?: { post_id: string; text: string; author_name?: string | null; created_time?: string | null; permalink?: string | null; image_urls?: string[] }; group?: string; at?: string; held?: string; read?: string; why?: string; stop?: string; network?: boolean; account?: string; ok?: boolean };
 /** Runs the reader: every line it prints goes to `line`. Resolves when it has ended, with its exit code. */
 export type Reader = (job: Job, line: (l: Line) => void, off: AbortSignal) => Promise<{ code: number | null; log: string }>;
 
@@ -36,16 +37,28 @@ export const reader: Reader = (job, line, off) => new Promise((done, fail) => {
   child.stdin.end(JSON.stringify(job));
 });
 
+/** What an answer says about the account that got it, or null where it says nothing about the account. */
+export function refusal(answer: string) {
+  if (/checkpoint/i.test(answer)) return "Facebook asks it to prove who it is";
+  if (/redirect to \S*\/login|token page has no|log ?in['"]/i.test(answer)) return "It is signed out";
+  if (/HTTP 429|rate.?limit|temporarily|too many|going too fast/i.test(answer)) return "Facebook is limiting it";
+  if (/disabled|suspended|blocked|HTTP 40[13]/i.test(answer)) return "Facebook has blocked it";
+  return null;
+}
+type Refused = Record<string, { at: number; why: string }>;
+
 /** Who reads which group, as the page shows it. A group added by hand, and one of the collected posts, each once. */
 export function plan(data: Record<string, unknown>, posts: Collected[]) {
   const saved = (data.setup as { groups?: Group[] } | undefined)?.groups;
   const groups = saved ?? [...new Set(posts.map((p) => p.group ?? ""))].filter(Boolean).map((key, id): Group => ({ key, id, name: key, link: key, fid: /^\d+$/.test(key) ? key : "", on: true, owner: null }));
   const accounts = ((data.accounts as Account[] | undefined) ?? []).filter((a) => a.on);
   const strategy = (data.strategy as string) ?? "Assigned", held: string[] = [];
-  const mine = new Map<number, Job["accounts"][number]>();
+  const mine = new Map<number, Job["accounts"][number]>(), refused = (data.refused ?? {}) as Refused;
   groups.filter((g) => g.on && !g.gone).forEach((g, i) => {
     const a = strategy === "Round robin" ? accounts[i % accounts.length] : accounts.find((x) => x.id === (strategy === "Single" ? data.single : g.owner));
     if (!a) return void held.push(`${g.name}: no account reads it`);
+    // its groups wait for it: no other account takes them over
+    if (refused[a.user]) return void held.push(`${g.name}: account ${a.name} is blocked`);
     const link = g.link || g.key || "";
     // a number the page made up while it could not ask Facebook is not the group's
     const fid = !/^\d+$/.test(link) && g.fid === lookUp(link).fid ? "" : g.fid;
@@ -65,8 +78,14 @@ export function due(data: Record<string, unknown>, now: number) {
 const readList = (path: string): Collected[] => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : []);
 
 export function collector(dir: string, state: ReturnType<typeof stateFile>, read: Reader = reader, now = Date.now) {
-  let off: AbortController | null = null;
+  let off: AbortController | null = null, checking = false;
   const file = join(dir, NEW_POSTS);
+
+  const mark = (user: string, as: Refused[string] | null) => {
+    const refused = { ...(state.read().data.refused as Refused | undefined) };
+    if (as) refused[user] = as; else delete refused[user];
+    state.patch({ set: { refused: Object.keys(refused).length ? refused : null } });
+  };
 
   async function visit(data: Record<string, unknown>) {
     const at = now(), all = [...readList(join(dir, "facebook-posts-merged.json")), ...readList(file)], added: Collected[] = readList(file);
@@ -86,7 +105,13 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     const line = (l: Line) => {
       if (l.held) { held.push(`${l.held}: ${l.why}`); return; }
       if (l.read) { tried.push({ what: l.read, result: `read with ${(l as { account?: string }).account}` }); return; }
-      if (l.stop) { blocked = !l.network; fail(l.network ? `Facebook could not be reached. It tries again at the next visit` : "Facebook did not answer as expected, so collecting was turned off", l.stop); return; }
+      if (l.stop) {
+        blocked = !l.network;
+        fail(l.network ? `Facebook could not be reached. It tries again at the next visit` : "Facebook did not answer as expected, so collecting was turned off", l.stop);
+        const why = !l.network && l.account ? refusal(l.stop) : null;
+        if (why) mark(l.account!, { at: now(), why });
+        return;
+      }
       const p = l.post;
       if (!p) return;
       added.push({ source: `dashboard-${day}`, source_row: ++row, group: l.group, poster: p.author_name ?? undefined, url: p.permalink ?? undefined, posted_at: p.created_time ?? null,
@@ -113,7 +138,31 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
     tick(): Promise<void> | void {
       const { data } = state.read();
       if (off) { if (data.collecting !== true) off.abort(); return; }
+      if (checking) return;
       if (due(data, now())) return visit(data);
+    },
+    /** The owner asks whether a marked account reads again. One try, and only when asked. */
+    async check(user: string): Promise<{ ok: boolean; why: string }> {
+      const { data } = state.read();
+      const account = ((data.accounts as Account[] | undefined) ?? []).find((a) => a.user === user);
+      if (!account) return { ok: false, why: "There is no such account" };
+      if (off || checking) return { ok: false, why: "Wait until the reading now under way has ended" };
+      const all = [...readList(join(dir, "facebook-posts-merged.json")), ...readList(file)];
+      // its own groups first, then any: the page of a group is where an account is tried
+      const groups = plan({ ...data, refused: {}, strategy: "Single", single: account.id, accounts: [{ ...account, on: true }] }, all).accounts[0]?.groups ?? [];
+      const own = plan({ ...data, refused: {} }, all).accounts.find((a) => a.user === user)?.groups ?? [];
+      const job: Job = { check: true, accounts: [{ name: account.name, user, groups: [...own, ...groups] }], limit: 1, minutes: 1, known_in_row: 1, age_days: 1, known_ids: [], known_texts: [] };
+      let said: Line = {};
+      checking = true;
+      try { await read(job, (l) => { if (l.ok || l.stop) said = l; }, new AbortController().signal); }
+      catch (e) { return { ok: false, why: (e as Error).message }; }
+      finally { checking = false; }
+      if (said.ok) { mark(user, null); return { ok: true, why: `${account.name} reads again` }; }
+      if (!said.stop) return { ok: false, why: "The check gave no answer" };
+      if (said.network) return { ok: false, why: "Facebook could not be reached" };
+      const why = refusal(said.stop);
+      if (why) mark(user, { at: now(), why });
+      return { ok: false, why: why ?? said.stop };
     },
     /** A visit the server did not live to end is not still running. */
     settle() {
