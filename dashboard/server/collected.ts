@@ -34,6 +34,8 @@ export const bestEffort = (find: ReturnType<typeof createLocator>): ReturnType<t
   for (const c of all ?? []) if (c.taken && onlyDistrict(c.name, address)) Object.assign(c, { taken: false, why: `${c.why}. Only the district, shown as an estimate` });
   return estimate;
 };
+/** A collected link is somebody else's text: a page is only ever pointed at Facebook's picture servers. */
+const photoLink = (link: unknown): link is string => { try { const u = new URL(String(link)); return u.protocol === "https:" && u.hostname.endsWith(".fbcdn.net"); } catch { return false; } };
 /** `fresh`: collected from the dashboard. Nothing has read those yet, so they wait. */
 export function joined(posts: Collected[], labels: Label[], locate: Locate, groups: { name: string; url: string }[] = [], fresh: Collected[] = []): Given {
   const key = (r: Row) => `${r.source}:${r.source_row}`, of = new Map(posts.map((p) => [key(p), p]));
@@ -44,7 +46,7 @@ export function joined(posts: Collected[], labels: Label[], locate: Locate, grou
       const p = of.get(key(e)), at = known(p?.collected_at), posted = known(e.posted_at ?? p?.posted_at), day = e.source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
       return {
         key: key(e), kind: e.kind, text: e.text, group: p?.group ?? "", group_name: groups.find((g) => p?.group && g.url.toLowerCase().replace(/\/$/, "").endsWith(`/groups/${p.group.toLowerCase()}`))?.name ?? "",
-        ...(i >= labels.length && { waiting: true }), group_id: p?.url?.match(/groups\/(\d+)/)?.[1] ?? (/^\d+$/.test(p?.group ?? "") ? p!.group! : ""), url: p?.url ?? null, poster: p?.poster ?? null,
+        ...(i >= labels.length && { waiting: true, pics: (p!.photos ?? []).filter(photoLink) }), group_id: p?.url?.match(/groups\/(\d+)/)?.[1] ?? (/^\d+$/.test(p?.group ?? "") ? p!.group! : ""), url: p?.url ?? null, poster: p?.poster ?? null,
         // only how many: opening the links would ask Facebook for them
         photos: p?.photo_count ?? (p?.photos?.length ?? 0) + (p?.more_photos ?? 0),
         collected: at ? hanoi(at) : [day ?? (posted ? hanoi(posted)[0] : "1970-01-01"), ""], posted: posted ? hanoi(posted) : null,

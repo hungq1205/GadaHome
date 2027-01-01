@@ -12,6 +12,8 @@ export type GivenPost = {
   collected: [string, string]; posted: [string, string] | null;
   /** Nothing has read it yet. */
   waiting?: boolean;
+  /** Links its photos are shown from. */
+  pics?: string[];
   units: (Record<string, unknown> & { spot: Spot })[];
 };
 export type Given = { posts: GivenPost[] };
@@ -62,7 +64,7 @@ export function putCollected(given: Given, now: [string, string]) {
     const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
     const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
     return {
-      id: id + 1, key: p.key, day, time, group, kind, waiting: p.waiting, photos: p.photos, text: p.text, url: p.url, poster: p.poster, posted: p.posted && { day: daysAgo(p.posted[0], now[0]), time: p.posted[1] },
+      id: id + 1, key: p.key, day, time, group, kind, waiting: p.waiting, pics: p.pics, photos: p.photos, text: p.text, url: p.url, poster: p.poster, posted: p.posted && { day: daysAgo(p.posted[0], now[0]), time: p.posted[1] },
       seen: [{ group, day, time }], segs: marked(p.text, listings), listings,
       read: isListing(kind) ? [] : p.units.map(({ spot: _, type: _t, ...u }) => u),
     };

@@ -366,3 +366,10 @@ At the first answer from Facebook that is not the posts asked for, the visit SHA
 - **GIVEN** an account is asked to prove who it is
 - **WHEN** a visit meets that
 - **THEN** nothing more is asked, collecting is off and the reason can be opened
+
+### Requirement: DSH-42 Photos of new posts are shown from their links
+The photos of a newly collected post SHALL be shown from their links on Facebook's picture servers, without saving them and without saying which page asks.
+
+#### Scenario: A link that no longer opens
+- **WHEN** a photo's link does not open
+- **THEN** a placeholder stands in its place

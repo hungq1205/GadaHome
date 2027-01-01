@@ -19,6 +19,9 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
 - Any answer but posts turns the switch off. Nothing is retried and no other account takes over.
   A network that is down leaves the switch on for the next visit.
 - New posts go to `facebook-posts-new.json`. Nothing reads them yet, so they wait.
+- Photos are shown straight from their links, so the viewer's browser asks Facebook's picture servers. The
+  links stop opening after a while; the owner chose this over saving copies. The feed gives at most five of an
+  album. Posts collected before this show placeholders.
 - An account works only when the reader's `config.yaml` has its login; the page keeps none.
 - Decision, 1 January 2027: the owner asked for collecting to work and to be paused with the switch. It replaces
   the stop of 31 December 2026. Passed over: collecting only by hand.
