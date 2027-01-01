@@ -52,11 +52,11 @@ checks its requirements until the specs go live.
 - `status` "review" holds the homes in Review with `review_reason` until published. A post with no home (wanted, roommate, other) is marked "Checked" in the Posts list.
 - `extra` is not shown.
 
-## Export and the website's files
+## Export and the website's file
 
-- The Export tab writes `collected/website/` (or `GADA_WEBSITE`): `cards.json` and `listings/<id>.json`, shaped like the backend's `GET /cards` and `GET /listings/:id`. The shape is in `server/website.ts` only. A stopgap until the homes are in the database.
-- Only published homes; of posts with the same words the newest; no nearby places yet. The files are written when Update is pressed, not by themselves.
-- They hold phone numbers: never commit them.
+- The Export tab writes `web/public/data/homes.json` (or into `GADA_WEBSITE`), shaped and checked as in [data-files.md](data-files.md). A stopgap until the homes are in the database. Do not publish a site built with that file in it.
+- A home's `source` and `source_id` are `facebook` and the post's id when its link has one, else where it was collected to.
+- Only published homes; of posts with the same words the newest. The file is written when Update is pressed, not by itself. `places.json` is not written yet.
 
 ## Not tested
 

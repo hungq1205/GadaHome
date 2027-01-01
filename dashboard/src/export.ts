@@ -41,13 +41,15 @@ export const toExport = (p: Post): ExportPost => {
 };
 
 /** One published home, as the server is told of it. The server has the post's words, photos and link. */
-export type WebHome = { key: string; unit: number; kind: string; fields: Record<string, Value>; lat: number; lon: number; match: string; posted: string | null };
-export const websiteHomes = (posts: Post[]): WebHome[] => posts.flatMap((p) => (!p.key || p.waiting || p.failed || !isListing(p.kind) ? [] : p.listings.flatMap((l, unit): WebHome[] => {
+export type WebHome = { key: string; unit: number; kind: string; fields: Record<string, Value>; lat: number; lon: number; match: string; posted: string | null; group: string; poster: string | null };
+/** Published homes only, and none whose number is blocked. */
+export const websiteHomes = (posts: Post[], blocked: Set<string> = new Set()): WebHome[] => posts.flatMap((p) => (!p.key || p.waiting || p.failed || !isListing(p.kind) ? [] : p.listings.flatMap((l, unit): WebHome[] => {
   const key = p.key!;
-  if (l.status !== "Published" || !l.at) return [];
+  const phone = String(l.f.phone?.v ?? "");
+  if (l.status !== "Published" || !l.at || blocked.has(phone) || phone.split(",").some((n) => blocked.has(n.trim()))) return [];
   const fields = Object.fromEntries(Object.entries(l.f).flatMap(([k, f]) => (f.v !== null ? [[k, f.v]] : f.raw ? [[k, f.raw]] : [])));
   const at = p.posted ?? p.seen.at(-1)!;
-  return [{ key, unit, kind: p.kind, fields, lat: l.at[0], lon: l.at[1], match: l.picked ? "building" : l.match.toLowerCase(), posted: `${dateOf(at.day)}T${at.time || "00:00"}:00+07:00` }];
+  return [{ key, unit, kind: p.kind, fields, lat: l.at[0], lon: l.at[1], match: l.picked ? "building" : l.match.toLowerCase(), posted: `${dateOf(at.day)}T${at.time || "00:00"}:00+07:00`, group: groupName(p.group), poster: p.poster ?? null }];
 })));
 
 /** A sheet runs text that starts like a formula, and post text comes from strangers. */
