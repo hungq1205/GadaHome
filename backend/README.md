@@ -9,6 +9,8 @@ Status on 2026-12-30: **stage 1 is built. A fresh reviewer has checked the modul
     npm run migrate
     npm run import                  # reads the labelled posts in ../extractor and ../crawler, safe to repeat
                                     # those posts are not in Git: they hold names and phone numbers
+    npm run load:homes -- FILE      # a homes file, see ../docs/data-files.md; a newer file updates
+    npm run load:places -- FILE     # a places file
     npm start                       # http://127.0.0.1:8400, and runs the daily expiry
     ADMIN_TOKEN=... npm start       # also serves the review page at /review (16 characters or more, keep it secret)
     TEST_DATABASE_URL=... npm test  # use an empty database: the tests drop its tables
@@ -19,7 +21,7 @@ Install on a local disk, not inside the shared project folder. With Docker, this
 
 ## Parts
 
-`src/modules/` has one folder for each business area: `listings`, `intake`, `locator` and `moderation`. Other code imports only a module's `index.ts`. `src/shared/` holds the database connection, the migrations, the request limit and the job runner. `src/main.ts` puts them together. What each one does is in [../openspec/specs/backend](../openspec/specs/backend), and tests check that modules and specs match.
+`src/modules/` has one folder for each business area: `listings`, `intake`, `locator`, `moderation` and `places`. Other code imports only a module's `index.ts`. `src/shared/` holds the database connection, the migrations, the request limit and the job runner. `src/main.ts` puts them together. What each one does is in [../openspec/specs/backend](../openspec/specs/backend), and tests check that modules and specs match.
 
 ## Result on the collected data
 

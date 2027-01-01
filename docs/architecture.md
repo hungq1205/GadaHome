@@ -31,6 +31,7 @@ The backend is one program made of business modules, with shared code beside the
 | [Intake](backend/intake.md) | gets a post in | importer (makeshift), pipeline | `raw_posts`, `extractions`, `listing_sources` |
 | [Locator](backend/locator.md) | address words to a map point | map-names | — |
 | [Moderation](backend/moderation.md) | reports and the owner's page | reports, review | `reports`, `blocked_phones` |
+| [Places](backend/places.md) | keeps and shows the places near homes | store, load, route | `places` |
 | [Shared](backend/shared.md) (not a module) | database connection, migrations, limits, background jobs | connection, runner | `migrations`, `jobs` |
 | [Web app](web/search.md) | the screens | built | — |
 | [Pin placer](web/pin-placer.md) | which pins the map shows | built | — |
@@ -39,7 +40,7 @@ The backend is one program made of business modules, with shared code beside the
 
 | Not built yet | Now |
 | --- | --- |
-| Places near a home | sample data |
+| Collecting map data for places | sample data, or a places file written elsewhere |
 | Scanner, Extractor | scripts, not connected |
 | Intake checks, Duplicate finder | only exact reposts are joined |
 | Accounts, Posting, Comments | nothing |

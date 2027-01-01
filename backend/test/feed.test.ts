@@ -45,7 +45,8 @@ test('SHA-18 Text from a file cannot do harm: numbers, tags and links that are n
   assert.deepEqual(p.facts, { level: 'THCS' });
 });
 
-test('the example files are good, as docs/data-files.md says', async () => {
+// the example files in docs/examples are part of the format, so they are checked too
+test('SHA-16 One broken entry is left out alone: the example files of docs/data-files.md have none', async () => {
   const read = async (name: string) => JSON.parse(await readFile(new URL(`../../docs/examples/${name}.json`, import.meta.url), 'utf8'));
   assert.deepEqual(checkHomes(await read('homes')).rejected, []);
   assert.deepEqual(checkPlaces(await read('places')).rejected, []);

@@ -30,11 +30,12 @@ flowchart LR
 | --- | --- | --- |
 | `addListing(db, id, unit, spot, status, postedAt)` | one home (`unit`), its Locator point, `published` `review` or `hidden`, the post date or `null` | nothing |
 | `listingId(source, sourcePostId, unit)` | where the home came from; `unit` is its position in the post, from 0 | the number, as text |
+| `saveListing(db, id, unit, spot, status, postedAt)` | as `addListing` | `added` or `updated`; an update keeps changes by hand and a hidden or expired status |
 | `changeListing(db, id, change)` | `status`, `address`, `district`, `price_from`, `price_to`, `area_m2`, `lat` with `lon`, `place_match`; each may be left out | `false` when there is no such listing |
 | `seenAgain(db, id, postedAt)` | a newer post of the same words | nothing |
 | `expireOlderThan(db, days)` | a number of days | how many were taken off the map |
 
-**A home** (`unit`) has `type` (`house`, `room`, `shared_bed`), `phones` (list of text, may be missing) and any of these, each may be missing: `address`, `district`, `price_from`, `price_to` (dong a month, above 0), `negotiable`, `area_m2`, `bedrooms`, `bathrooms`, `floors`, `on_floor`, `furnishing` (`full`, `basic`, `empty`), `private_bathroom`, `washer` (`private`, `shared`), `elevator`, `balcony_or_yard`, `car_access` (`inside`, `door`, `near`, `none`), `motorbike_parking`, `landlord_free`, `pets`, `layout`, `building`. Any other field is kept in `details`.
+**A home** (`unit`) has `type` (`house`, `room`, `shared_bed`), `phones` (list of text, may be missing) and any of these, each may be missing: `address`, `district`, `price_from`, `price_to` (dong a month, above 0), `negotiable`, `area_m2`, `bedrooms`, `bathrooms`, `floors`, `on_floor`, `furnishing` (`full`, `basic`, `empty`), `private_bathroom`, `washer` (`private`, `shared`), `elevator`, `balcony_or_yard`, `car_access` (`inside`, `door`, `near`, `none`), `motorbike_parking`, `landlord_free`, `pets`, `layout`, `building`, `private_kitchen`, `parking_fee` (dong a month, 0 is free), `contract_months`, `lease_takeover`, `short_stay`. Any other field is kept in `details`.
 
 **Example** (made-up):
 
@@ -221,6 +222,18 @@ No test names these requirements yet.
 It needs the Locator only for the shape of a point. It also reads `raw_posts` and `listing_sources`, which Intake writes: `newestPost` (used by search and by Moderation) gives the post text and contact, and `LIVE_LINKS` finds the photos of the posts a listing came from. Search needs Fastify. The database is PostgreSQL 16 with PostGIS; the tables are in `backend/migrations/`.
 
 ## Decisions
+
+### The five terms of the rent have their own columns
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | The owner agreed five new fields: private kitchen, parking fee, contract length, lease takeover, short stay. |
+| Chosen | Columns: people are likely to filter on them |
+| Who | Claude |
+| Look again when | one of them is never filtered on |
+
+Passed over: keeping them in `details`.
 
 ### Shared beds are stored, not shown on the web
 

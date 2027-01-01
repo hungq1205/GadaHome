@@ -26,13 +26,19 @@ npm run dev      # opens http://localhost:5180 (or double-click dev.bat in the G
 npm run build    # writes ../site here; in GitHub Actions writes dist/, deployed to GitHub Pages on every push to main
 ```
 
+## Homes and places from data files (makeshift)
+
+Put `homes.json` and `places.json` in `web/public/data/` (kept out of Git) and run `npm run dev`. Their shape is in
+[../docs/data-files.md](../docs/data-files.md), with examples in `../docs/examples/`. Do not publish a build made with
+a homes file: anyone could download every phone number.
+
 ## Real listings instead of samples
 
 Start the backend first (see ../backend/README.md), then:
 
     npm run dev -- --mode real       # reads VITE_API_URL from .env.real
 
-Without `--mode real` the site shows the samples, as before. In real mode the invented places are left out, and the front page shows its row of homes only when some have photos. Do not publish a real-mode build yet: phone numbers are only protected by a simple request limit.
+Without `--mode real` the site reads the data files, or shows the samples. In real mode places come from the backend, and the front page shows its row of homes only when some have photos. Do not publish a real-mode build yet: phone numbers are only protected by a simple request limit.
 
 ## Where things live
 - `src/App.jsx`: the two pages, and how one makes way for the other

@@ -6,13 +6,13 @@ What it must do is in [the spec](../../openspec/specs/web/search/spec.md). This 
 
 ```mermaid
 flowchart LR
-  l[/samples, or cards from Listings search/] --> f[front page and search page] --> d[/list, map, listing page/]
+  l[/samples, data files, or the backend/] --> f[front page and search page] --> d[/list, map, listing page/]
   d -- open a listing --> c[/contact and post text/]
   l -. cannot load .-> e[/says so, offers retry/]:::fail
   classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
 ```
 
-**Goes in:** cards from [Listings search](../backend/listings.md) when `VITE_API_URL` is set (`--mode real`), else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../backend/moderation.md).
+**Goes in:** cards from [Listings search](../backend/listings.md) and places from [Places](../backend/places.md) when `VITE_API_URL` is set (`--mode real`). Else `data/homes.json` and `data/places.json` beside the site, when they are there ([data files](../data-files.md), makeshift). Else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../backend/moderation.md).
 
 Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/search/room/<id>` for one listing's page. The first view shows houses up to 25 million only, so rooms appear after choosing them.
 
@@ -20,13 +20,14 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 
 ## Known gaps and limits
 
-**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names has an automated test; the rest was tried in a test browser. Place names on the map are not escaped; they are sample data today and must be escaped before real place data arrives.
+**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names has an automated test; the rest was tried in a test browser. Place names are cleaned of `<>"` when they are read, because the map builds its markers from text.
+
+**Limits:** a homes file holds every phone number and post text, so a site built with one must not be published. Homes from a file do not expire, and a number blocked in the database is not checked against it: whoever writes the file leaves those out. The map draws one marker for each place; thousands were not tried.
 
 ## Not tested
 
 No test names these requirements yet.
 
-- SEA-01 Samples never mix with real listings
 - SEA-02 Loading failure
 - SEA-03 The map never holds the search up
 - SEA-04 Contact is asked for on open
@@ -63,11 +64,35 @@ No test names these requirements yet.
 | Search page, list, filters | `search/Search.jsx`, `Results.jsx`, `Filters.jsx` |
 | Map and pins | `search/map.js`, `search/pin-html.js` |
 | Listing sheet and page | `search/Room.jsx`, `Detail.jsx` |
-| Loading real listings | `search/api.js`, `main.jsx` |
+| Loading real listings | `search/api.js`, `search/feed.js`, `main.jsx` |
 
-It needs [Listings search](../backend/listings.md), [Reports and removal](../backend/moderation.md), [Pin placer](pin-placer.md), [Sentence search](sentence-search.md), [Saved](saved.md).
+It needs [Listings search](../backend/listings.md), [Reports and removal](../backend/moderation.md), [Places](../backend/places.md), the file check in [Shared code](../backend/shared.md), [Pin placer](pin-placer.md), [Sentence search](sentence-search.md), [Saved](saved.md).
 
 ## Decisions
+
+### Data files until the site reads the database
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | The owner wants collected homes on the site now, and the database connection later. |
+| Chosen | Read two JSON files beside the site: a makeshift first version |
+| Who | the owner |
+| Look again when | the site reads the database, or goes online |
+
+Passed over: making the site depend on the backend now.
+
+### Real places replace the samples, and show only what is known
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | Places can now be real. This replaces hiding all places next to real listings. |
+| Chosen | Show real places with their known facts; the sample descriptions of a kind stay with the samples |
+| Who | Claude |
+| Look again when | places carry their own descriptions |
+
+Passed over: showing the sample descriptions, which would claim things nobody checked.
 
 ### Draw 30 cards at a time
 

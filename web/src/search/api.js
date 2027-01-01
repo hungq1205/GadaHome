@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { bedsOf, priceText } from './rooms.js';
 
-export const API = import.meta.env.VITE_API_URL || '';
+export const API = import.meta.env?.VITE_API_URL || '';
 export const REAL = !!API;
 
 const get = async path => { const res = await fetch(API + path); if (!res.ok) throw new Error(res.status); return res.json(); };
@@ -20,6 +20,8 @@ export function toItem(c) {
     furnishing: c.furnishing, building: c.building, car_access: c.car_access, motorbike_parking: c.motorbike_parking, elevator: c.elevator,
     private_bathroom: c.private_bathroom, landlord_free: c.landlord_free, pets: c.pets, yard: c.balcony_or_yard,
     washer: c.washer == null ? null : true, washer_shared: c.washer === 'shared', loft: c.layout === 'loft' ? true : null,
+    private_kitchen: c.private_kitchen ?? null, parking_fee: c.parking_fee ?? null, contract_months: c.contract_months ?? null,
+    lease_takeover: c.lease_takeover ?? null, short_stay: c.short_stay ?? null,
     max_people: d.max_people ?? null, electricity: d.electricity ?? null, water: d.water ?? null, water_per: d.water_per ?? null, internet: d.internet ?? null,
     posted: day(c.posted_at), images: photos, img: photos[0] || null,
   };
@@ -29,6 +31,9 @@ export function toItem(c) {
 
 /** The kinds the site can show. */
 export const loadCards = async () => (await get('/cards')).cards.filter(c => c.kind === 'house' || c.kind === 'room').map(toItem);
+
+/** The places around homes the backend shows, in the shape of the places data file. */
+export const loadPlaceFile = () => get('/places');
 
 /** Tells the owner something is wrong with a listing. Nothing changes until the owner has looked. */
 export const report = async (id, reason) => {

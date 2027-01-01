@@ -1,7 +1,7 @@
 // Whole houses for rent. Made-up samples in the same shape as the rooms, until there is real data.
 // null = the post did not say. Post texts are invented, and the phone numbers are masked so they reach nobody.
 // area_m2 is the area of one floor, as posts usually give it.
-import { FURN, bedsOf, fact, mil, num, said, sofa } from './rooms.js';
+import { FURN, bedsOf, fact, mil, num, said, sofa, termRows } from './rooms.js';
 
 const BED = 'd6224c5936fb89af545cb57ae7f76192', BATH = 'a84b752735b240a1948266de1287c81e', KITCHEN = 'a97f83ad861c4e4d73768853129c77aa';
 const shots = front => [front, BED, BATH, KITCHEN];
@@ -41,7 +41,7 @@ export const areaLabel = r => (r.floors > 1 ? 'Diện tích mỗi tầng' : 'Di�
 /** Numbers and text, as rows. */
 export const houseRows = r => said([
   ['Phòng ngủ', bedsOf(r)?.short], [areaLabel(r), r.area_m2 != null ? `${num(r.area_m2)} m²` : null], ['Số tầng', r.floors],
-  ['Số phòng tắm', r.bathrooms], ['Nội thất', r.furnishing && FURN[r.furnishing]]
+  ['Số phòng tắm', r.bathrooms], ['Nội thất', r.furnishing && FURN[r.furnishing]], ...termRows(r)
 ]);
 const CAR = { inside: 'Ô tô vào nhà', door: 'Ô tô đỗ cửa', near: 'Ô tô đỗ gần' };
 const DRAWN = { inside: 'garage', near: 'parking' };   // at the door, or not at all, is the plain car

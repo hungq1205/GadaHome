@@ -1,4 +1,5 @@
-// Places around the homes, shown on the map. Everything here, names and positions included, is a sample until there is real data.
+// Places around the homes, shown on the map. Everything written here, names and positions included, is a sample.
+// Real ones come from a data file or the backend and take their place (usePlaces).
 const icon = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="1.7" fill="currentColor" stroke="none"/>`;
 export const KINDS = {
@@ -51,8 +52,10 @@ const ROWS = [
   ['school', 20.9965, 105.7725, 'Trường Đại học Phía Tây', 'Nam Từ Liêm', 'Đại học', '7:00–17:30', '9.500'],
   ['school', 21.0153, 105.8174, 'Trường THCS Hoa Sữa', 'Đống Đa', 'THCS', '7:15–17:00', '1.150']
 ];
-// these are invented, so they are left out next to real listings
-export const PLACES = (import.meta.env.VITE_API_URL ? [] : ROWS).map(([kind, lat, lng, name, area, ...facts]) => ({ kind, ll: [lat, lng], name, area, facts }));
+// these are invented, so they are left out next to real listings. `sample` also lets the window describe them
+export const PLACES = (import.meta.env?.VITE_API_URL ? [] : ROWS).map(([kind, lat, lng, name, area, ...facts]) => ({ kind, ll: [lat, lng], name, area, facts, sample: true }));
+/** Swaps the samples for real places. Called once, before the first drawing. */
+export function usePlaces(places) { PLACES.splice(0, PLACES.length, ...places); }
 
 /** Metres between two points in a straight line. */
 const metres = ([a, b], [c, d]) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371000; };
