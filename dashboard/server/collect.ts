@@ -43,6 +43,7 @@ export function refusal(answer: string) {
   if (/redirect to \S*\/login|token page has no|log ?in['"]/i.test(answer)) return "It is signed out";
   if (/HTTP 429|rate.?limit|temporarily|too many|going too fast/i.test(answer)) return "Facebook is limiting it";
   if (/disabled|suspended|blocked|HTTP 40[13]/i.test(answer)) return "Facebook has blocked it";
+  if (/restricted|review your account|1357053/i.test(answer)) return "Facebook has restricted it";
   return null;
 }
 type Refused = Record<string, { at: number; why: string }>;
