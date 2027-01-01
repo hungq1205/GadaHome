@@ -333,15 +333,15 @@ function Accounts() {
 
 /** The main switch, with how the last visit went behind its icon. */
 function Collecting() {
-  const v = db.visit, failed = v?.error, on = db.collecting, reading = on && !!v?.running;
+  const v = db.visit, failed = v?.error, on = db.collecting;
   const at = v ? new Date(v.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
-  const label = failed && !on ? failed.why : !on ? "Not collecting from Facebook" : reading ? "Reading now"
+  const label = failed && !on ? failed.why : !on ? "Not collecting from Facebook"
     : !v ? "Collecting from Facebook" : [`Last visit ${at}: ${v.added} new`, ...v.held, ...(failed ? [failed.why] : [])].join(". ");
-  const Icon = reading ? RiLoader4Line : failed ? RiErrorWarningFill : on ? RiDownloadCloud2Line : RiCloudOffLine;
+  const Icon = failed ? RiErrorWarningFill : on ? RiDownloadCloud2Line : RiCloudOffLine;
   return (
     <span className="flex items-center gap-1">
       <Hint label={label} className="gap-2">
-        <Icon role="img" aria-label={label} className={cx("size-5", reading ? "animate-spin text-accent-500" : failed ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary")} />
+        <Icon role="img" aria-label={label} className={cx("size-5", failed ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary")} />
         <Switch aria-label="Collect from Facebook" isSelected={on} onChange={(x) => change(() => { db.collecting = x; })} />
       </Hint>
       {failed && <DetailsButton onPress={() => showDetail(failed)} />}
