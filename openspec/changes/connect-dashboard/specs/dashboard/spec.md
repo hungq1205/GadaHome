@@ -424,3 +424,10 @@ The listings chart SHALL show the last 14 days or, when the owner chooses hours,
 #### Scenario: Hours
 - **WHEN** the owner chooses hours
 - **THEN** each bar is one of the last 24 hours
+
+### Requirement: DSH-50 Whether collecting runs is shown
+Every page SHALL show at the top right whether collecting is running and how long ago it last ran, and opening it SHALL show the same for each account.
+
+#### Scenario: A visit under way
+- **WHEN** an account is reading a group
+- **THEN** the page shows running, and opened, which account reads which group

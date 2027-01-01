@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { collector, due, type Job, NEW_POSTS, plan, type Line, type Reader, refusal } from "./collect.ts";
 import { joined } from "./collected.ts";
+import { ago } from "../src/when.ts";
 import { stateFile } from "./state.ts";
 
 const group = (id: number, link: string, more = {}) => ({ id, name: `Nhóm mẫu ${id}`, link, fid: /^\d+$/.test(link) ? link : "", on: true, owner: 1, ...more });
@@ -105,4 +106,20 @@ test("DSH-48 A marked account can be checked: the mark goes only when it reads a
   assert.equal((await x.it.check(user)).ok, true);
   assert.equal(marked(), undefined);
   assert.equal((await x.it.check("999")).ok, false);
+});
+
+test("DSH-50 Whether collecting runs is shown: which account reads now, and when each last did", async () => {
+  const user = "100000000000001";
+  let during: unknown;
+  const x = made(async (_, line) => {
+    line({ reading: "Nhóm mẫu 0", account: user });
+    line({ post, group: "123456789" });
+    during = x.it.status();
+    line({ read: "Nhóm mẫu 0" });
+    return { code: 0, log: "" };
+  });
+  await x.it.tick();
+  assert.deepEqual(during, { busy: true, running: { user, group: "Nhóm mẫu 0" }, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon });
+  assert.deepEqual(x.it.status(), { busy: false, running: null, runs: { [user]: { at: noon, added: 1 } }, last: noon, now: noon });
+  assert.deepEqual([0, 59_000, 5 * 60_000, 3 * 3600_000, 3 * 86400_000].map((ms) => ago(noon - ms, noon)), ["just now", "just now", "5 min ago", "3 h ago", "3 days ago"]);
 });
