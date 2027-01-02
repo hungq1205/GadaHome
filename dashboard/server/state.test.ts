@@ -9,7 +9,7 @@ import { changes } from "../src/shared.ts";
 import { programs } from "./programs.ts";
 import { dashboard } from "./serve.ts";
 import { serveCollected } from "./collected.ts";
-import { stateFile } from "./state.ts";
+import { merge, stateFile } from "./state.ts";
 
 test("DSH-31 Every device sees the same: two devices do not wipe each other, and an old copy only fills gaps", () => {
   const dir = mkdtempSync(join(tmpdir(), "state-")), file = stateFile(join(dir, "state.json"));
@@ -65,4 +65,12 @@ test("DSH-33 Deleted posts wait a week in the trash: the day is this computer's,
     file.patch(changes({}, { posts: { "a:1": {} }, trash: { "a:1": { at: 0 } } })!);
     assert.deepEqual([file.read().data.trash, Object.keys(file.read().data.posts!)], [undefined, ["a:2"]]);
   } finally { rmSync(dir, { recursive: true }); }
+});
+
+test("DSH-76 An account can be linked to one machine: a second account cannot take it", () => {
+  const a = { id: 1, name: "một", machine: "m1" }, b = { id: 2, name: "hai" };
+  const got = merge({ accounts: [b, a] }, { set: { accounts: [{ ...b, machine: "m1" }, a] } });
+  assert.deepEqual(got.accounts, [b, a]);
+  const moved = merge(got, { set: { accounts: [{ ...b, machine: "m1" }, { id: 1, name: "một" }] } });
+  assert.deepEqual(moved.accounts, [{ ...b, machine: "m1" }, { id: 1, name: "một" }], "free once the first lets it go");
 });

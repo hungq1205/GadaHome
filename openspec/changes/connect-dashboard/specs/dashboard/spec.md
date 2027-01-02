@@ -340,13 +340,13 @@ Loading the posts with the map engine SHALL wait its turn rather than fail while
 - **WHEN** the posts are placed
 - **THEN** each address is asked once and both get them
 
-### Requirement: DSH-38 Collecting follows the switch and the schedule
-While the switch is on, the dashboard SHALL visit the groups that are on once in the set minutes within the set hours, and switching it off SHALL end a visit.
+### Requirement: DSH-38 Nothing is read by itself
+The dashboard SHALL start no visit by itself, at any hour. The switch for collecting from Facebook SHALL show off and be disabled, saying that timed reading was removed, and the top status SHALL read stopped. Checking a marked account (DSH-48) SHALL still try it once when asked.
 
-#### Scenario: Switched off during a visit
-- **GIVEN** a visit is running
-- **WHEN** the owner switches collecting off
-- **THEN** the visit ends and no other starts
+#### Scenario: The switch was saved on
+- **GIVEN** collecting was saved as switched on
+- **WHEN** time passes
+- **THEN** no account is read
 
 ### Requirement: DSH-39 A group is read by its account
 Each group that is on SHALL be read only by the account the chosen strategy gives it, and a group without one SHALL be shown as held.
@@ -422,6 +422,14 @@ The owner SHALL be able to check a marked account, which asks Facebook once with
 - **WHEN** the check is refused
 - **THEN** the mark stays and says why
 
+### Requirement: DSH-76 An account can be linked to one machine
+In the accounts panel and on the Machines page the owner SHALL be able to link an account to one machine and unlink it, and a machine SHALL have at most one account.
+
+#### Scenario: A taken machine
+- **GIVEN** account một is linked to the machine laptop
+- **WHEN** the owner picks a machine for account hai
+- **THEN** laptop is not offered
+
 ### Requirement: DSH-49 The listings chart goes by day or by hour
 The listings chart SHALL show the last 24 hours or, when the owner chooses days, the last 14 days, by when the posts were collected.
 
@@ -430,7 +438,7 @@ The listings chart SHALL show the last 24 hours or, when the owner chooses days,
 - **THEN** each bar is one of the last 24 hours
 
 ### Requirement: DSH-50 Whether collecting runs is shown
-Every page SHALL show at the top right an icon for collecting running, resting or stopped and how long ago it ran. Overall it SHALL be running while any account runs, and else give the latest run of any. Opened, it SHALL show each account the same way, with the group it is reading and how many new posts its visit found, disabled ones folded away, and picking one SHALL go to it in Configuration.
+Every page SHALL show at the top right an icon for collecting running or stopped and how long ago it ran; with nothing timed it is never resting. Overall it SHALL be running while any account runs, and else give the latest run of any. Opened, it SHALL show each account the same way, with the group it is reading and how many new posts its visit found, disabled ones folded away, and picking one SHALL go to it in Configuration.
 
 #### Scenario: A visit under way
 - **WHEN** an account is reading a group
@@ -466,13 +474,12 @@ When an account or group being read is switched off or removed, the visit SHALL 
 - **WHEN** an account is switched off while a visit reads with it
 - **THEN** it is asked nothing more within a few seconds
 
-### Requirement: DSH-55 A gap can be left between visits
-The owner SHALL be able to set seconds of rest after a visit ends before the next begins, with none unless set.
+### Requirement: DSH-55 Reading has no timing to set
+The dashboard SHALL offer no hours, no minutes between visits and no gap for reading accounts, and no rules for when a reading stops. The Schedule section of the Machines page is for machine jobs only. Configuration SHALL keep after how many days listings expire.
 
-#### Scenario: A long visit
-- **GIVEN** a gap of ten seconds
-- **WHEN** a visit ends after the next one was already due
-- **THEN** the next begins ten seconds after it ended
+#### Scenario: Configuration is opened
+- **WHEN** the owner opens Configuration
+- **THEN** nothing there times the reading of an account
 
 ### Requirement: DSH-57 The overall status speaks only for enabled accounts
 The top-right status SHALL take running, how long ago and any warning from the accounts switched on only.

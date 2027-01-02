@@ -1,6 +1,7 @@
 /**
- * Collects on the owner's schedule while the switch is on. The reader of Facebook and its logins are outside this
- * repository, in `rae-ubuntu` beside it: here is only when it runs, what it is told, and what is done with its answer.
+ * Reads accounts. Timed reading was removed (the owner's ask, 2027-01-03), so the server starts no visit by itself.
+ * The reader of Facebook and its logins are outside this repository, in `rae-ubuntu` beside it: here is only when it
+ * runs, what it is told, and what is done with its answer.
  * It stops at the first refusal and turns the switch off; nothing is retried and no other account takes over.
  * An account that is refused is marked and left alone until the owner has it checked and it reads again.
  */
@@ -87,7 +88,7 @@ const readList = (path: string): Collected[] => (existsSync(path) ? JSON.parse(r
 /** How much of the log is kept. */
 export const LOG_KEPT = 600;
 
-export function collector(dir: string, state: ReturnType<typeof stateFile>, read: Reader = reader, now = Date.now) {
+export function collector(dir: string, state: ReturnType<typeof stateFile>, read: Reader = reader, now = Date.now, /** Whether visits that are due start. Only tests ask for it. */ timed = false) {
   let off: AbortController | null = null, checking = false;
   let current: { user: string; group: string } | null = null, ran: Runs = {};
   // how many posts the visit had when the group being read was begun
@@ -226,7 +227,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
   }
 
   return {
-    /** Called every few seconds: starts a visit that is due, and ends one when the switch or something it reads goes off. */
+    /** Called every few seconds: ends a visit when the switch or something it reads goes off. Starts a due one only where `timed`. */
     tick(): Promise<void> | void {
       const { data } = state.read();
       watch(data);
@@ -236,7 +237,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
         else if (!off.signal.aborted && dropped(data)) { again = true; off.abort(); }
         return;
       }
-      if (checking) return;
+      if (checking || !timed) return;
       if (due(again ? { ...data, visit: undefined } : data, now())) { again = false; return visit(data); }
     },
     /** What is being read now, and when each account last did. Asked for often, so nothing is written for it. */

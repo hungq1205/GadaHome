@@ -33,10 +33,10 @@ const kinds: Kinds = {
 /** A Monday in Hanoi, at the given time. */
 const monday = (time: string) => Date.parse(`2027-01-04T${time}:00+07:00`);
 
-async function setup(at = monday("10:00")) {
+async function setup(at = monday("10:00"), accountOf: (machine: string) => number | undefined = () => undefined) {
   let time = at;
   const dir = folder(), clock = { now: () => time, pass: (ms: number) => { time += ms; }, set: (t: number) => { time = t; } };
-  let fleet = coordinator(dir, clock.now, kinds), server: Server, port = 0;
+  let fleet = coordinator(dir, clock.now, kinds, accountOf), server: Server, port = 0;
   const up = async () => {
     server = createServer(handler(fleet, clock.now));
     servers.push(server);
@@ -53,7 +53,7 @@ async function setup(at = monday("10:00")) {
     clock, url, dir, join: join_,
     get fleet() { return fleet; },
     down() { server.closeAllConnections(); server.close(); },
-    async restart() { fleet = coordinator(dir, clock.now, kinds); await up(); },
+    async restart() { fleet = coordinator(dir, clock.now, kinds, accountOf); await up(); },
   };
 }
 const kept = (dir: string, kind = "quick") => { try { return readFileSync(join(dir, "items", `${kind}.jsonl`), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { id: string }); } catch { return []; } };
@@ -159,6 +159,18 @@ test("FLT-07 Schedule cards say when work runs: added, changed, switched off and
   assert.deepEqual(s.fleet.view().cards, []);
 });
 
+test("FLT-19 A target picks the machines: one aimed at an account goes only to its machine", async () => {
+  const links = new Map<string, number>(), { fleet } = await setup(monday("10:00"), (m) => links.get(m));
+  const one = fleet.join(fleet.invite().code, "one", "test")!.id, two = fleet.join(fleet.invite().code, "two", "test")!.id;
+  links.set(two, 7);
+  assert.equal(fleet.runNow("endless", 1, [7]), null);
+  assert.equal(fleet.sync(one, empty).job, undefined);
+  const { job } = fleet.sync(two, empty);
+  assert.ok(job);
+  assert.doesNotMatch(JSON.stringify(job), /account/);
+  links.delete(two);
+  assert.deepEqual(fleet.sync(two, { ...empty, job: job.id }), { stop: true });
+});
 test("FLT-08 Work can be run now: for the hours given and no longer", async () => {
   const s = await setup();
   assert.equal(s.fleet.runNow("quick", 2), null);
@@ -401,4 +413,23 @@ test("files with Windows line endings are handed out with Unix ones", async () =
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   for (const path of ["/install.sh", "/files/cli.ts"]) assert.doesNotMatch(await (await fetch(url + path)).text(), /\r/);
+});
+
+test("FLT-18 The coordinator's computer is a machine: off until switched on, never removed, the same after a restart", async () => {
+  const s = await setup();
+  const first = s.fleet.self("desk", "linux");
+  s.fleet.runNow("quick", 1);
+  const a = worker(folder(), { url: s.url, ...first, limitMb: 1, spareMb: 0 }, { kinds, log: () => {} });
+  await a.tick();
+  assert.equal(a.current(), null, "off at first");
+  s.fleet.pause(first.id, false);
+  await a.tick();
+  assert.ok(a.current());
+  await a.current()!.done;
+  s.fleet.remove(first.id);
+  s.down(); await s.restart();
+  const again = s.fleet.self("desk", "linux");
+  assert.equal(again.id, first.id);
+  assert.equal(s.fleet.who(first.key), undefined, "the old key is no more");
+  assert.deepEqual(s.fleet.view().machines.map((m) => [m.self, m.paused]), [[true, false]]);
 });

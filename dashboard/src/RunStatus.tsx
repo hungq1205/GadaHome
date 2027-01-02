@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RiArrowRightSLine, RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiRefreshLine, RiStopCircleLine, RiZzzLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiErrorWarningFill, RiForbidLine, RiLoader4Line, RiRefreshLine, RiStopCircleLine } from "@remixicon/react";
 import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { cx } from "@/utils/cx";
@@ -28,7 +28,7 @@ export function Refresh() {
   );
 }
 
-/** At the top right of every page: whether collecting is running, resting or stopped, and when it last ran. Opened, the same for each account. */
+/** At the top right of every page: whether collecting is running or stopped, and when it last ran. Opened, the same for each account. */
 export function RunStatus() {
   const [s, setS] = useState<Status | null>(null), [shown, setShown] = useState(false);
   useEffect(() => {
@@ -43,15 +43,16 @@ export function RunStatus() {
   if (!s) return null;
   // the overall status speaks for the accounts switched on, and no other
   const enabled = db.accounts.filter((a) => a.on).map((a) => a.user), busy = s.busy && (!s.running || enabled.includes(s.running.user));
-  const on = db.collecting, marked = db.accounts.filter((a) => a.on && db.refused[a.user]);
+  const marked = db.accounts.filter((a) => a.on && db.refused[a.user]);
   // an account switched off is dealt with: nothing about it is warned of
   const error = db.accounts.some((a) => !a.on && a.name === db.visit?.error?.input.account) ? undefined : db.visit?.error;
   const trouble = !!error || marked.length > 0;
   // which accounts are refused, and what Facebook said of each
   const wrong = marked.map((a) => `${a.name}: ${db.refused[a.user].why}`).join(". ") || error?.why;
-  const state = runState(busy, on);
-  const Icon = busy ? RiLoader4Line : trouble ? RiErrorWarningFill : on ? RiZzzLine : RiStopCircleLine;
-  const tone = busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary";
+  // timed reading was removed, so nothing ever rests between visits
+  const state = runState(busy, false);
+  const Icon = busy ? RiLoader4Line : trouble ? RiErrorWarningFill : RiStopCircleLine;
+  const tone = busy ? "animate-spin text-accent-500" : trouble ? "text-red-500" : "text-foreground-icon-tertiary";
   const at = latestOf(s.runs, enabled, s.last), last = !busy && at ? ago(at, s.now) : "";
   return (
     <DialogTrigger isOpen={shown} onOpenChange={setShown}>
@@ -73,10 +74,9 @@ function Accounts({ s, onPick }: { s: Status; onPick: (id: number) => void }) {
   const off = db.accounts.filter((a) => !a.on);
   const row = (a: (typeof db.accounts)[number]) => {
     const blocked = db.refused[a.user], reading = s.running?.user === a.user, run = s.runs[a.user];
-    const rest = runState(false, db.collecting);
     const [Mark, colour, say] = reading ? [RiLoader4Line, "animate-spin text-accent-500", `Reading ${s.running!.group}`] as const
       : blocked ? [RiForbidLine, "text-red-500", blocked.why] as const
-      : [rest === "Resting" ? RiZzzLine : RiStopCircleLine, "text-foreground-icon-tertiary", rest] as const;
+      : [RiStopCircleLine, "text-foreground-icon-tertiary", "Stopped"] as const;
     return (
       <button key={a.id} type="button" onClick={() => onPick(a.id)} className={cx(bare, "flex min-h-12 w-full items-center gap-3 px-2 text-start", !a.on && "opacity-45 grayscale")}>
         <Avatar size="sm" initials={a.name[0].toUpperCase()} />

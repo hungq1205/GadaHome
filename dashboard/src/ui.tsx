@@ -1,10 +1,18 @@
 import { RiCheckLine, RiCloseLine, RiFolderFill } from "@remixicon/react";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Select, SelectItem } from "@/components/base/select/select";
+import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
 import { type Mark, MarkIcon } from "./marks";
 import { Refresh, RunStatus } from "./RunStatus";
-import { change, db, liveGroups, scopeIds } from "./data";
+import { change, db, liveGroups, scopeIds, undoable } from "./data";
+
+/** Makes the change and offers to take it back. */
+export function actWithUndo(msg: string, f: () => void) {
+  let undo = () => {};
+  change(() => { undo = undoable(f); });
+  toast(msg, { status: "success", actions: [{ label: "Undo", onClick: () => change(undo) }] });
+}
 
 export const Shell = ({ title, side, children, className }: { title?: string; side?: React.ReactNode; children: React.ReactNode; className?: string }) => (
   <section className={cx("flex min-w-0 flex-col rounded-3xl bg-background-secondary-default p-1.5", className)}>

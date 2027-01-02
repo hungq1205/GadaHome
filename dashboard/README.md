@@ -43,7 +43,7 @@ The map for picking a point comes from OpenStreetMap, which sees the part of the
 | --- | --- |
 | `src/data.ts` | the made-up posts, and the rules: what is doubtful, new, a duplicate or an update |
 | `src/App.tsx` | Overview, Posts, Review and the menu |
-| `src/Configuration.tsx` | groups, folders, accounts, stop rules and schedule |
+| `src/Configuration.tsx` | groups, folders, accounts and the schedule |
 | `src/Detail.tsx`, `src/Photos.tsx` | one post beside what was read from it |
 | `server/collected.ts`, `src/collected.ts` | reading the collected posts from this computer, and putting them in place of the made-up ones |
 | `src/modules.ts` | the versions of each module, and which one is chosen |
@@ -51,7 +51,7 @@ The map for picking a point comes from OpenStreetMap, which sees the part of the
 | `server/serve.ts`, `server/password.ts` | serving the page, and the password in front of it |
 | `server/map-engine.ts` | asking the local map engine |
 | `src/export.ts`, `src/ExportPosts.tsx` | exporting posts: what is exported, the places it can go, and the window for it |
-| `src/Machines.tsx`, `server/fleet.ts` | the computers that take jobs and their schedule, from `../fleet` |
+| `src/Machines.tsx`, `src/MachineSchedule.tsx`, `server/fleet.ts` | the computers that take jobs and their schedule, from `../fleet` |
 | `src/marks.tsx`, `src/ui.tsx` | status icons with their hints, and shared pieces |
 | `src/components/`, `src/styles/`, `src/utils/` | [BoardUI](https://www.boardui.com) free components, MIT licence in `src/components/LICENSE` |
 

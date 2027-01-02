@@ -26,6 +26,18 @@ export function purge(data: Data, now: number): Data | null {
 /** A row of the log: one visit with all that happened in it, or one thing that happened between visits. */
 export const rowOf = (e: { at?: unknown; session?: unknown }) => (e.session ? `v:${e.session}` : `e:${e.at}`);
 
+/** A machine has one account. When two claim it, as from two devices at once, the one that had it keeps it. */
+function oneEach(accounts: Obj[], was: Obj[]) {
+  const holder = new Map<unknown, unknown>();
+  for (const a of accounts) if (a.machine && was.some((w) => w.id === a.id && w.machine === a.machine)) holder.set(a.machine, a.id);
+  return accounts.map((a) => {
+    if (!a.machine) return a;
+    if (!holder.has(a.machine)) holder.set(a.machine, a.id);
+    const { machine, ...rest } = a;
+    return holder.get(machine) === a.id ? a : rest;
+  });
+}
+
 export function merge(data: Data, p: Patch, now = Date.now()): Data {
   const next: Data = { ...data }, posts = { ...(data.posts ?? {}) };
   for (const [key, v] of Object.entries(isObj(p.posts) ? p.posts : {})) {
@@ -45,6 +57,7 @@ export function merge(data: Data, p: Patch, now = Date.now()): Data {
     if (!isObj(p.set) || !(part in p.set) || (p.fill && part in data)) continue;
     if (p.set[part] === null) delete next[part]; else next[part] = p.set[part];
   }
+  if (Array.isArray(next.accounts)) next.accounts = oneEach(next.accounts as Obj[], (data.accounts ?? []) as Obj[]);
   // the log grows on this computer while a page is open, so a page names what goes and never sends the whole log
   if (p.unlog?.length || p.relog?.length) {
     const log = ((data.log ?? []) as Obj[]).filter((e) => !p.unlog?.includes(rowOf(e))), have = new Set(log.map((e) => JSON.stringify(e)));

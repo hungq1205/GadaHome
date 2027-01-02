@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiErrorWarningFill, RiForbidLine, RiRefreshLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiCloudOffLine, RiForbidLine, RiRefreshLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
 import { Tick } from "./Tick";
@@ -9,7 +9,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Switch } from "@/components/base/switch/switch";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
-import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef, undoable } from "./data";
+import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, linkMachine, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef } from "./data";
 import { DetailsButton } from "./ErrorDetail";
 import { showDetail } from "./errors";
 import { Hint } from "./marks";
@@ -18,15 +18,9 @@ import { loadCollected } from "./collected";
 import { Program, useProgramStates } from "./Programs";
 import { problem } from "./problem";
 import { canChoose, choose, chosen, missing, MODULES } from "./modules";
-import { Head, Panel, Seg, Shell } from "./ui";
+import { actWithUndo as act, Head, Panel, Seg, Shell } from "./ui";
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-/** Makes the change and offers to take it back. */
-function act(msg: string, f: () => void) {
-  let undo = () => {};
-  change(() => { undo = undoable(f); });
-  toast(msg, { status: "success", actions: [{ label: "Undo", onClick: () => change(undo) }] });
-}
 const accountName = (id: number | null) => db.accounts.find((a) => a.id === id)?.name ?? "No account";
 
 const IconButton = ({ label, icon: Icon, onClick, className }: { label: string; icon: typeof RiAddLine; onClick: () => void; className?: string }) => (
@@ -307,19 +301,45 @@ function usePointedAt() {
   }, []);
   return lit;
 }
+/** The machines of the Machines page, or null where the page is served without them. */
+function useMachines() {
+  const [machines, setMachines] = useState<{ id: string; name: string; self?: boolean }[] | null>(null);
+  useEffect(() => {
+    const load = () => fetch("/collected/fleet").then((r) => (r.ok ? r.json() : null)).then((v: { machines?: { id: string; name: string; self?: boolean }[] } | null) => setMachines(v?.machines ?? null)).catch(() => {});
+    void load();
+    const t = setInterval(load, 10_000);
+    return () => clearInterval(t);
+  }, []);
+  return machines;
+}
+/** The one machine an account is tied to. Only free machines are offered. */
+function MachineSelect({ account, machines }: { account: (typeof db.accounts)[number]; machines: { id: string; name: string; self?: boolean }[] }) {
+  const taken = new Set(db.accounts.filter((a) => a.id !== account.id).map((a) => a.machine));
+  const gone = account.machine && !machines.some((m) => m.id === account.machine);
+  return (
+    <div className="flex items-center gap-2 max-md:order-last max-md:w-full max-md:pb-2 max-md:ps-10 md:me-3">
+      <Select aria-label={`Machine of ${account.name}`} size="sm" className="w-48 max-w-full" selectedKey={account.machine ?? "none"} onSelectionChange={(k) => act(k === "none" ? `${account.name} unlinked` : `${account.name} linked`, () => { linkMachine(account.id, k === "none" ? null : String(k)); })}>
+        {[<SelectItem key="none" id="none">No machine</SelectItem>,
+          ...(gone ? [<SelectItem key={account.machine} id={account.machine!}>Removed machine</SelectItem>] : []),
+          ...machines.filter((m) => !taken.has(m.id)).map((m) => <SelectItem key={m.id} id={m.id}>{m.self ? "This computer" : m.name}</SelectItem>)]}
+      </Select>
+    </div>
+  );
+}
 function Accounts() {
-  const [edit, setEdit] = useState<number | "new" | null>(null), lit = usePointedAt();
+  const [edit, setEdit] = useState<number | "new" | null>(null), lit = usePointedAt(), machines = useMachines();
   return (
     <Shell title="Accounts" side={<Button size="small" leadingIcon={RiAddLine} onClick={() => setEdit("new")}>Add</Button>}><Panel className="divide-y divide-border-button-default">
-      {edit === "new" && <div className="p-2"><AccountForm onClose={() => setEdit(null)} /></div>}
+      {edit === "new" && <div className="p-2 md:max-w-lg"><AccountForm onClose={() => setEdit(null)} /></div>}
       {db.accounts.map((a) => {
         const n = db.strategy === "Assigned" ? liveGroups().filter((g) => g.owner === a.id).length : 0;
-        if (edit === a.id) return <div key={a.id} className="p-2"><AccountForm id={a.id} onClose={() => setEdit(null)} /></div>;
+        if (edit === a.id) return <div key={a.id} className="p-2 md:max-w-lg"><AccountForm id={a.id} onClose={() => setEdit(null)} /></div>;
         return (
-          <div key={a.id} data-account={a.id} className={cx("flex min-h-14 items-center gap-1 px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
+          <div key={a.id} data-account={a.id} className={cx("flex min-h-14 flex-wrap items-center gap-1 px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
             <Avatar size="sm" initials={a.name[0].toUpperCase()} />
             <span className={cx("ms-2 min-w-0 truncate text-body-medium", a.on ? "text-text-primary" : "text-text-tertiary")}>{a.name}</span>
             <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && !db.refused[a.user] && count(n, "group")}</span>
+            {(machines || a.machine) && <MachineSelect account={a} machines={machines ?? []} />}
             {db.refused[a.user] && <Refused name={a.name} user={a.user} />}
             <IconButton label={`Edit ${a.name}`} icon={RiPencilLine} onClick={() => setEdit(a.id)} />
             <IconButton label={`Remove ${a.name}`} icon={RiDeleteBinLine} onClick={() => act(n ? `Account removed, ${count(n, "group")} paused` : "Account removed", () => removeAccount(a.id))} />
@@ -331,18 +351,14 @@ function Accounts() {
   );
 }
 
-/** The main switch, with how the last visit went behind its icon. */
+/** The main switch, off for good since timed reading was removed. What went wrong last is still behind the button. */
 function Collecting() {
-  const v = db.visit, failed = v?.error, on = db.collecting;
-  const at = v ? new Date(v.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
-  const label = failed && !on ? failed.why : !on ? "Not collecting from Facebook"
-    : !v ? "Collecting from Facebook" : [`Last visit ${at}: ${v.added} new`, ...v.held, ...(failed ? [failed.why] : [])].join(". ");
-  const Icon = failed ? RiErrorWarningFill : on ? RiDownloadCloud2Line : RiCloudOffLine;
+  const failed = db.visit?.error, label = "Timed reading was removed, so no account is read";
   return (
     <span className="flex items-center gap-1">
       <Hint label={label} className="gap-2">
-        <Icon role="img" aria-label={label} className={cx("size-5", failed ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary")} />
-        <Switch aria-label="Collect from Facebook" isSelected={on} onChange={(x) => change(() => { db.collecting = x; })} />
+        <RiCloudOffLine role="img" aria-label={label} className="size-5 text-foreground-icon-tertiary" />
+        <Switch aria-label="Collect from Facebook" isSelected={false} isDisabled />
       </Hint>
       {failed && <DetailsButton onPress={() => showDetail(failed)} />}
     </span>
@@ -390,11 +406,6 @@ export function Configuration() {
   const num = (label: string, value: number, set: (v: number) => void, unit = "", least = 1) => (
     <Line label={label}><span className="flex items-center gap-2"><NumberField aria-label={label} size="small" className="w-32" fieldClassName={fieldClass} minValue={least} value={value} onChange={(v) => change(() => set(v || least))} /><span className="w-10 text-body-2-regular text-text-secondary">{unit}</span></span></Line>
   );
-  const hour = (label: string, key: "from" | "to", from: number, to: number) => (
-    <Line label={label}><span className="flex items-center gap-2"><Select aria-label={label} className="w-32" selectedKey={String(db[key])} onSelectionChange={(k) => change(() => { db[key] = +k!; })}>
-      {Array.from({ length: to - from + 1 }, (_, i) => <SelectItem key={from + i} id={String(from + i)}>{String(from + i).padStart(2, "0")}:00</SelectItem>)}
-    </Select><span className="w-10" /></span></Line>
-  );
   return (
     <>
       <Head title="Configuration">
@@ -402,22 +413,11 @@ export function Configuration() {
       </Head>
       <Groups />
       <Modules />
-      <div className="grid gap-4 md:max-xl:grid-cols-2 xl:grid-cols-3">
-        <Accounts />
-        <Shell title="Stop reading after"><Panel className="divide-y divide-border-button-default">
-          {num("Known posts in a row", db.stop.known, (v) => { db.stop.known = v; })}
-          {num("Time", db.stop.minutes, (v) => { db.stop.minutes = v; }, "min")}
-          {num("Posts", db.stop.posts, (v) => { db.stop.posts = v; })}
-          {num("Post age", db.stop.age, (v) => { db.stop.age = v; }, "days")}
-        </Panel></Shell>
-        <Shell title="Schedule"><Panel className="divide-y divide-border-button-default">
-          {num("Every", db.every, (v) => { db.every = v; }, "min")}{num("Gap", db.gap, (v) => { db.gap = v; }, "sec", 0)}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
-          {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
-        </Panel></Shell>
-        <Shell title="Display"><Panel className="divide-y divide-border-button-default">
-          <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
-        </Panel></Shell>
-      </div>
+      <Accounts />
+      <Shell title="Display"><Panel className="divide-y divide-border-button-default">
+        {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
+        <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
+      </Panel></Shell>
     </>
   );
 }

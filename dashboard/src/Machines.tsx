@@ -1,47 +1,20 @@
-/** The computers that take jobs, the times they work, and what came back. The coordinator in `fleet/` decides; this shows and asks. */
-import { useCallback, useEffect, useState } from "react";
-import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiFileCopyLine, RiPlayLine, RiStopLine } from "@remixicon/react";
+/** The computers that take jobs, the account each is linked to, when they work, and what came back. The coordinator in `fleet/` decides; this shows and asks. */
+import { useState } from "react";
+import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiFileCopyLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Switch } from "@/components/base/switch/switch";
-import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
-import type { Card } from "../../fleet/schedule.ts";
-import type { Listen, View } from "../../fleet/view.ts";
+import type { Listen } from "../../fleet/view.ts";
+import { db, linkMachine } from "./data";
+import { Schedule } from "./MachineSchedule";
 import { Hint } from "./marks";
-import { Panel, Seg, Shell } from "./ui";
+import { actWithUndo, Panel, Seg, Shell } from "./ui";
+import { type Act, type Fleet, useFleet } from "./useFleet";
 import { ago } from "./when";
 
-type Fleet = View & { listen: Listen; port: number; addresses: { private: string[]; home: string[] }; problem: string | null };
-type Act = (what: string, body: object) => Promise<boolean>;
-
-const box = "h-9 min-w-0 rounded-2lg border border-border-button-default bg-background-primary-default px-2 text-body-regular text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring";
-const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]] as const;
 const REACH: Record<Listen, string> = { local: "This computer", private: "Private network", home: "Home network" };
 const size = (bytes: number) => (bytes < 1000 ? `${bytes} B` : bytes < 1e6 ? `${Math.round(bytes / 1000)} kB` : `${(bytes / 1e6).toFixed(1)} MB`);
-
-/** What the page shows is read again every few seconds, as machines come and go on their own. */
-function useFleet() {
-  const [fleet, setFleet] = useState<Fleet | null>(null), [off, setOff] = useState("");
-  const load = useCallback(async () => {
-    try {
-      const r = await fetch("/collected/fleet");
-      if (r.status === 401) return location.reload();
-      if (!r.ok) return setOff(r.status === 404 ? "Machines need the dashboard started with npm start" : `The dashboard answered ${r.status}`);
-      setFleet((await r.json()) as Fleet); setOff("");
-    } catch { setOff("The dashboard cannot be reached"); }
-  }, []);
-  useEffect(() => { void load(); const t = setInterval(() => void load(), 3000); return () => clearInterval(t); }, [load]);
-  const post = async (what: string, body: object) => {
-    const r = await fetch(`/collected/fleet/${what}`, { method: "POST", headers: { "content-type": "application/json", "x-gada": "1" }, body: JSON.stringify(body) }).catch(() => null);
-    const got = await r?.json().catch(() => null);
-    if (!r?.ok) { toast(got?.why ?? got?.detail?.why ?? "The change did not reach the computer", { status: "error" }); return null; }
-    if (got.machines) setFleet(got as Fleet);
-    return got;
-  };
-  const act: Act = async (what, body) => !!(await post(what, body));
-  return { fleet, off, act, post };
-}
 
 const Command = ({ label, text }: { label: string; text: string }) => {
   const [copied, setCopied] = useState(false);
@@ -75,6 +48,26 @@ function Invite({ fleet, code, until, onClose }: { fleet: Fleet; code: string; u
   );
 }
 
+/** The one account a machine is tied to, changed from the machine's side. */
+function AccountOfMachine({ machine, name, machines }: { machine: string; name: string; machines: Fleet["machines"] }) {
+  const mine = db.accounts.find((a) => a.machine === machine);
+  // an account whose machine was removed can be moved here
+  const offered = db.accounts.filter((a) => !a.machine || a.machine === machine || !machines.some((m) => m.id === a.machine));
+  const pick = (id: number | null) => {
+    if (id === (mine?.id ?? null)) return;
+    const next = db.accounts.find((a) => a.id === id);
+    const said = [next && `${next.name} linked`, mine && `${mine.name} unlinked`].filter(Boolean).join(". ");
+    actWithUndo(said, () => { if (mine) linkMachine(mine.id, null); if (next) linkMachine(next.id, machine); });
+  };
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <Select aria-label={`Account of ${name}`} size="sm" className="w-44 max-w-full" selectedKey={mine ? String(mine.id) : "none"} onSelectionChange={(k) => { if (k !== null) pick(k === "none" ? null : Number(k)); }}>
+        {[<SelectItem key="none" id="none">No account</SelectItem>, ...offered.map((a) => <SelectItem key={a.id} id={String(a.id)}>{a.name}</SelectItem>)]}
+      </Select>
+    </span>
+  );
+}
+
 function List({ fleet, act, post }: { fleet: Fleet; act: Act; post: (what: string, body: object) => Promise<any> }) {
   const [invite, setInvite] = useState<{ code: string; until: number } | null>(null), [asked, setAsked] = useState<string | null>(null);
   const add = async () => { const got = await post("invite", {}); if (got) setInvite(got); };
@@ -87,77 +80,22 @@ function List({ fleet, act, post }: { fleet: Fleet; act: Act; post: (what: strin
         {invite && <Invite fleet={fleet} {...invite} onClose={() => setInvite(null)} />}
         {fleet.machines.map((m) => {
           const job = fleet.jobs.find((j) => j.state === "lent" && j.machine === m.id);
-          const state = !m.online ? `Offline, last heard ${ago(m.seen, fleet.now)}` : m.buffer?.full ? "Buffer full, waiting to send" : job ? `Running ${job.kind}` : m.paused ? "Paused" : "Idle";
+          const state = !m.online ? `Offline, last heard ${ago(m.seen, fleet.now)} ago` : m.buffer?.full ? "Buffer full, waiting to send" : job ? "Running a job" : m.paused ? (m.self ? "Off" : "Paused") : "Idle";
           return (
             <div key={m.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
               <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", m.online ? "bg-green-500" : "bg-foreground-icon-tertiary")} />
-              <span className="flex min-w-0 flex-col"><span className="truncate text-body-medium text-text-primary">{m.name}</span><span className="truncate text-body-2-regular text-text-secondary">{m.os}</span></span>
+              <span className="flex min-w-0 flex-col"><span className="truncate text-body-medium text-text-primary">{m.self ? `This computer, ${m.name}` : m.name}</span><span className="truncate text-body-2-regular text-text-secondary">{m.os}</span></span>
               <span className="me-auto ms-2 text-body-regular text-text-primary">{state}{m.paused && job ? ", paused after it" : ""}</span>
+              <AccountOfMachine machine={m.id} name={m.name} machines={fleet.machines} />
               {!!m.buffer?.bytes && <Hint label="Waiting on its disk to be sent"><span className="text-body-2-regular text-text-secondary tabular-nums">{size(m.buffer.bytes)} of {size(m.buffer.limit)}</span></Hint>}
-              {asked === m.id
+              {m.self ? null : asked === m.id
                 ? <span className="flex items-center gap-2"><Button size="small" onClick={() => { setAsked(null); void act("remove", { id: m.id }); }}>Remove</Button><Button size="small" variant="secondary" onClick={() => setAsked(null)}>Keep</Button></span>
                 : <Hint label="Remove. It has to join again"><Button size="small" variant="secondary" iconOnly aria-label={`Remove ${m.name}`} leadingIcon={RiDeleteBinLine} onClick={() => setAsked(m.id)} /></Hint>}
-              <Switch aria-label={`Give ${m.name} jobs`} isSelected={!m.paused} onChange={(on) => void act("pause", { id: m.id, paused: !on })} />
+              <Switch aria-label={m.self ? "Use this computer" : `Give ${m.name} jobs`} isSelected={!m.paused} onChange={(on) => void act("pause", { id: m.id, paused: !on })} />
             </div>
           );
         })}
-        {!fleet.machines.length && !invite && <p className="p-4 text-body-regular text-text-secondary">No machine has joined.</p>}
-      </Panel>
-    </Shell>
-  );
-}
-
-function Kind({ fleet, value, onPick }: { fleet: Fleet; value: string; onPick: (kind: string) => void }) {
-  return (
-    <Select aria-label="Job" size="sm" className="w-56" selectedKey={value} onSelectionChange={(k) => onPick(String(k))}>
-      {fleet.kinds.map((k) => <SelectItem key={k.kind} id={k.kind}>{k.label}</SelectItem>)}
-    </Select>
-  );
-}
-
-function ScheduleCard({ fleet, card, act }: { fleet: Fleet; card: Card & { open: boolean }; act: Act }) {
-  const { open, ...mine } = card;
-  // what is typed is kept here until it is a whole time, and the reading every few seconds does not undo it
-  const [times, setTimes] = useState({ start: card.start, end: card.end });
-  const save = (change: Partial<Card>) => void act("card", { ...mine, ...change });
-  return (
-    <div className={cx("flex min-w-0 flex-col gap-3 rounded-2xl border p-3", open ? "border-accent-500" : "border-border-button-default")}>
-      <div className="flex items-center gap-2">
-        {(["start", "end"] as const).map((k) => <input key={k} type="time" aria-label={k === "start" ? "From" : "To"} value={times[k]} onChange={(e) => setTimes({ ...times, [k]: e.target.value })} onBlur={() => { if (times[k] && times[k] !== card[k]) save({ [k]: times[k] }); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cx(box, "w-0 flex-1 max-sm:px-1")} />)}
-        <Switch aria-label="Card on" isSelected={card.on} onChange={(on) => save({ on })} />
-      </div>
-      <div className="flex gap-1" role="group" aria-label="Days">
-        {DAYS.map(([day, name]) => {
-          const on = card.days.includes(day);
-          return <button key={day} type="button" aria-pressed={on} onClick={() => save({ days: on ? card.days.filter((d) => d !== day) : [...card.days, day] })} className={cx("h-8 min-w-0 flex-1 cursor-pointer rounded-lg text-body-2-regular outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring", on ? "bg-accent-500 text-text-white" : "bg-background-secondary-default text-text-secondary")}>{name}</button>;
-        })}
-      </div>
-      <div className="flex items-center gap-2">
-        <Kind fleet={fleet} value={card.kind} onPick={(kind) => save({ kind })} />
-        <span className="me-auto min-w-0 text-body-2-regular text-accent-500">{open ? "Running now" : ""}</span>
-        <Hint label="Remove this card"><Button size="small" variant="secondary" iconOnly aria-label="Remove this card" leadingIcon={RiDeleteBinLine} onClick={() => void act("drop-card", { id: card.id })} /></Hint>
-      </div>
-    </div>
-  );
-}
-
-function Schedule({ fleet, act }: { fleet: Fleet; act: Act }) {
-  const [hours, setHours] = useState("1"), [kind, setKind] = useState("");
-  const chosen = kind || fleet.kinds[0]?.kind;
-  return (
-    <Shell title="Schedule, Hanoi time" side={<Button size="small" leadingIcon={RiAddLine} onClick={() => void act("card", { days: [0, 1, 2, 3, 4, 5, 6], start: "20:00", end: "22:00", kind: chosen, on: true })}>Add card</Button>}>
-      <Panel className="flex flex-col gap-3 p-3">
-        {fleet.cards.length > 0 && <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{fleet.cards.map((c) => <ScheduleCard key={`${c.id} ${c.start} ${c.end}`} fleet={fleet} card={c} act={act} />)}</div>}
-        {!fleet.cards.length && <p className="px-1 text-body-regular text-text-secondary">No card, so nothing runs by itself.</p>}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-body-medium text-text-primary">Run now</span>
-          <Kind fleet={fleet} value={chosen} onPick={setKind} />
-          <Select aria-label="For how long" size="sm" className="w-32" selectedKey={hours} onSelectionChange={(k) => setHours(String(k))}>
-            {["1", "2", "4", "8"].map((h) => <SelectItem key={h} id={h}>{h === "1" ? "1 hour" : `${h} hours`}</SelectItem>)}
-          </Select>
-          <Button size="small" variant="secondary" leadingIcon={RiPlayLine} onClick={() => void act("run-now", { kind: chosen, hours: Number(hours) })}>Start</Button>
-          {fleet.manual.map((m) => <Button key={m.id} size="small" variant="secondary" leadingIcon={RiStopLine} onClick={() => void act("stop-now", { id: m.id })}>Stop {m.kind}, {Math.ceil((m.until - fleet.now) / 60_000)} min left</Button>)}
-        </div>
+        {!fleet.machines.some((m) => !m.self) && !invite && <p className="p-4 text-body-regular text-text-secondary">No other machine has joined.</p>}
       </Panel>
     </Shell>
   );
@@ -175,7 +113,7 @@ function Jobs({ fleet }: { fleet: Fleet }) {
             <div key={label}><dt className="text-body-2-regular text-text-secondary">{label}</dt><dd className="text-title-2-medium text-text-primary tabular-nums">{n}</dd></div>
           ))}
         </dl>
-        {failed.map((j) => <p key={j.id} className="px-4 py-2 text-body-2-regular break-words text-text-error-primary">{j.kind}: {j.note}</p>)}
+        {failed.map((j) => <p key={j.id} className="px-4 py-2 text-body-2-regular break-words text-text-error-primary">{j.note}</p>)}
       </Panel>
     </Shell>
   );
