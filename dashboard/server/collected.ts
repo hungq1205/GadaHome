@@ -1,0 +1,61 @@
+/**
+ * The collected posts, read from this computer and given only to the dashboard open on it.
+ * They hold names and phone numbers, so they stay outside the repository and never go into the build.
+ */
+import { existsSync, readFileSync, statSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { join, resolve } from "node:path";
+import { createLocator, type NameMap } from "../../backend/src/modules/locator/index.ts";
+import type { Given, GivenPost } from "../src/collected.ts";
+
+type Row = { source: string; source_row: number };
+export type Collected = Row & { group?: string; poster?: string; url?: string; posted_at?: string | null; collected_at?: string; photos?: unknown[]; more_photos?: number; photo_count?: number; text: string };
+export type Label = Row & { kind: string; posted_at?: string; text: string; listings?: Record<string, unknown>[] };
+type Locate = ReturnType<typeof createLocator>;
+
+/** A date in Hanoi as [day, time]. The time is empty when only the day is known. */
+const hanoi = (s: string): [string, string] => { const t = new Date(Date.parse(s) + 7 * 3600_000).toISOString(); return [t.slice(0, 10), t.slice(11, 16)]; };
+const known = (s?: string | null) => (s && !Number.isNaN(Date.parse(s)) ? s : null);
+
+/** One post for each label. The day it was collected is in the name of its source when the post itself does not say. */
+export function joined(posts: Collected[], labels: Label[], locate: Locate, groups: { name: string; url: string }[] = []): Given {
+  const key = (r: Row) => `${r.source}:${r.source_row}`, of = new Map(posts.map((p) => [key(p), p]));
+  return {
+    posts: labels.map((e): GivenPost => {
+      const p = of.get(key(e)), at = known(p?.collected_at), posted = known(e.posted_at ?? p?.posted_at), day = e.source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+      return {
+        key: key(e), kind: e.kind, text: e.text, group: p?.group ?? "", group_name: groups.find((g) => p?.group && g.url.toLowerCase().replace(/\/$/, "").endsWith(`/groups/${p.group.toLowerCase()}`))?.name ?? "",
+        group_id: p?.url?.match(/groups\/(\d+)/)?.[1] ?? (/^\d+$/.test(p?.group ?? "") ? p!.group! : ""), url: p?.url ?? null, poster: p?.poster ?? null,
+        // only how many: opening the links would ask Facebook for them
+        photos: p?.photo_count ?? (p?.photos?.length ?? 0) + (p?.more_photos ?? 0),
+        collected: at ? hanoi(at) : [day ?? (posted ? hanoi(posted)[0] : "1970-01-01"), ""], posted: posted ? hanoi(posted) : null,
+        units: (e.listings ?? []).map((u) => ({ ...u, spot: locate((u.address as string) ?? null, (u.district as string) ?? null) })),
+      };
+    }),
+  };
+}
+
+/** Where the two files are: GADA_COLLECTED, or the folder `collected` beside the repository. */
+export function serveCollected(dir = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected")) {
+  const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
+  const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
+  const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+  let locate: Locate | undefined, made = "", body = "";
+  const locator = () => (locate ??= createLocator(read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap));
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    if (!url.pathname.startsWith("/collected/")) return next();
+    const answer = (code: number, text: string) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(text); };
+    // another site open in the same browser may not read them
+    const host = req.headers.host ?? "", site = req.headers["sec-fetch-site"];
+    if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || (site && site !== "same-origin" && site !== "none")) return answer(403, "{}");
+    try {
+      if (!files.every((f) => existsSync(f))) return answer(404, "{}");
+      if (url.pathname === "/collected/spot") return answer(200, JSON.stringify(locator()(url.searchParams.get("address"), url.searchParams.get("district"))));
+      if (url.pathname !== "/collected/posts") return answer(404, "{}");
+      const now = files.map((f) => statSync(f).mtimeMs).join();
+      if (now !== made) { body = JSON.stringify(joined(read(files[0]), read(files[1]), locator(), existsSync(list) ? read(list) : [])); made = now; }
+      answer(200, body);
+    } catch (e) { console.error("The collected posts could not be read:", (e as Error).message); answer(500, "{}"); }
+  };
+}

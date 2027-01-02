@@ -1,0 +1,112 @@
+/** Puts the collected posts in place of the made-up ones, and keeps what is changed by hand in this browser. */
+import { age, change, db, doubts, type Field, type Folder, type Group, isListing, type Kind, KINDS, type Listing, type Match, type Post, type Seg, setToday, subscribe, type Value } from "./data.ts";
+
+type Spot = { lat: number | null; lon: number | null; match: string };
+export type GivenPost = {
+  key: string; kind: string; text: string; group: string; group_name: string; group_id: string; url: string | null; poster: string | null; photos: number;
+  /** Day and time in Hanoi. The time is empty when it is not known. */
+  collected: [string, string]; posted: [string, string] | null;
+  units: (Record<string, unknown> & { spot: Spot })[];
+};
+export type Given = { posts: GivenPost[] };
+
+const DAY = 86400_000, SAVED = "gada-changes";
+const daysAgo = (day: string, today: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(day)) / DAY));
+const matchOf = (s: string) => (s[0].toUpperCase() + s.slice(1)) as Match;
+
+/** Marks the words of the address, the district and the phone number where the post says them. */
+function marked(text: string, listings: Listing[]): Seg[] {
+  const found: { at: number; end: number; key: string; i: number }[] = [], low = text.toLowerCase();
+  const shared = (key: string) => new Set(listings.map((l) => l.f[key]?.v)).size === 1;
+  listings.forEach((l, i) => ["address", "phone", "district"].forEach((key) => {
+    const v = l.f[key]?.v;
+    if (typeof v !== "string" || (i > 0 && shared(key))) return;
+    for (const words of key === "phone" ? v.split(", ") : [v]) {
+      const at = low.length === text.length ? low.indexOf(words.toLowerCase()) : text.indexOf(words), end = at + words.length;
+      if (at >= 0 && !found.some((f) => at < f.end && end > f.at)) { found.push({ at, end, key, i: shared(key) ? -1 : i }); l.f[key].quoted = true; }
+    }
+  }));
+  const segs: Seg[] = []; let from = 0;
+  for (const f of found.sort((a, b) => a.at - b.at)) { segs.push({ t: text.slice(from, f.at) }, { t: text.slice(f.at, f.end), key: f.key, i: f.i }); from = f.end; }
+  return [...segs, { t: text.slice(from) }].filter((s) => s.t);
+}
+
+function toListing(id: string, { spot, type: _, phones, ...unit }: GivenPost["units"][number]): Listing {
+  const f: Record<string, Field> = {};
+  for (const [k, v] of Object.entries(unit)) {
+    if (v === null || v === undefined || typeof v === "object") continue;
+    f[k] = k.startsWith("price") && typeof v === "string" ? { v: null, raw: v } : { v: v as Value };
+  }
+  if (Array.isArray(phones) && phones.length) f.phone = { v: phones.join(", ") };
+  const l: Listing = { id, f, match: matchOf(spot.match), status: "Review" };
+  if (spot.lat !== null && spot.lon !== null) l.at = [spot.lat, spot.lon];
+  l.status = doubts(l).length ? "Review" : "Published";
+  return l;
+}
+
+/** `now` is the moment to count days back from, in Hanoi: ["2026-12-31", "18:00"]. */
+export function putCollected(given: Given, now: [string, string]) {
+  setToday(now[0], now[1]);
+  const names = [...new Set(given.posts.map((p) => p.group))].sort();
+  db.groups = names.map((key, id): Group => ({ key, id, name: given.posts.find((p) => p.group === key)!.group_name || key, link: "", fid: given.posts.find((p) => p.group === key && p.group_id)?.group_id ?? "", on: true, owner: null, folder: null }));
+  db.groups.forEach((g) => { if (g.fid) g.link = g.fid; });
+  Object.assign(db, { folders: [], accounts: [], single: null, blocked: new Set<string>(), scope: "all", real: true });
+  db.posts = given.posts.map((p, id): Post => {
+    const kind = (p.kind in KINDS ? p.kind : "other") as Kind, day = daysAgo(p.collected[0], now[0]), time = p.collected[1], group = names.indexOf(p.group);
+    const listings = isListing(kind) ? p.units.map((u, i) => toListing(`${id + 1}-${i}`, u)) : [];
+    return {
+      id: id + 1, key: p.key, day, time, group, kind, photos: p.photos, text: p.text, url: p.url, poster: p.poster, posted: p.posted && { day: daysAgo(p.posted[0], now[0]), time: p.posted[1] },
+      seen: [{ group, day, time }], segs: marked(p.text, listings), listings,
+      read: isListing(kind) ? [] : p.units.map(({ spot: _, type: _t, ...u }) => u),
+    };
+  });
+  age();
+  const at = (p: Post) => p.posted ?? p;
+  db.posts.sort((a, b) => a.day - b.day || at(a).day - at(b).day || at(b).time.localeCompare(at(a).time));
+}
+
+/* What a person changed, by post. Kept in this browser until there is a database: a closed page must not lose it. */
+type Kept = Pick<Post, "kind" | "listings">;
+type Setup = { groups: Group[]; folders: Folder[] };
+const part = (p: Post): Kept => ({ kind: p.kind, listings: p.listings });
+export function keepChanges(store: Pick<Storage, "getItem" | "setItem">) {
+  const setup = (): Setup => ({ groups: db.groups.map((g) => ({ ...g, owner: null })), folders: db.folders }), untouched = JSON.stringify(setup());
+  const first = new Map(db.posts.map((p) => [p.key!, JSON.stringify(part(p))]));
+  try {
+    const kept = JSON.parse(store.getItem(SAVED) ?? "{}") as { posts?: Record<string, Kept>; blocked?: string[]; setup?: Setup };
+    for (const p of db.posts) if (kept.posts?.[p.key!]) Object.assign(p, kept.posts[p.key!]);
+    db.blocked = new Set(kept.blocked ?? []);
+    if (kept.setup) {
+      const { groups, folders } = kept.setup, mine = db.groups;
+      db.folders = folders;
+      // a group of the posts keeps its place, whatever was collected since; one added by hand comes after them
+      db.groups = [...mine.map((g) => ({ ...g, ...groups.find((k) => k.key === g.key), id: g.id })), ...groups.filter((k) => !k.key).map((k, i) => ({ ...k, id: mine.length + i }))];
+    }
+  } catch { /* unreadable: start from what was collected */ }
+  return () => {
+    const posts = Object.fromEntries(db.posts.filter((p) => JSON.stringify(part(p)) !== first.get(p.key!)).map((p) => [p.key!, part(p)]));
+    store.setItem(SAVED, JSON.stringify({ posts, blocked: [...db.blocked], ...(JSON.stringify(setup()) !== untouched && { setup: setup() }) }));
+  };
+}
+
+/** Finds an address with the backend's own locator, through the local server. */
+export async function findSpot(address: string | null, district: string | null): Promise<Spot | null> {
+  const q = new URLSearchParams();
+  if (address) q.set("address", address);
+  if (district) q.set("district", district);
+  try { const r = await fetch(`/collected/spot?${q}`); return r.ok ? ((await r.json()) as Spot) : null; } catch { return null; }
+}
+
+/** False when there are none here: then the made-up posts stay. */
+export async function loadCollected() {
+  try {
+    const r = await fetch("/collected/posts");
+    if (!r.ok || !r.headers.get("content-type")?.includes("json")) return false;
+    const t = new Date(Date.now() + 7 * 3600_000).toISOString();
+    putCollected((await r.json()) as Given, [t.slice(0, 10), t.slice(11, 16)]);
+  } catch { return false; }
+  const save = keepChanges(localStorage);
+  subscribe(save);
+  change(() => {});
+  return true;
+}

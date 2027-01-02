@@ -98,3 +98,74 @@ The dashboard MUST NOT run anything found in a post.
 - **GIVEN** a post that contains a script
 - **WHEN** it is shown
 - **THEN** the script is shown as words
+
+### Requirement: DSH-13 Posts can be exported
+The owner SHALL be able to export the posts that Posts is showing, of all time or collected from one day to another, both included.
+
+#### Scenario: Collected twice
+- **GIVEN** a post collected on 3 and on 20 December
+- **WHEN** the owner exports 1 to 5 December
+- **THEN** the post is in it
+
+#### Scenario: A filter is on
+- **GIVEN** Posts shows one group
+- **WHEN** the owner exports
+- **THEN** only posts of that group are in it, and the button said how many
+
+### Requirement: DSH-14 A sheet or JSON
+An export SHALL be a CSV with one line for each room, or a JSON with the rooms inside their post.
+
+#### Scenario: Three rooms
+- **GIVEN** a post with three rooms
+- **WHEN** it is exported as CSV
+- **THEN** there are three lines with the same post number
+
+#### Scenario: No room
+- **GIVEN** a post of someone looking for a room
+- **WHEN** it is exported as CSV
+- **THEN** it has one line
+
+### Requirement: DSH-15 A sheet opens right
+A CSV SHALL open in Excel with Vietnamese letters whole, and MUST NOT let post text run as a formula.
+
+#### Scenario: A formula in a post
+- **GIVEN** a post that starts with "=1+1"
+- **WHEN** it is exported as CSV
+- **THEN** the sheet shows those words
+
+### Requirement: DSH-16 The owner chooses where to
+The owner SHALL choose the place an export goes to, and one that is switched off SHALL be shown but not be possible to choose.
+
+#### Scenario: Database off
+- **GIVEN** the database exporter is off
+- **WHEN** the owner opens the export
+- **THEN** File can be chosen and GadaHome database cannot
+
+### Requirement: DSH-17 Runs without the backend
+The dashboard SHALL open at port 3000 of the owner's computer without the backend or the database, and not from another computer.
+
+#### Scenario: Nothing else runs
+- **GIVEN** no backend and no database
+- **WHEN** `http://localhost:3000` is opened
+- **THEN** the dashboard is there
+
+### Requirement: DSH-18 Collected posts stay on the computer
+The dashboard SHALL show the collected posts found on its computer, and MUST NOT give them to another computer, another site or the build.
+
+#### Scenario: Another site asks
+- **GIVEN** collected posts on this computer
+- **WHEN** another site open in the same browser asks for them
+- **THEN** it is refused
+
+#### Scenario: No collected posts
+- **GIVEN** a computer without them
+- **WHEN** the dashboard is opened
+- **THEN** it shows made-up posts and says so
+
+### Requirement: DSH-19 Changes outlive the page
+What the owner changes on collected posts, groups and folders SHALL be there when the page is opened again in the same browser.
+
+#### Scenario: A price was typed
+- **GIVEN** a price the owner typed
+- **WHEN** the page is closed and opened
+- **THEN** the price is there

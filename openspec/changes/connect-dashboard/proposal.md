@@ -1,5 +1,12 @@
 # Connect the dashboard to the backend
 
+## Order
+On 2026-12-31 the owner put export first.
+
+- **Now:** the dashboard exports posts to a file, and runs at port 3000 on the owner's computer without the backend.
+- **Later:** the GadaHome database is one of the places posts can be exported to, through an application in between that takes the data in. Another platform would be one more.
+- **Paused:** everything below that reads from or writes to the database. The backend part of Posts and Overview is written on the branch `claude/connect-posts` and is not in use.
+
 ## Why
 The owner's dashboard is in `dashboard/` and runs on made-up data. The backend already does part of what it shows, but it cannot list posts, it loses a changed post, and it does not know which groups and accounts are used.
 
@@ -12,7 +19,7 @@ The owner's dashboard is in `dashboard/` and runs on made-up data. The backend a
 | Listings | a mark that a person has reviewed a listing | a listing with no price now waits for review | |
 | Moderation | approving without a price, every field can be corrected, the rooms of one post together | the queue is shown in the dashboard | **BREAKING** the old page at `/review` |
 | Locator | | | |
-| Dashboard | its own spec | reads and writes through the backend instead of made-up data | the made-up data, once nothing uses it |
+| Dashboard | its own spec, export | reads and writes through the backend instead of made-up data | the made-up data, once nothing uses it |
 
 Not in this change: collecting from Facebook, which is stopped; looking up a group's name on Facebook; reading posts by itself (Extractor); more doubt checks; finding reworded duplicates; sign-in; the public map.
 
@@ -30,6 +37,7 @@ Not in this change: collecting from Facebook, which is stopped; looking up a gro
 
 ## Impact
 - Database: one new migration for each step. Nothing stored today is dropped.
+- Exported files hold names and phone numbers once the posts are real. They are saved on the owner's computer and Git ignores them.
 - Requests: new ones for the owner only, behind the token Moderation has now. Requests the public map uses do not change.
 - The map: homes with no price that are shown today stay shown. Only posts taken after this change wait for review.
 - `web/` and the public site do not change.
