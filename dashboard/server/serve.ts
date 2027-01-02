@@ -6,8 +6,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
+import { coordinator, fleetServer } from "../../fleet/index.ts";
 import { collector } from "./collect.ts";
 import { COLLECTED, serveCollected } from "./collected.ts";
+import { fleetApi } from "./fleet.ts";
 import { savedPassword, SESSIONS } from "./password.ts";
 import { stateFile } from "./state.ts";
 
@@ -80,7 +82,12 @@ export function dashboard(check: Check, html: () => string | Buffer, collected =
 if (import.meta.main) {
   const check = savedPassword(), host = check ? "0.0.0.0" : "127.0.0.1", port = Number(process.env.PORT ?? 3000);
   const collect = collector(COLLECTED, stateFile());
-  const collected = serveCollected(undefined, undefined, !!check, { check: (user) => collect.check(user), status: () => collect.status() });
+  // the machines that take jobs, on a port of their own
+  const fleet = coordinator(process.env.GADA_FLEET_DIR ?? join(COLLECTED, "fleet")), machines = fleetServer(fleet);
+  const collected = serveCollected(undefined, undefined, !!check, { check: (user) => collect.check(user), status: () => collect.status(), fleet: fleetApi(fleet, machines) });
+  // again every few seconds: a private network's address appears only once that network is up
+  void machines.open();
+  setInterval(() => { try { void machines.open(); fleet.view(); } catch (e) { console.error("The machines could not be looked after:", (e as Error).message); } }, 10_000).unref();
   const server = createServer(dashboard(check, () => readFileSync(join(import.meta.dirname, "../dist/index.html")), collected, undefined, SESSIONS));
   server.headersTimeout = 10_000; server.requestTimeout = 60_000; server.maxConnections = 200;
   // the week in the trash passes whether or not a page is open
