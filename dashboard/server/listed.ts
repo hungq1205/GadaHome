@@ -4,9 +4,10 @@
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { area, fold, geocoder, parse, type Precision, suggester, type Suggestable } from "../../geocoder/index.ts";
+import { alleyOnly, area, fold, geocoder, nameless, parse, type Precision, suggester, type Suggestable } from "../../geocoder/index.ts";
 import { type Candidate, DISTRICTS, km, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import type { Note } from "../../backend/src/shared/detail.ts";
+import { districtEstimate } from "./map-engine.ts";
 import { ADDRESSES, corrected } from "./places.ts";
 
 const WHY: Record<Precision, string> = { house: "This address is on your list", near: "Estimate from a number near it", lane: "Somewhere in the lane", street: "Somewhere on the street" };
@@ -38,11 +39,23 @@ const bare = (said: string) => {
   }
   return s;
 };
+/**
+ * Google's answer with a name that says which street. One that is only a number, such as "Ngõ 59", takes the part of its
+ * address that holds the street asked; when no part does, the answer may be in any street and is left out.
+ */
+function placed(a: Answer): Answer | null {
+  if (nameless(a.asked)) return null;
+  if (!nameless(a.name)) return a;
+  const street = parse(a.asked).street.split(" ").filter((w) => !/\d/.test(w) && !["ngo", "xom", "thon"].includes(w)).slice(0, 2).join(" ");
+  const part = street && a.address.split(",").map((s) => s.trim()).find((s) => ` ${fold(s)} `.includes(` ${street} `));
+  return part ? { ...a, name: `${a.name}, ${part}` } : null;
+}
 type Own = { id?: string; name?: string; address: string | null; lat: number; lon: number; reviews?: number; sure?: boolean };
 
 /** What the map calls things, each once for every part of the city it is in. */
 function mapped(map: NameMap): Suggestable[] {
   return Object.entries({ ...map.places, ...map.buildings, ...map.streets }).flatMap(([name, points]) => {
+    if (alleyOnly(name)) return [];
     const groups: [number, number][][] = [];
     // points a short step from one another are one street, however long
     for (const p of points as [number, number][]) {
@@ -66,16 +79,16 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
     if (now === built) return;
     const mine: Own[] = corrected(folder).map((p) => ({ ...p, sure: true })), changed = new Set(mine.map((p) => p.id));
     const file = join(folder, ADDRESSES), theirs = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Own[]) : [];
-    const google = join(folder, GOOGLE), said = existsSync(google) ? (JSON.parse(readFileSync(google, "utf8")) as Answer[]) : [];
+    const google = join(folder, GOOGLE), said = existsSync(google) ? (JSON.parse(readFileSync(google, "utf8")) as Answer[]).flatMap((a) => placed(a) ?? []) : [];
     answers = new Map(said.map((a) => [key(a.asked, a.district), a]));
-    all = [...theirs.filter((k) => !changed.has(k.id)), ...mine, ...said.map((a) => ({ address: a.address, lat: a.lat, lon: a.lon }))];
+    all = [...theirs.filter((k) => !changed.has(k.id)).map((k) => (k.name && alleyOnly(k.name) ? { ...k, name: undefined } : k)), ...mine, ...said.map((a) => ({ address: a.address, lat: a.lat, lon: a.lon }))];
     found = null; guesses = null; named = null; built = now;
   }
   const search = () => {
     read();
     const map = names();
     if (map !== drawnFrom) { found = null; drawnFrom = map; }
-    return (found ??= all.length ? geocoder(all.map((k) => ({ ...k, address: k.address ?? "" })), map ? Object.entries(map.streets) as [string, [number, number][]][] : []) : null);
+    return (found ??= all.length ? geocoder(all.filter((k) => k.address && (k.sure || !nameless(k.address, true))).map((k) => ({ ...k, address: k.address! })), map ? Object.entries(map.streets) as [string, [number, number][]][] : []) : null);
   };
   /** The place of the list called exactly what was written, where its namesakes are all together. */
   function namesake(address: string, near: (typeof DISTRICTS)[string] | undefined): Own | null {
@@ -124,6 +137,12 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
   /** `typed`: a search box, which forgives spelling and offers what else may be meant. A home is placed strictly. */
   function better(spot: Spot, address: string | null, district: string | null, note?: Note, candidates?: Candidate[], typed = false): Spot {
     if (!address?.trim()) return spot;
+    if (nameless(address)) {
+      const estimate = districtEstimate(address, district);
+      note?.("Street", `no street is said for the number${estimate.name ? `, so the centre of ${estimate.name}` : ""}`);
+      for (const c of candidates ?? []) if (c.taken) Object.assign(c, { taken: false, why: "The address has no street" });
+      return estimate;
+    }
     const near = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
     const take: Take = (next, from, why) => {
       note?.(from, `${why}: ${next.name}`);

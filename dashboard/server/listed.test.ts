@@ -91,3 +91,27 @@ test("DSH-72 A place's name alone lands on the place: not when a number or a roa
   assert.notEqual(got("5 nhà thuốc mẫu")[1], "Nhà thuốc Mẫu");
   assert.notEqual(got("phố nhà thuốc mẫu")[1], "Nhà thuốc Mẫu");
 });
+
+test("DSH-73 An alley without its street is never matched: not by Google's answer, the list or the map", async (t) => {
+  const dir = await made(t);
+  const said = (asked: string, name: string, address: string) => ({ asked, district: "", name, address, lat: 21.07, lon: 105.8 });
+  writeFileSync(join(dir, "google.json"), JSON.stringify([said("Ngõ 110", "Ng. 110 Đ. Khác", "Hà Nội"), said("Ngõ 59 Làng Mẫu", "Ngõ 59", "Hà Nội"), said("ngách 35 ngõ Mẫu Thử", "ngách 35", "Ng. Mẫu Thử, Hà Nội")]));
+  addPlace(dir, { kind: "gym", name: "Phòng tập Mẫu", address: "9 phố Mới", lat: 21.032, lon: 105.82 });
+  const { better } = listed(dir, () => ({ streets: { "Ngõ 110": [[21.05, 105.8]] }, buildings: {}, places: {} }));
+  const none = { lat: null, lon: null, match: "none" as const, name: null }, street = { lat: 21.05, lon: 105.8, match: "street" as const, name: "Ngõ 110" };
+  assert.equal(better(none, "Ngõ 110", null).match, "none");
+  assert.deepEqual([better(street, "Ngõ 110", "Ba Đình").match, better(street, "Ngõ 110 quận Ba Đình", null).name], ["district", "Ba Đình"]);
+  const all: { name: string }[] = [];
+  assert.deepEqual([better(none, "ngõ 110", null, undefined, all as Parameters<typeof better>[4], true).match, all.length], ["none", 0]);
+  assert.equal(better(none, "Ngõ 59 Làng Mẫu", null).match, "none");             // Google's answer does not say the street
+  assert.equal(better(none, "ngách 35 ngõ Mẫu Thử", null).name, "ngách 35, Ng. Mẫu Thử");
+});
+
+// also: DSH-74 An alley alone is no name for a place
+test("a nearby place called only an alley is left out, and such an address is left empty", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "listed-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const place = (source_id: string, name: string, address: string) => ({ source: "osm", source_id, kind: "coffee", name, lat: 21 + Number(source_id) / 100, lon: 105.8, address, district: null, facts: {} });
+  writeFileSync(join(dir, "osm.json"), JSON.stringify([place("1", "Ngõ 77", "34 Ng. 77 P. Ví Dụ"), place("2", "Quán Mẫu", "1 Ngõ 48"), place("3", "50", "5 P. Ví Dụ")]));
+  assert.deepEqual(places(dir).map((p) => [p.name, p.address]), [["Quán Mẫu", null], ["50", "5 P. Ví Dụ"]]);
+});

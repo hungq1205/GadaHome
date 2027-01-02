@@ -13,7 +13,7 @@ import { canPublish, collected, db, defsFor, doubts, FIELDS, queueOf, readRows, 
 import { collectedIn, toCSV, toExport } from "../src/export.ts";
 import { changes } from "../src/shared.ts";
 import { merge } from "./state.ts";
-import { type Collected, expand, joined, type Label, serveCollected } from "./collected.ts";
+import { type Collected, corrected, expand, joined, type Label, labelFiles, serveCollected } from "./collected.ts";
 
 const locate = createLocator({ streets: { "Phố Trần Vỹ": [[21.04, 105.775]] }, buildings: {}, places: {} });
 const room = { type: "room", address: "Trần Vỹ", price_from: 3000000, phones: ["0900000001"] };
@@ -191,4 +191,11 @@ test("DSH-62 Every agreed field of a label is shown: a home's in its fields, and
   assert.equal("copy_of" in expand({ source: "s", source_row: 2, type: "room", text: "t", copy_of: 1 }).listings![0], false);
   assert.deepEqual(readRows({ type: "wanted", budget: { to: 3_000_000 }, looking_for: "room", short_stay: true, parking_fee: 0, private_kitchen: false, phones: [], extra: { a: 1 } }).map(([k, v]) => [k, v.includes("3") ? "3" : v]),
     [["Budget", "3"], ["Looking for", "room"], ["Short stay", "Yes"], ["Parking fee", "0"], ["Private kitchen", "No"]]);
+});
+
+test("DSH-75 A corrected copy of the labels is used: the newest one, and the first file stays as it was", () => {
+  const dir = mkdtempSync(join(tmpdir(), "labels-"));
+  for (const f of ["labels-2027-01-01.json", "labels-2027-01-01-v2.json", "labels-2027-01-01-v10.json", "labels-2027-01-01-v2-changes.json", "labels-2027-01-02.json"]) writeFileSync(join(dir, f), "[]");
+  assert.deepEqual(labelFiles(dir).map((f) => f.slice(dir.length + 1)), ["labels-2027-01-01-v10.json", "labels-2027-01-02.json"]);
+  assert.equal(corrected(join(dir, "extractions-621.json")), join(dir, "extractions-621.json"));
 });

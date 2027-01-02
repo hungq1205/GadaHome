@@ -78,5 +78,40 @@ export function parse(address: string): Parts {
     if (house && next.house && next.lanes.length) lanes.push([next.lanes.length, next.house]); else house ??= next.house;
     street = next.rest;
   }
+  // "Xuân Đỉnh, ngõ 207": the street was said first
+  street ||= pieces.slice(0, at).reverse().find((p) => p.rest && !/\d/.test(p.rest))?.rest ?? '';
   return { house, lanes: lanes.sort((a, b) => a[0] - b[0]).map(([, n]) => n), street, areas: parts.slice(after).map(tidy).filter(Boolean) };
 }
+
+/** Names of districts: on their own they say where, not which street. */
+export const DISTRICT = new Set(['ba dinh', 'hoan kiem', 'dong da', 'hai ba trung', 'cau giay', 'tay ho', 'thanh xuan', 'hoang mai', 'long bien', 'ha dong', 'nam tu liem', 'bac tu liem', 'tu liem', 'thanh tri', 'gia lam', 'dong anh', 'hoai duc']);
+/** Districts a street is named after too: "ngõ 68 Cầu Giấy" is an alley of that street, "ngõ 68, Cầu Giấy" only somewhere in the district. */
+const ALSO_STREET = new Set(['cau giay', 'hoang mai', 'hai ba trung', 'long bien', 'tay ho', 'hoan kiem']);
+/** Words that say a kind of thing and not which one. */
+const KIND = new Set([...Object.keys(LEVEL), ...ROAD, 'so', 'sn', 'nha', 'tai', 'o', 'dia', 'chi', 'khu', 'vuc', 'to', 'cum', 'phong', 'tang', 'q', 'quan', 'huyen', 'phuong', 'xa', 'thon', 'xom', 'doi', 'va', 'hoac', 'voi']);
+
+/**
+ * A house or alley number with no street said: "Ngõ 204", "số 5 ngõ 2, Ba Đình". The city has hundreds of each, so it is
+ * no address. `mapped`: written by a map, which ends with the ward, so "1 Ngõ 59, Ô Chợ Dừa" has no street either.
+ */
+export function nameless(address: string, mapped = false): boolean {
+  const parts = spaced(address.normalize('NFC')).split(/[,;()|]|\s+[-–—]\s*|\s*[-–—]\s+/).map((s) => tidy(s).split(' ').filter(Boolean)).filter((t) => t.length);
+  const number = (w: string) => /\d/.test(w) && !/[a-z]{3}/.test(w);
+  // it has to begin as an address does: "CT2" and "Nhà B1" are buildings
+  if (!parts.some((t) => { const at = t.findIndex((w) => !KIND.has(w)); return at >= 0 && (NUMBER.test(t[at]) || CHAIN.test(t[at])); })) return false;
+  const last = mapped && parts.length > 1 && !parts.at(-1)!.some(number) ? parts.length - 1 : parts.length;
+  return !parts.slice(0, last).some((t) => {
+    // what is called a road is one, also by a number: "Đường 800A", "QL6", and so is an alley with a name: "Ngõ Huyện"
+    if (t.some((w, i) => {
+      const next = t[i + 1];
+      if (/^(ql|tl|dt)\d{1,3}[a-z]?$/.test(w)) return true;
+      return !!next && !ROAD.has(next) && !(next in LEVEL) && (ROAD.has(w) || (w in LEVEL && !number(next) && next !== 'so'));
+    })) return true;
+    const words = t.filter((w) => !number(w)), said = words.filter((w) => !KIND.has(w)).join(' ');
+    if (!said) return false;
+    return !DISTRICT.has(said) || (ALSO_STREET.has(said) && t.some(number) && !words.some((w) => w === 'quan' || w === 'q' || w === 'to'));
+  });
+}
+
+/** The same, said of an alley. A shop may be called "50", but nothing is called "Ngõ 71". */
+export const alleyOnly = (name: string) => /(^| )(ngo|ng|ngach|nghach|ngh|hem) (so )?\d/.test(fold(spaced(name.normalize('NFC')))) && !/ngô/i.test(name.normalize('NFC')) && nameless(name);

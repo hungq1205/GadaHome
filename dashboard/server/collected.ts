@@ -5,7 +5,7 @@
 import type { FleetApi } from "./fleet.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import { NEW_POSTS } from "./collect.ts";
 import { programs } from "./programs.ts";
@@ -35,8 +35,14 @@ export function expand({ source, source_row, type, status, review_reason, posted
   const units = listings?.length ? listings.map(one) : type && type !== "other" ? [one({})] : [];
   return { source, source_row, kind, text, posted_at: posted_at ?? undefined, listings: units, ...(status === "review" && { review: review_reason || "Unclear" }) };
 }
-/** One file for each day of labelling, beside the posts: labels-2027-01-01.json. */
-export const labelFiles = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => /^labels-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().map((f) => join(dir, f)) : []);
+/** The newest corrected copy of a file beside it, "-v2" and up, or the file itself. */
+export function corrected(file: string) {
+  const stem = basename(file, ".json"), dir = dirname(file);
+  const copies = (existsSync(dir) ? readdirSync(dir) : []).flatMap((f) => { const v = f.startsWith(`${stem}-v`) && /^(\d+)\.json$/.exec(f.slice(stem.length + 2)); return v ? [{ f, v: Number(v[1]) }] : []; });
+  return copies.length ? join(dir, copies.sort((a, b) => b.v - a.v)[0].f) : file;
+}
+/** One file for each day of labelling, beside the posts: labels-2027-01-01.json, or its corrected copy. */
+export const labelFiles = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => /^labels-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().map((f) => corrected(join(dir, f))) : []);
 type Locate = (address: string | null, district: string | null) => Spot;
 
 /** A date in Hanoi as [day, time]. The time is empty when only the day is known. */
@@ -106,7 +112,7 @@ type Extra = { state?: ReturnType<typeof stateFile>; programs?: ReturnType<typeo
 /** Where the collected posts are: GADA_COLLECTED, or the folder `collected` beside the repository. */
 export const COLLECTED = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected");
 export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine), check, status, fleet }: Extra = {}) {
-  const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
+  const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => corrected(join(dir, f)));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
   let locate: Locate | undefined, named: NameMap | undefined, made = "", body = "";

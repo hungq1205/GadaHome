@@ -47,7 +47,7 @@ checks its requirements until the specs go live.
 
 ## Labels of new posts
 
-- `collected/labels-<date>.json` holds one label for each newly crawled post, matched by `source` and `source_row`. A post with no label still shows as waiting. A later date wins.
+- `collected/labels-<date>.json` holds one label for each newly crawled post, matched by `source` and `source_row`. A post with no label still shows as waiting. A later date wins. A corrected copy, `labels-<date>-v2.json`, is read instead of the first file; the same goes for `extractions-621.json`.
 - Its shape differs from the 621: shared fields sit on the post, `listings` holds only what differs for each home. `expand` in `server/collected.ts` turns it into the older shape, so both go through the same code.
 - `status` "review" holds the homes in Review with `review_reason` until published. A post with no home (wanted, roommate, other) is marked "Checked" in the Posts list.
 - `extra` is not shown.
@@ -89,6 +89,8 @@ checks its requirements until the specs go live.
 - Chosen on 7 in 10 of the answers and scored on the other 3 (448 addresses, our search without the answers, before → after): all, median 91 → 73 m and within 300 m 75% → 80%; house number asked, median 155 → 88 m; name alone, median 223 → 140 m and within 100 m 28% → 43%. a/b (121 m) and ngõ (40 m) did not move.
 - What gained: a whole street pinned half way between its ends (LOC-23); a name alone placed on its place (DSH-72); a house number with nothing near it placed on the alley of that number. Earlier fixes: numbers said in separate parts ("số 12, ngõ 5") lost the ngõ; "28a/41" is read house first; the closest house number is looked for within 30.
 - Tried and left out: pinning a bare ward name at the middle of its addresses (better on one part of the answers, worse on another), and matching a name by how it starts (worse).
+- An alley or house number alone is no address (the owner's ask, 2027-01-02: "It's gotta be ngõ of something"). `nameless` in `geocoder/address.ts` tells. Such an address gets the district's centre or no point, and Google answers, listed addresses and map names that are only a number are passed over when the files are read; the files themselves are not changed.
+- "ngõ 68 Cầu Giấy" counts as the street, "ngõ 68, Cầu Giấy" as the district. A map's own address ends with the ward, so "1 Ngõ 59, Ô Chợ Dừa" has no street. A ward said as "phường X" in a post still counts as a name.
 
 ## Not tested
 
