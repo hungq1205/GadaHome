@@ -7,6 +7,7 @@
  */
 import { execFile, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { isIPv4 } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -17,14 +18,14 @@ import { fleetServer } from "./server.ts";
 export type Deps = {
   /** Runs a command and returns what it printed. */
   run: (command: string, args: string[]) => Promise<string>;
-  /** This computer's address as the internet sees it. */
-  ip: () => Promise<string>;
+  /** This computer's addresses as the internet sees them: a connection with two lines has two. */
+  ips: () => Promise<string[]>;
   /** A coordinator on this computer, and the tunnel that brings it to the machine. */
   coordinator: (ssh: string[]) => Promise<{ code: string; /** Runs the sample job to the end. Returns what was kept. */ drive: () => Promise<{ items: number; done: number; jobs: number }>; close: () => void }>;
   pause: (ms: number) => Promise<unknown>;
   log: (line: string) => void;
 };
-export type Options = { region: string; profile?: string; account?: string; terminate?: boolean; /** Where the key to the machine is kept. */ dir: string; name: string };
+export type Options = { region: string; profile?: string; account?: string; terminate?: boolean; /** More addresses of this computer to let in. */ allow?: string[]; /** Where the key to the machine is kept. */ dir: string; name: string };
 
 const AMI = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id";
 /** Switches itself off even if this computer never comes back to do it. */
@@ -79,7 +80,9 @@ export async function awsTest(o: Options, deps: Deps) {
     await aws("ec2", "import-key-pair", "--key-name", o.name, "--public-key-material", `fileb://${key}.pub`);
     keyed = true;
     group = (await json("ec2", "create-security-group", "--group-name", o.name, "--description", "Gada fleet test: SSH from one address")).GroupId;
-    await aws("ec2", "authorize-security-group-ingress", "--group-id", group, "--protocol", "tcp", "--port", "22", "--cidr", `${await deps.ip()}/32`);
+    const from = [...new Set([...(await deps.ips()), ...(o.allow ?? [])])];
+    if (!from.length || !from.every((ip) => isIPv4(ip))) throw new Error(`Not an address to let in: ${from.join(", ") || "none found"}`);
+    for (const ip of from) await aws("ec2", "authorize-security-group-ingress", "--group-id", group, "--protocol", "tcp", "--port", "22", "--cidr", `${ip}/32`);
     instance = (await json("ec2", "run-instances", "--image-id", ami, "--instance-type", "t3.micro", "--count", "1", "--key-name", o.name, "--security-group-ids", group,
       "--credit-specification", "CpuCredits=standard", "--user-data", DEADMAN,
       "--tag-specifications", `ResourceType=instance,Tags=[{Key=Name,Value=${o.name}}]`, `ResourceType=volume,Tags=[{Key=Name,Value=${o.name}}]`)).Instances[0].InstanceId;
@@ -90,7 +93,11 @@ export async function awsTest(o: Options, deps: Deps) {
     const ssh = ["-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", `UserKnownHostsFile=${join(o.dir, "known_hosts")}`, "-o", "ConnectTimeout=10", "-o", "BatchMode=yes", `ubuntu@${host}`];
     const remote = (command: string) => deps.run("ssh", [...ssh, command]);
     for (let n = 1; ; n++) {
-      try { await remote("true"); break; } catch (e) { if (n >= 30) throw e; await deps.pause(5000); }
+      try { await remote("true"); break; }
+      catch (e) {
+        if (n >= 30) throw new Error(`${(e as Error).message.trim()}\nSSH was let in from ${from.join(", ")} only. If your internet has another address, add it with --allow <address>`);
+        await deps.pause(5000);
+      }
     }
     deps.log("It answers. Installing Node.");
     await remote(NODE);
@@ -111,7 +118,12 @@ export async function awsTest(o: Options, deps: Deps) {
 
 const real = (dir: string): Deps => ({
   run: (command, args) => new Promise((done, fail) => execFile(command, args, { timeout: 15 * 60_000, maxBuffer: 1e7 }, (e, out, err) => (e ? fail(new Error(`${command} ${args.slice(0, 2).join(" ")}: ${err.trim() || e.message}`)) : done(out)))),
-  ip: async () => (await (await fetch("https://checkip.amazonaws.com", { signal: AbortSignal.timeout(15_000) })).text()).trim(),
+  // asked several times, each on a connection of its own, as two lines take turns
+  async ips() {
+    const seen = new Set<string>();
+    for (let n = 0; n < 8; n++) seen.add((await (await fetch("https://checkip.amazonaws.com", { headers: { connection: "close" }, signal: AbortSignal.timeout(15_000) })).text()).trim());
+    return [...seen];
+  },
   async coordinator(ssh) {
     const fleet = coordinator(join(dir, "coordinator")), net = fleetServer(fleet, 0);
     await net.open();
@@ -137,7 +149,7 @@ const real = (dir: string): Deps => ({
 });
 
 if (process.argv[1]?.endsWith("aws-test.ts")) {
-  const { values } = parseArgs({ options: { region: { type: "string", default: "ap-southeast-1" }, profile: { type: "string" }, account: { type: "string" }, terminate: { type: "boolean" } } });
+  const { values } = parseArgs({ options: { region: { type: "string", default: "ap-southeast-1" }, profile: { type: "string" }, account: { type: "string" }, terminate: { type: "boolean" }, allow: { type: "string", multiple: true } } });
   const name = `gada-fleet-test-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`, dir = join(homedir(), ".config", "gada-fleet-aws", name);
   const { ok } = await awsTest({ ...values, region: values.region!, dir, name }, real(dir));
   process.exit(ok ? 0 : 1);

@@ -10,7 +10,7 @@
 
 ## 3. AWS
 - [x] 3.1 Test script: create, install, run, check, shut down
-- [ ] 3.2 Run it on the owner's account
+- [x] 3.2 Run it on the owner's account
 
 ## 4. Records
 - [x] 4.1 `docs/fleet.md`, `fleet/README.md`, and a test that every FLT requirement is tested or listed

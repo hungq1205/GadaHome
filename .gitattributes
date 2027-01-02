@@ -1,0 +1,2 @@
+# a shell on Ubuntu cannot run Windows line endings
+fleet/*.sh text eol=lf

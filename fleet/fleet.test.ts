@@ -1,7 +1,7 @@
 // The requirements of openspec/changes/add-crawler-fleet. Each test runs a real coordinator on a port of this computer.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -313,7 +313,7 @@ test("FLT-15 A worker runs only built-in job kinds: an unknown one is reported, 
 
 /** AWS and SSH that only write down what they were asked. `broken` names a step that fails. */
 function cloud(broken = "") {
-  const asked: string[] = [], lines: string[] = [];
+  const asked: string[] = [], lines: string[] = [], allowed: string[] = [];
   const answers: Record<string, unknown> = {
     "sts get-caller-identity": { Account: "000000000000" }, "ssm get-parameter": { Parameter: { Value: "ami-made-up" } }, "ec2 create-security-group": { GroupId: "sg-made-up" },
     "ec2 run-instances": { Instances: [{ InstanceId: "i-made-up" }] }, "ec2 describe-instances": { Reservations: [{ Instances: [{ PublicIpAddress: "203.0.113.5" }] }] },
@@ -322,15 +322,16 @@ function cloud(broken = "") {
     async run(command, args) {
       const what = command === "aws" ? `${args[0]} ${args[1]}` : command === "ssh" ? `ssh ${args.at(-1)}` : command;
       asked.push(what);
+      if (args[1] === "authorize-security-group-ingress") allowed.push(args[args.indexOf("--cidr") + 1]);
       if (broken && what.includes(broken)) throw new Error("made-up failure");
       return JSON.stringify(answers[what] ?? {});
     },
-    ip: async () => "198.51.100.7",
+    ips: async () => ["198.51.100.7", "203.0.113.9"],
     coordinator: async () => ({ code: "CODE", drive: async () => ({ items: 30, done: 6, jobs: 6 }), close: () => asked.push("tunnel closed") }),
     pause: async () => {},
     log: (l) => lines.push(l),
   };
-  return { asked, lines, run: (more = {}) => awsTest({ region: "ap-southeast-1", account: "000000000000", dir: folder(), name: "made-up", ...more }, deps) };
+  return { asked, lines, allowed, run: (more = {}) => awsTest({ region: "ap-southeast-1", account: "000000000000", dir: folder(), name: "made-up", ...more }, deps) };
 }
 
 test("FLT-16 A test machine is shut down: after a run that worked", async () => {
@@ -380,4 +381,24 @@ test("every fleet requirement is tested or listed as not tested", () => {
   const listed = [...(read("docs/fleet.md").split("\n## Not tested\n")[1] ?? "").matchAll(/^- (FLT-[^:\n]+)/gm)].map((m) => m[1]);
   assert.deepEqual([...tested].filter((n) => !wanted.includes(n)), []);
   assert.deepEqual(wanted.filter((n) => tested.has(n) === listed.includes(n)), []);
+});
+
+test("the machine is let in from every address of this computer", async () => {
+  const c = cloud();
+  await c.run({ allow: ["192.0.2.1", "203.0.113.9"] });
+  assert.deepEqual(c.allowed, ["198.51.100.7/32", "203.0.113.9/32", "192.0.2.1/32"]);
+  const bad = cloud();
+  assert.equal((await bad.run({ allow: ["0.0.0.0/0"] })).ok, false);
+  assert.deepEqual(bad.allowed, []);
+});
+
+test("files with Windows line endings are handed out with Unix ones", async () => {
+  const from = folder();
+  writeFileSync(join(from, "install.sh"), "set -eu\r\necho __COORDINATOR__\r\n");
+  writeFileSync(join(from, "cli.ts"), "a\r\nb\r\n");
+  const server = createServer(handler(coordinator(folder()), Date.now, from));
+  servers.push(server);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  for (const path of ["/install.sh", "/files/cli.ts"]) assert.doesNotMatch(await (await fetch(url + path)).text(), /\r/);
 });

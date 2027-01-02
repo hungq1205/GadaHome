@@ -26,7 +26,8 @@ On the computer where `aws` is signed in (it also needs `ssh`):
     node aws-test.ts --account <that account> # creates, installs, runs the sample job, stops the machine
     node aws-test.ts --account <that account> --terminate   # deletes it instead, and everything made for it
 
-The region is Singapore unless `--region` says another. The machine switches itself off after 45 minutes if this
+The region is Singapore unless `--region` says another. SSH is let in from this computer's addresses only; if it
+times out, add the missing one with `--allow <address>`. The machine switches itself off after 45 minutes if this
 computer never does. A stopped machine still costs its disk, about $0.80 a month.
 
 ## Tests

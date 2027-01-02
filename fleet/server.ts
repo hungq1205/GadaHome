@@ -23,8 +23,10 @@ const body = (req: IncomingMessage) => new Promise<unknown>((done, fail) => {
 const isReport = (r: any): r is Report => !!r && (r.job === null || typeof r.job === "string") && Array.isArray(r.unsent) && typeof r.buffer?.bytes === "number" && typeof r.buffer?.limit === "number";
 const isDelivery = (d: any): d is Delivery => !!d && typeof d.job === "string" && Array.isArray(d.items) && d.items.every((i: any) => typeof i?.id === "string" && i.id.length <= 200);
 
-export function handler(fleet: Coordinator, now: () => number = Date.now) {
+export function handler(fleet: Coordinator, now: () => number = Date.now, from = import.meta.dirname) {
   let wrong = 0, since = 0;
+  // Git on Windows may give the files Windows line endings, which a shell on Ubuntu cannot run
+  const read = (name: string) => readFileSync(join(from, name), "utf8").replaceAll("\r\n", "\n");
   return async (req: IncomingMessage, res: ServerResponse) => {
     const send = (code: number, value: unknown, type = "application/json") => { res.writeHead(code, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" }); res.end(typeof value === "string" ? value : JSON.stringify(value)); };
     try {
@@ -33,9 +35,9 @@ export function handler(fleet: Coordinator, now: () => number = Date.now) {
         const name = path.slice(1);
         // the script is told the address it was fetched from, and nothing else that could be in that header
         const host = /^[\w.\-]+(:\d+)?$|^\[[0-9a-f:]+\](:\d+)?$/i.test(req.headers.host ?? "") ? req.headers.host! : "localhost";
-        if (SCRIPTS.includes(name)) return send(200, readFileSync(join(import.meta.dirname, name), "utf8").replaceAll("__COORDINATOR__", `http://${host}`).replaceAll("__FILES__", PACKAGE.join(" ")), "text/plain; charset=utf-8");
+        if (SCRIPTS.includes(name)) return send(200, read(name).replaceAll("__COORDINATOR__", `http://${host}`).replaceAll("__FILES__", PACKAGE.join(" ")), "text/plain; charset=utf-8");
         const file = path.startsWith("/files/") ? path.slice("/files/".length) : "";
-        if (PACKAGE.includes(file)) return send(200, readFileSync(join(import.meta.dirname, file), "utf8"), "text/plain; charset=utf-8");
+        if (PACKAGE.includes(file)) return send(200, read(file), "text/plain; charset=utf-8");
         return send(404, {});
       }
       if (req.method !== "POST") return send(405, {});
