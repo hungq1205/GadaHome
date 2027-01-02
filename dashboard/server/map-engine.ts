@@ -4,7 +4,7 @@
  * finds the places named in it (`dashboard/engine/whole-address.patch` adds that to it).
  * It is here and not in the backend's Locator, which never contacts another program (LOC-25).
  */
-import { type Candidate, DISTRICTS, km, words, type Match, type Spot } from "../../backend/src/modules/locator/index.ts";
+import { bareName as bare, type Candidate, DISTRICTS, districtEstimate, km, onlyDistrict, words, type Match, type Spot } from "../../backend/src/modules/locator/index.ts";
 import { type Detail, type Note, rawError } from "../../backend/src/shared/detail.ts";
 
 interface Feature { geometry: { coordinates: [number, number] }; properties: { name?: string; street?: string; housenumber?: string; type?: string } }
@@ -15,32 +15,8 @@ const AREAS = new Set(["city", "town", "suburb", "quarter", "neighbourhood", "vi
 const LANDMARKS = new Set(["university", "hospital", "lake", "mall", "station", "transportation", "attraction", "marketplace", "park", "stadium", "street", ...AREAS]);
 /** A part of a name counts only when every place it could be lies this close to the engine's first, in km. */
 const TOGETHER = 0.8;
-const DISTRICT_NAMES = new Set(Object.keys(DISTRICTS).map((d) => words(d).join(" ")));
 const CENTRE: [number, number] = [21.028, 105.852], CITY_KM = 18;
-const NOWHERE: Spot = { lat: null, lon: null, match: "none", name: null };
-/** "đường" and "phố" as written, with or without their marks: "Đuống" and "phở" are other words. */
-const ROAD_WORD = /(?<![\p{L}\p{M}])(đường|phố|duong|pho)(?![\p{L}\p{M}])/giu;
-/** A name or an address as plain words, without "đường", "phố" and the "trường" before "đại học": the map and a post differ in them. */
-export function bare(s: string) {
-  const t: string[] = words(s.normalize("NFC").replace(ROAD_WORD, " "));
-  return (t[0] === "truong" && t[1] === "dai" ? t.slice(1) : t).join(" ");
-}
 const kindOf = (type: string): Match => (type === "street" ? "street" : AREAS.has(type) || type === "lake" || type === "park" ? "area" : "building");
-/**
- * A district is where to look, never more. A district's name alone also names a street or a station, so
- * that counts only when the address calls it a road.
- */
-export const onlyDistrict = (name: string | null, address: string | null) => {
-  const n = bare(name ?? "");
-  return DISTRICT_NAMES.has(n) && !` ${words(address ?? "").join(" ")} `.match(new RegExp(` (duong|pho|ngo|ngach|hem) (\\d+[a-z]? )*${n} `));
-};
-/** The best estimate when nothing more exact is found: the district picked, or else the last one the address names. */
-export function districtEstimate(address: string | null, district: string | null): Spot {
-  const text = ` ${words(address ?? "").join(" ")} `;
-  const named = Object.keys(DISTRICTS).map((d) => ({ d, at: text.lastIndexOf(` ${words(d).join(" ")} `) })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0]?.d;
-  const d = district && Object.hasOwn(DISTRICTS, district) ? district : named;
-  return d ? { lat: DISTRICTS[d].lat, lon: DISTRICTS[d].lon, match: "district", name: d } : NOWHERE;
-}
 /** An address may hold a name or a phone number, so it goes to a program on this computer and nowhere else. */
 /** "osm" leaves Overture's house numbers out, "overture" gives nothing but them. */
 export type Source = "both" | "osm" | "overture";

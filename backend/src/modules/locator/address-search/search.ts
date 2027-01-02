@@ -5,10 +5,6 @@
 import { DISTRICT, fold, nameless, parse, type Parts } from './address.ts';
 import { distance, ONSET, SWAPPED } from './spell.ts';
 
-export { area } from './area.ts';
-export { suggester, type Entry as Suggestable, type Suggestion } from './suggest.ts';
-export { alleyOnly, nameless } from './address.ts';
-export { fold, parse, type Parts };
 /** `name`: what the place at it is called. `sure`: put there or corrected by the owner. */
 export interface Known { address: string; lat: number; lon: number; name?: string; sure?: boolean }
 export type Precision = 'house' | 'near' | 'lane' | 'street';

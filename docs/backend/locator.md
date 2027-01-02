@@ -52,7 +52,16 @@ flowchart LR
 
 **Map knowledge** given at the start: `{ streets, buildings, places }`, each a set of name to a list of `[latitude, longitude]` points.
 
-## How it works inside
+## Versions
+
+| Version | Folder | What it does |
+| --- | --- | --- |
+| Map names | `map-names/` | the names of streets, buildings and areas in a map file, and nothing else |
+| Address search (chosen) | `address-search/` | map names first, then the known addresses and named places given with the map, which win where they are closer. It was the dashboard's search (`geocoder/`) |
+
+The known addresses come with the map, as `addresses` and `answers`. `shared/known.ts` reads them from `collected/places/` beside the repository (`addresses.json`, the hand changes in `edits.json`, Google's earlier answers in `google.json`). Without those files the map names answer alone. The backend reads them when it starts, so a place added later counts after a restart; the dashboard reads them again whenever they change. The tables under Known gaps, and the numbers in them, were measured on map names.
+
+## How map names works inside
 
 - Compare text as lower-case words with accents removed; drop a leading `đường` or `phố` from map names
 - Not names: under 3 characters, a road word with only numbers, `Hà Nội`, `chung cư`, `tập thể`, `khu tập thể`, `khu đô thị`, `toà nhà`, `trung tâm`

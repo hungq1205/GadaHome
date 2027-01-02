@@ -1,6 +1,7 @@
 // Start-up file: the one place that puts the modules together.
 import { readFile } from 'node:fs/promises';
 import { connect } from './shared/db.ts';
+import { readKnown } from './shared/known.ts';
 import { createServer, sweep } from './modules/listings/index.ts';
 import { createLocator } from './modules/locator/index.ts';
 import { placeRoutes } from './modules/places/index.ts';
@@ -12,10 +13,11 @@ const origins = (process.env.WEB_ORIGINS ?? 'http://localhost:5180,http://127.0.
 const app = createServer(db, { origins, logger: true, trustProxy: process.env.TRUST_PROXY === '1' });
 
 // without the map names the review page still works, but a corrected address does not move the pin
+// the owner's known addresses make the points closer; without their files the map names answer alone
 const names = await readFile(process.env.MAP_NAMES ?? new URL('../../extractor/address-rules/geo.json', import.meta.url), 'utf8').catch(() => null);
 placeRoutes(app, db);
 reportRoutes(app, db);
-if (!reviewRoutes(app, db, { token: process.env.ADMIN_TOKEN, locate: names ? createLocator(JSON.parse(names)) : undefined }))
+if (!reviewRoutes(app, db, { token: process.env.ADMIN_TOKEN, locate: names ? createLocator({ ...JSON.parse(names), ...readKnown() }) : undefined }))
   app.log.info(`Review page is off. Set ADMIN_TOKEN (${TOKEN_LENGTH} characters or more) to turn it on.`);
 
 const runner = start(db, { expire: async () => app.log.info(`expired ${await sweep(db)} listings`) }, { daily: ['expire'] });
