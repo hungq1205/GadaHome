@@ -4,8 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { coordinator } from "../../fleet/index.ts";
-import { fleetApi, linkedTo } from "./fleet.ts";
-import { stateFile } from "./state.ts";
+import { fleetApi } from "./fleet.ts";
 
 test("the Machines page's requests reach the coordinator and show no key", async () => {
   const dir = mkdtempSync(join(tmpdir(), "fleet-api-"));
@@ -25,16 +24,5 @@ test("the Machines page's requests reach the coordinator and show no key", async
     assert.equal((shown as { listen: string }).listen, "home");
     assert.equal((shown as { machines: unknown[] }).machines.length, 1);
     assert.doesNotMatch(JSON.stringify(shown), /keyHash|codes/);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
-test("the coordinator is told which machines the Accounts panel links", () => {
-  const dir = mkdtempSync(join(tmpdir(), "fleet-link-"));
-  try {
-    const state = stateFile(join(dir, "state.json")), linked = linkedTo(state);
-    assert.equal(linked("m1"), false);
-    state.patch({ set: { accounts: [{ id: 1, name: "một", machine: "m1" }] } });
-    assert.equal(linked("m1"), true);
-    assert.equal(linked("m2"), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

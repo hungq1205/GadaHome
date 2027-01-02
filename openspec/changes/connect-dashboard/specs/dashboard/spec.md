@@ -430,14 +430,6 @@ In the accounts panel and on the Machines page the owner SHALL be able to link a
 - **WHEN** the owner picks a machine for account hai
 - **THEN** laptop is not offered
 
-### Requirement: DSH-77 A linked account does not crawl
-An account linked to a machine SHALL read nothing, no other account SHALL take its groups, and nothing about it SHALL be sent to the machine.
-
-#### Scenario: Collecting is on
-- **GIVEN** a linked account with a group
-- **WHEN** a visit is due
-- **THEN** the group is held as linked to a machine
-
 ### Requirement: DSH-49 The listings chart goes by day or by hour
 The listings chart SHALL show the last 24 hours or, when the owner chooses days, the last 14 days, by when the posts were collected.
 

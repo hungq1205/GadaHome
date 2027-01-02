@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { coordinator, fleetServer } from "../../fleet/index.ts";
 import { collector } from "./collect.ts";
 import { COLLECTED, serveCollected } from "./collected.ts";
-import { fleetApi, linkedTo, selfWorker } from "./fleet.ts";
+import { fleetApi, selfWorker } from "./fleet.ts";
 import { savedPassword, SESSIONS } from "./password.ts";
 import { stateFile } from "./state.ts";
 
@@ -84,7 +84,7 @@ if (import.meta.main) {
   const collect = collector(COLLECTED, stateFile());
   // the machines that take jobs, on a port of their own
   const fleetDir = process.env.GADA_FLEET_DIR ?? join(COLLECTED, "fleet");
-  const fleet = coordinator(fleetDir, Date.now, undefined, linkedTo(stateFile())), machines = fleetServer(fleet);
+  const fleet = coordinator(fleetDir), machines = fleetServer(fleet);
   const collected = serveCollected(undefined, undefined, !!check, { check: (user) => collect.check(user), status: () => collect.status(), fleet: fleetApi(fleet, machines) });
   // again every few seconds: a private network's address appears only once that network is up
   void machines.open().then(() => selfWorker(fleet, machines.port(), fleetDir)).catch((e) => console.error("This computer cannot take jobs:", (e as Error).message));

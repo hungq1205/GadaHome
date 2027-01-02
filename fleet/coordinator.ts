@@ -20,7 +20,7 @@ const id = () => randomBytes(6).toString("hex");
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const code = () => Array.from({ length: 10 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
 
-export function coordinator(dir: string, now: () => number = Date.now, kinds: Kinds = KINDS, /** Is this machine tied to an account? */ linked: (machine: string) => boolean = () => false) {
+export function coordinator(dir: string, now: () => number = Date.now, kinds: Kinds = KINDS) {
   const file = join(dir, "fleet.json"), items = join(dir, "items");
   const empty: State = { listen: "local", codes: [], machines: [], cards: [], manual: [], runs: {}, jobs: [], total: {} };
   // a file that cannot be read stops the start, so it is never written over
@@ -67,9 +67,6 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
     if (job.losses >= LOSSES) return end(job, "failed", why);
     free(job); job.state = "waiting"; job.note = why;
   };
-
-  /** A linked machine does no crawling. A kind that is not known here counts as crawling. */
-  const allowed = (machineId: string, kind: string) => !((kinds[kind]?.crawls ?? true) && linked(machineId));
 
   /** Brings jobs up to the time: makes those of a newly opened window, closes those of a closed one, takes back quiet ones. */
   function advance(): Window[] {
@@ -139,12 +136,10 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
       const open = advance(), order: Order = {};
       const leftOf = (job: Job) => open.find((w) => w.run === job.run)!.until - now();
       const lend = (job: Job) => { job.state = "lent"; job.machine = m.id; m.job = job.id; };
-      // one it holds from before it was linked goes back to the others
-      for (const job of state.jobs) if (job.state === "lent" && job.machine === m.id && !allowed(m.id, job.kind)) { free(job); job.state = "waiting"; job.note = "Its machine is linked to an account"; }
       if (report.job) {
         const job = state.jobs.find((j) => j.id === report.job);
         // one taken back while this machine was out of reach is its own again, unless another has it by now
-        if (job?.state === "waiting" && !m.job && allowed(m.id, job.kind)) lend(job);
+        if (job?.state === "waiting" && !m.job) lend(job);
         if (job?.state === "lent" && job.machine === m.id) order.leftMs = leftOf(job);
         else order.stop = true;
       } else {
@@ -152,7 +147,7 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
         // finished, its results still on their way
         if (!(job && report.unsent.includes(job.id)) && !report.buffer.full) {
           // lent to it and not running: it was restarted. It gets the job again, paused or not
-          if (!job && !m.paused) job = state.jobs.find((j) => j.state === "waiting" && !report.unsent.includes(j.id) && allowed(m.id, j.kind));
+          if (!job && !m.paused) job = state.jobs.find((j) => j.state === "waiting" && !report.unsent.includes(j.id));
           if (job) { lend(job); order.job = { id: job.id, kind: job.kind, params: job.params, leftMs: leftOf(job) }; }
         }
       }

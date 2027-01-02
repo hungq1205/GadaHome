@@ -2,11 +2,6 @@
 import { hostname, platform, release } from "node:os";
 import { join } from "node:path";
 import { addresses, type Coordinator, type fleetServer, type Listen, worker } from "../../fleet/index.ts";
-import type { stateFile } from "./state.ts";
-
-/** Whether a machine is linked to an account, as the Accounts panel has it. A file that cannot be read lends nothing. */
-export const linkedTo = (state: Pick<ReturnType<typeof stateFile>, "read">) => (machine: string) =>
-  ((state.read().data.accounts ?? []) as { machine?: string }[]).some((a) => a.machine === machine);
 
 /** This computer takes jobs too, as a worker inside the dashboard. Its results wait in `self/` beside the list. */
 export function selfWorker(fleet: Coordinator, port: number, dir: string, signal?: AbortSignal, every?: number) {
