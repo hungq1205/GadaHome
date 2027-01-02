@@ -6,11 +6,33 @@ Takes what visitors say is wrong and gives the owner a page to approve, correct,
 ## Requirements
 
 ### Requirement: Report request
-A visitor SHALL be able to report a published listing as `rented`, `wrong`, `scam` or `remove`, with an optional note of up to 300 characters, and get 202. An unknown reason SHALL get 400, and an unknown or hidden listing 404.
+A visitor SHALL be able to report a published listing as `rented`, `wrong`, `scam` or `remove`, and get 202.
 
 #### Scenario: A rented home
 - **WHEN** a visitor sends `{"reason":"rented"}` for a published listing
 - **THEN** the answer is 202
+
+### Requirement: Report note
+A report SHALL take an optional note of up to 300 characters.
+
+#### Scenario: A note that is too long
+- **WHEN** a visitor sends a note of 301 characters
+- **THEN** the answer is 400
+
+### Requirement: Unknown report reason
+A report with any other reason SHALL get 400.
+
+#### Scenario: A made-up reason
+- **WHEN** a visitor sends `{"reason":"nope"}`
+- **THEN** the answer is 400
+
+### Requirement: Only shown listings can be reported
+A report on a listing that is unknown or not published SHALL get 404.
+
+#### Scenario: A hidden listing
+- **GIVEN** a hidden listing
+- **WHEN** a visitor reports it
+- **THEN** the answer is 404
 
 ### Requirement: Reports change nothing
 A report alone MUST NOT change anything a visitor sees.
@@ -35,24 +57,53 @@ A listing SHALL keep at most 20 open reports for each reason, so reports of one 
 - **GIVEN** 25 reports of one kind on a listing
 - **WHEN** a removal request arrives
 - **THEN** the removal request is kept
-- **AND** the owner sees it first
+
+### Requirement: Answering closes reports
+Answering a report with keep, hide or block SHALL close the open reports of the listings it touches.
+
+#### Scenario: Kept
+- **GIVEN** a reported listing
+- **WHEN** the owner chooses keep
+- **THEN** it stays published and is no longer in the reported list
 
 ### Requirement: Blocking a number
-Answering a report with keep, hide or block SHALL close the open reports of the listings it touches. On block, every listing with the same phone numbers SHALL be hidden and later ones stored hidden. The same number written differently counts as one. Putting a listing back lifts the block.
+On block, every listing with the same phone numbers SHALL be hidden.
 
-#### Scenario: Block and undo
+#### Scenario: Two listings with one number
 - **GIVEN** two listings with the number `0900000000`
 - **WHEN** the owner blocks one
 - **THEN** both are hidden
-- **AND** approving one again lifts the block
+
+### Requirement: One number however written
+A phone number written with `+84` for its first 0, or with spaces or punctuation, SHALL count as the same number.
+
+#### Scenario: With the country code
+- **GIVEN** one listing with `0900000000` and one with `+84 900 000 000`
+- **WHEN** the owner blocks one
+- **THEN** both are hidden
+
+### Requirement: Putting back lifts the block
+Putting a listing back SHALL lift the block on its phone numbers.
+
+#### Scenario: Block and undo
+- **GIVEN** a listing hidden by a block
+- **WHEN** the owner approves it again
+- **THEN** a new post with its number is published
 
 ### Requirement: Review page needs a token
-The review page SHALL exist only when the owner set a token of 16 characters or more, and nothing SHALL be given or changed without it.
+The review page SHALL exist only when the owner set a token of 16 characters or more.
 
 #### Scenario: No token set
 - **GIVEN** no token
 - **WHEN** `/review` is asked for
 - **THEN** it does not exist
+
+### Requirement: Nothing without the token
+Without the token, no listing SHALL be given or changed.
+
+#### Scenario: A wrong token
+- **WHEN** the queue is asked for with a wrong token
+- **THEN** the answer is 401
 
 ### Requirement: Wrong tokens wait
 After 10 wrong tokens in a minute or 100 in a day from one visitor address, even the right token SHALL have to wait there.
@@ -71,20 +122,67 @@ The review page MUST NOT run anything found in a post.
 - **THEN** it shows as plain text
 
 ### Requirement: Review queue
-The owner SHALL see reported, held and hidden listings with their post text and contact, removal requests first, at most 100 of each, and SHALL be able to save, approve, reject, keep, hide or block. Phone numbers typed into an address are removed.
+The owner SHALL see reported, held and hidden listings with their post text and contact.
+
+#### Scenario: A held listing
+- **GIVEN** a listing held for review
+- **WHEN** the owner opens the queue
+- **THEN** it is there with its post text and contact
+
+### Requirement: Removal requests come first
+The queue SHALL list reported listings with a removal request before the others.
 
 #### Scenario: A removal request
-- **GIVEN** a scam report and a removal request
+- **GIVEN** a scam report and a later removal request
 - **WHEN** the owner opens the queue
 - **THEN** the removal request is listed first
 
+### Requirement: Queue size
+The queue SHALL hold at most 100 listings in each of its three lists.
+
+#### Scenario: A long backlog
+- **GIVEN** 101 held listings
+- **WHEN** the owner opens the queue
+- **THEN** 100 held listings are listed
+
+### Requirement: Owner actions
+The owner SHALL be able to save, approve, reject, keep, hide or block a listing.
+
+#### Scenario: Reject
+- **GIVEN** a held listing
+- **WHEN** the owner rejects it
+- **THEN** it is hidden
+
+#### Scenario: Save
+- **GIVEN** a held listing
+- **WHEN** the owner saves a price for it
+- **THEN** the price is kept and the listing stays held
+
+#### Scenario: Hide
+- **GIVEN** a reported listing
+- **WHEN** the owner chooses hide
+- **THEN** it is hidden
+
 ### Requirement: Approve only what may be shown
-Approving SHALL publish only a listing that has a point and a way to reach someone, and SHALL otherwise say which is missing.
+Approving SHALL publish only a listing that has a point and a way to reach someone.
 
 #### Scenario: No point
 - **GIVEN** a held listing with no point
 - **WHEN** the owner approves it
-- **THEN** the answer is `needs_point` and it stays held
+- **THEN** it stays held
+
+### Requirement: A refused approval says why
+A refused approval SHALL say whether the point or the contact is missing.
+
+#### Scenario: Nobody to reach
+- **GIVEN** a held listing with no phone and no link
+- **WHEN** the owner approves it
+- **THEN** the answer is `needs_contact`
+
+#### Scenario: Nowhere to pin
+- **GIVEN** a held listing with no point
+- **WHEN** the owner approves it
+- **THEN** the answer is `needs_point`
 
 ### Requirement: Typed points are in Hanoi
 A point typed by the owner SHALL be accepted only inside Hanoi.
@@ -94,17 +192,40 @@ A point typed by the owner SHALL be accepted only inside Hanoi.
 - **THEN** the answer is `bad_point`
 
 ### Requirement: A corrected address moves the pin
-A listing MUST NOT stay pinned at its old place under a corrected address. The new address is located. When nothing fits, a known district puts the pin at the district centre and the listing stays as it was, and with no district the pin is removed and a published or expired listing is held.
-
-#### Scenario: An address that is not found
-- **GIVEN** a published listing
-- **WHEN** the owner corrects the address to one that cannot be found, with no district
-- **THEN** the old pin is removed and the listing is held
+A corrected address SHALL be located again and the pin put where it now points.
 
 #### Scenario: Only the district is known
 - **GIVEN** a published listing in `Cầu Giấy`
 - **WHEN** the owner corrects the address to one that cannot be found
 - **THEN** the pin moves to the district centre and the listing stays published
+
+### Requirement: A typed point wins
+A point the owner types in the same save SHALL win over the one found for the address.
+
+#### Scenario: Address and point together
+- **WHEN** the owner saves a new address and the point `21.03, 105.8`
+- **THEN** the pin is at that point
+
+### Requirement: An address that cannot be placed loses its pin
+When a corrected address cannot be placed at all, the old pin MUST NOT stay.
+
+#### Scenario: Not found and no district
+- **GIVEN** a published listing with no district
+- **WHEN** the owner corrects the address to one that cannot be found
+- **THEN** the old pin is removed
+
+### Requirement: A shown listing without a pin is held
+A published or expired listing that loses its pin SHALL be held for review.
+
+#### Scenario: Pin removed
+- **GIVEN** a published listing
+- **WHEN** a correction removes its pin
+- **THEN** it is held for review
+
+#### Scenario: An expired listing
+- **GIVEN** an expired listing
+- **WHEN** a correction removes its pin
+- **THEN** it is held for review
 
 ### Requirement: Unsaved words are kept
 When the server refuses a request, the review page SHALL keep what the owner typed.

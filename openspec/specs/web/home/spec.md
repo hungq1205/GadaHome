@@ -6,16 +6,24 @@ The first page: a box where a visitor writes what they are looking for, a few fi
 ## Requirements
 
 ### Requirement: The wish fills the filters
-What a visitor writes SHALL set the matching filters as they type. A filter the visitor clicked SHALL win until the text says something new about it.
+What a visitor writes SHALL set the matching filters as they type.
 
 #### Scenario: Typing a price
 - **WHEN** the visitor writes `phòng trọ dưới 4tr`
 - **THEN** the price filter shows up to 4 million
 
-#### Scenario: A click wins
+### Requirement: A click wins over the text
+A filter the visitor clicked SHALL hold until the text says something new about it.
+
+#### Scenario: Typing on
 - **GIVEN** the visitor clicked 2 bedrooms
 - **WHEN** they keep typing about price
 - **THEN** 2 bedrooms stays chosen
+
+#### Scenario: The text changes its mind
+- **GIVEN** the visitor clicked 2 bedrooms
+- **WHEN** they then write `3 phòng ngủ`
+- **THEN** 3 bedrooms is chosen
 
 ### Requirement: Search from the front page
 Submitting SHALL open the search page with the typed text and the chosen filters.
@@ -25,8 +33,16 @@ Submitting SHALL open the search page with the typed text and the chosen filters
 - **WHEN** the visitor submits
 - **THEN** the search page opens filtered to Tây Hồ up to 20 million
 
+### Requirement: Picture row
+With real listings, the row of homes SHALL show only houses that have a photo, at most 12.
+
+#### Scenario: Many houses and rooms
+- **GIVEN** 20 real houses with photos and some rooms
+- **WHEN** the front page opens
+- **THEN** the row shows 12 houses and no room
+
 ### Requirement: No empty picture row
-With real listings, the row SHALL show at most 12 houses that have a photo, and SHALL be hidden when no house has one. Rooms are not shown in it.
+With real listings, the row SHALL be hidden when no house has a photo.
 
 #### Scenario: No photos
 - **GIVEN** real listings without photos

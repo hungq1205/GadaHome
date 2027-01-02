@@ -6,12 +6,20 @@ Gets a post into the system in one fixed order of steps. Today the only way in i
 ## Requirements
 
 ### Requirement: Labelled posts are imported
-The importer SHALL send every labelled post through the same steps, joined with its collected post, and report how many posts were added, skipped and joined, and how many homes were published, held and blocked. Running it again SHALL add nothing.
+The importer SHALL send every labelled post through the same steps, joined with its collected post.
 
-#### Scenario: Run twice
-- **GIVEN** two labelled posts already imported
-- **WHEN** the import runs again
-- **THEN** both are counted as skipped
+#### Scenario: A labelled post with photos
+- **GIVEN** a labelled post and its collected post with photos
+- **WHEN** the import runs
+- **THEN** the listing has those photos
+
+### Requirement: Import reports its counts
+The importer SHALL report how many posts were added, skipped and joined, and how many homes were published, held and blocked.
+
+#### Scenario: A post and its repost
+- **GIVEN** a labelled post and a repeat of it
+- **WHEN** the import runs
+- **THEN** the report says two posts, one joined and one home published
 
 ### Requirement: Oldest posts first
 The importer SHALL send posts oldest first, counting an undated post as oldest.
@@ -21,6 +29,11 @@ The importer SHALL send posts oldest first, counting an undated post as oldest.
 - **WHEN** the import runs
 - **THEN** the older one is taken first
 
+#### Scenario: A post with no date
+- **GIVEN** a dated post listed before an undated one
+- **WHEN** the import runs
+- **THEN** the undated one is taken first
+
 ### Requirement: Post identity
 A post SHALL be known by the app's own post id when the collected post has one, and otherwise by the label's source and row.
 
@@ -28,6 +41,11 @@ A post SHALL be known by the app's own post id when the collected post has one, 
 - **GIVEN** a collected post with a Facebook id
 - **WHEN** it is imported
 - **THEN** it is stored under that id
+
+#### Scenario: A post without an id
+- **GIVEN** a collected post with no id
+- **WHEN** it is imported
+- **THEN** it is stored under the label's source and row
 
 ### Requirement: Import ends with a sweep
 After an import from the command line, published listings older than 30 days SHALL be taken off the map at once.
@@ -62,13 +80,18 @@ A post already taken SHALL change nothing.
 - **WHEN** it is taken again
 - **THEN** the answer says it was skipped
 
+#### Scenario: Import run twice
+- **GIVEN** two labelled posts already imported
+- **WHEN** the import runs again
+- **THEN** both are counted as skipped
+
 ### Requirement: Word-for-word repeats join
-A post whose words are the same, ignoring capital letters and extra spaces, SHALL join the first listing and renew its date instead of making a new one.
+A post whose words are the same, ignoring capital letters and extra spaces, SHALL join the first listing instead of making a new one.
 
 #### Scenario: A repost
 - **GIVEN** a listing from a post
 - **WHEN** the same words are posted four days later
-- **THEN** there is still one listing, with the later date
+- **THEN** there is still one listing
 
 ### Requirement: Only homes become listings
 Intake SHALL store only houses, rooms and shared beds as listings.
