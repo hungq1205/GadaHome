@@ -602,3 +602,28 @@ An address that is only the name of a place on the list SHALL be placed on it wh
 #### Scenario: A building by its name
 - **WHEN** "chung cư" and a name on the list are asked, with the district after it
 - **THEN** the home is placed on that building
+
+### Requirement: DSH-73 An alley without its street is never matched
+An alley or house number with no street SHALL be given no point nearer than the district said with it. A Google answer, a listed address or a map name that is only such a number SHALL not be matched or offered.
+
+#### Scenario: Only an alley number
+- **WHEN** a post's address is "Ngõ 110" and streets all over the city have one
+- **THEN** the home has no point and waits for a person
+
+#### Scenario: A street named after a district
+- **WHEN** "Ngõ 68 Cầu Giấy" is asked
+- **THEN** it is an alley of that street and is placed as before
+
+### Requirement: DSH-74 An alley alone is no name for a place
+A nearby place named only by an alley number SHALL be left out of the map, and an address that is only one SHALL be left empty. A place the owner changed SHALL stay.
+
+#### Scenario: A café called "Ngõ 77"
+- **WHEN** the places are read
+- **THEN** it is not among them
+
+### Requirement: DSH-75 A corrected copy of the labels is used
+A copy of a label file named with "-v2" or higher SHALL be read in its place, the highest first. The first file SHALL stay as it was.
+
+#### Scenario: Labels corrected later
+- **WHEN** `labels-2027-01-01-v2.json` is beside `labels-2027-01-01.json`
+- **THEN** the posts show what the copy says

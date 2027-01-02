@@ -2,11 +2,12 @@
  * Finds where an address is among known addresses, without asking anything outside this computer. It answers how close
  * it got, so an estimate is never taken for the place: the house, a house near it, the lane, or only the street.
  */
-import { fold, parse, type Parts } from './address.ts';
+import { DISTRICT, fold, nameless, parse, type Parts } from './address.ts';
 import { distance, ONSET, SWAPPED } from './spell.ts';
 
 export { area } from './area.ts';
 export { suggester, type Entry as Suggestable, type Suggestion } from './suggest.ts';
+export { alleyOnly, nameless } from './address.ts';
 export { fold, parse, type Parts };
 /** `name`: what the place at it is called. `sure`: put there or corrected by the owner. */
 export interface Known { address: string; lat: number; lon: number; name?: string; sure?: boolean }
@@ -62,8 +63,6 @@ function middle<T extends Point>(list: T[]): T {
 /** One place, not two streets of one name: most of it lies around its middle. */
 const together = (list: Entry[], at: Entry, far: number) => list.filter((e) => km(e, at) <= far).length >= list.length * 0.8;
 
-/** Names of districts: on their own they say where, not which street. */
-const DISTRICT = new Set(['ba dinh', 'hoan kiem', 'dong da', 'hai ba trung', 'cau giay', 'tay ho', 'thanh xuan', 'hoang mai', 'long bien', 'ha dong', 'nam tu liem', 'bac tu liem', 'thanh tri', 'gia lam', 'dong anh', 'hoai duc']);
 /** What can follow a street's name. Anything else makes it a longer name: "Cổ Nhuế" is not "Cổ". */
 const AFTER = new Set(['gan', 'canh', 'doi', 'phuong', 'quan', 'q', 'p', 'ngay', 'sat', 'cach', 'thuoc', 'khu', 'cuoi', 'dau', 'nga', 'tp', 'hn', 'va', 'hoac']);
 /** A ward or a village named this often by the known addresses may follow a street's name too. */
@@ -138,6 +137,7 @@ export function geocoder(known: Iterable<Known>, roads: Roads = []) {
   const onlyDistrict = (q: Parts, name: string, text: string) => !q.house && !q.lanes.length && DISTRICT.has(name) && !new RegExp(`(duong|pho) ${name}`).test(fold(text));
 
   function find(address: string, near?: Near): Found | null {
+    if (nameless(address)) return null;
     const q = parse(address);
     const name = street(q.street);
     if (!name || onlyDistrict(q, name, address)) return null;

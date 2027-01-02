@@ -7,6 +7,7 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { alleyOnly } from "../../geocoder/index.ts";
 import { checkPlaces, type Place, PLACES_FORMAT, VERSION } from "../../backend/src/shared/feed.ts";
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import { keyOf, type Row } from "../src/places.ts";
@@ -61,7 +62,11 @@ export function places(folder: string): Row[] {
     const { was: _, into, ...rest } = change;
     out.push({ ...p, shown: p.shown !== false, ...rest, ...(into && { into }), edited: true });
   };
-  for (const p of SOURCES.flatMap((s) => imported(folder, s))) {
+  for (const read of SOURCES.flatMap((s) => imported(folder, s))) {
+    // an alley with no street, as a name or an address, says nothing; one the owner has touched is theirs
+    const touched = !!edits.changes[keyOf(read)];
+    if (!touched && alleyOnly(read.name)) continue;
+    const p = !touched && read.address && alleyOnly(read.address) ? { ...read, address: null } : read;
     // one the owner has touched is never dropped
     const kept = edits.changes[keyOf(p)] ? undefined : seen.of(p);
     // the one kept takes what only the other knew

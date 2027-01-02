@@ -1,7 +1,7 @@
 /** On made-up addresses. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { area, geocoder, parse, suggester } from './index.ts';
+import { alleyOnly, area, geocoder, nameless, parse, suggester } from './index.ts';
 
 const at = (address: string, lat: number, lon = 105.8) => ({ address, lat, lon });
 const g = geocoder([
@@ -141,4 +141,16 @@ test('a house with no number near it is taken to mean the alley of that number',
   const f = drawn.find('200 Ví Dụ')!;
   assert.deepEqual([f.precision, f.lat, f.lanes], ['near', 21.003, 0]);
   assert.equal(drawn.find('400 Ví Dụ')!.precision, 'street');
+});
+
+test('a number with no street is no address, in a question or on the list', () => {
+  for (const a of ['Ngõ 204', '347', 'Số 75', 'Ngõ 20/15', 'tổ 5', 'Ngõ 80 Quận Ba Đình', 'ngõ 68, Cầu Giấy', '18 Ngõ 95, Ba Đình, Hà Nội']) assert.equal(nameless(a), true, a);
+  // a street named after a district, a road called by a number, an alley or a place with a name, a building
+  for (const a of ['Ngõ 68 Cầu Giấy', 'Ngõ 5 Đường 800A', '12 QL6', '25 Ng. Huyện', 'Ngõ 33, Làng Mẫu', 'Ngõ 78 Phương Mẫu', 'CT2', 'Nhà B1', 'Cầu Giấy']) assert.equal(nameless(a), false, a);
+  // a map's own address ends with the ward
+  assert.deepEqual([nameless('1 Ngõ 59, Phường Mẫu', true), nameless('1 Ngõ 59 Ví Dụ, Phường Mẫu', true)], [true, false]);
+  assert.deepEqual([alleyOnly('Ngõ 71'), alleyOnly('50'), alleyOnly('Ngô 2')], [true, false, false]);
+  const ward = geocoder([2, 4, 6, 8, 10].map((n) => at(`${n} Ngõ 95, Ba Đình, Hà Nội`, 21.03)));
+  assert.deepEqual([ward.find('Ngõ 95, Ba Đình'), g.find('Ngõ 82')], [null, null]);
+  assert.deepEqual([parse('Ví Dụ, ngõ 82').street, g.find('Ví Dụ, ngõ 82')?.precision], ['vi du', 'lane']);   // the street said first
 });
