@@ -22,9 +22,8 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
 ## Gaps
 
 - The Windows install script was parsed, not run on Windows.
-- The AWS test passed on a real account from a Windows PC on 2027-01-02: the sample job ran and its items reached
-  the coordinator, and the machine was stopped. It took two fixes (two internet addresses, Windows line endings), and
-  the fixed script has not yet run there in one go.
+- The AWS test passed in one go on a real account from a Windows PC on 2027-01-02 (`--terminate`, nothing left). A
+  Windows worker and Tailscale have not been tried.
 - No button creates AWS machines.
 - Items are held in memory by id to keep each once; that wants a database when there are millions.
 - A worker does not update itself.
