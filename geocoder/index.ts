@@ -232,6 +232,9 @@ export function geocoder(known: Iterable<Known>, roads: Roads = []) {
       if (exact) return answer(exact, 'house');
       const by = sure(closest(plain, q.house, 30), plain);
       if (by) return answer(by, 'near');
+      // no number near it is known: Google then takes an alley of that number, as the map draws it
+      const alley = !hidden(q.house) && drawn([q.house]);
+      if (alley) return { ...alley, precision: 'near', lanes: 0 };
     }
     // "ngõ 218" leaves the street at about number 218
     if (q.lanes.length && !hidden(q.lanes[0])) {

@@ -51,6 +51,7 @@
 - [x] 0.47 The typed search counts address words with name words and marks what matched (DSH-69)
 - [x] 0.48 Numbered addresses are placed by their parts, with the map's alleys and hidden digits (DSH-70)
 - [x] 0.49 Google Maps' answers place the addresses asked, and misses against them are fixed (DSH-71)
+- [x] 0.50 With Google's answers for all 2,307 addresses: a whole street is pinned half way between its ends, a name alone lands on its place, and a number with nothing near it takes its alley (LOC-23, DSH-70, DSH-72)
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 

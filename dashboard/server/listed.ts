@@ -25,6 +25,19 @@ const exact = (asked: string, name: string) => {
   const p = parse(asked), got = new Set(fold(name).split(/[ /]+/));
   return !!p.house && [p.house, ...p.lanes].every((n) => got.has(n));
 };
+const DISTRICT_NAMES = Object.keys(DISTRICTS).map(fold);
+const SHORTHAND = [["cc", "chung cu"], ["kdt", "khu do thi"], ["ktt", "khu tap the"]];
+/** A place's name as it is compared: short words written out, and without the city and district said after it. */
+const bare = (said: string) => {
+  let s = fold(said).split(/[^a-z0-9]+/).filter(Boolean).join(" ");
+  for (const [short, long] of SHORTHAND) s = s.replace(new RegExp(`\\b${short}\\b`, "g"), long);
+  s = s.replace(/\b(ha noi|hn)\b/g, " ").replace(/ +/g, " ").trim();
+  for (let again = true; again; ) {
+    again = false;
+    for (const d of DISTRICT_NAMES) { const shorter = s.replace(new RegExp(`( quan| huyen)? ${d}$`), ""); if (shorter !== s) { s = shorter; again = true; } }
+  }
+  return s;
+};
 type Own = { id?: string; name?: string; address: string | null; lat: number; lon: number; reviews?: number; sure?: boolean };
 
 /** What the map calls things, each once for every part of the city it is in. */
@@ -45,7 +58,7 @@ function mapped(map: NameMap): Suggestable[] {
 
 /** `names`: what the map calls things, for a neighbourhood that no single name stands for. */
 export function listed(folder: string, names: () => NameMap | null = () => null) {
-  let built = "", all: Own[] = [], found: ReturnType<typeof geocoder> | null = null, drawnFrom: NameMap | null = null, answers = new Map<string, Answer>(), guesses: ReturnType<typeof suggester> | null = null;
+  let built = "", named: Map<string, Own[]> | null = null, all: Own[] = [], found: ReturnType<typeof geocoder> | null = null, drawnFrom: NameMap | null = null, answers = new Map<string, Answer>(), guesses: ReturnType<typeof suggester> | null = null;
   /** Changes when the list or a hand change does. */
   const stamp = () => [ADDRESSES, "edits.json", GOOGLE].map((f) => (existsSync(join(folder, f)) ? statSync(join(folder, f)).mtimeMs : 0)).join();
   function read() {
@@ -56,7 +69,7 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
     const google = join(folder, GOOGLE), said = existsSync(google) ? (JSON.parse(readFileSync(google, "utf8")) as Answer[]) : [];
     answers = new Map(said.map((a) => [key(a.asked, a.district), a]));
     all = [...theirs.filter((k) => !changed.has(k.id)), ...mine, ...said.map((a) => ({ address: a.address, lat: a.lat, lon: a.lon }))];
-    found = null; guesses = null; built = now;
+    found = null; guesses = null; named = null; built = now;
   }
   const search = () => {
     read();
@@ -64,6 +77,26 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
     if (map !== drawnFrom) { found = null; drawnFrom = map; }
     return (found ??= all.length ? geocoder(all.map((k) => ({ ...k, address: k.address ?? "" })), map ? Object.entries(map.streets) as [string, [number, number][]][] : []) : null);
   };
+  /** The place of the list called exactly what was written, where its namesakes are all together. */
+  function namesake(address: string, near: (typeof DISTRICTS)[string] | undefined): Own | null {
+    const p = parse(address), asked = bare(address);
+    // a number, or a word for a road, says an address rather than a place's name
+    if (p.house || p.lanes.length || asked.length < 5 || DISTRICT_NAMES.includes(asked) || /^(duong|pho|ngo|ngach|hem) /.test(asked)) return null;
+    if (!named) {
+      named = new Map();
+      for (const k of all) {
+        if (!k.name || (!k.sure && coded(k.address ?? ""))) continue;
+        const name = bare(k.name), same = named.get(name);
+        if (same) same.push(k); else named.set(name, [k]);
+      }
+    }
+    const hits = (named.get(asked) ?? []).filter((k) => !near || km([k.lat, k.lon], [near.lat, near.lon]) <= near.km);
+    if (!hits.length) return null;
+    const middle = (of: number[]) => of.sort((a, b) => a - b)[of.length >> 1];
+    const at: [number, number] = [middle(hits.map((k) => k.lat)), middle(hits.map((k) => k.lon))];
+    if (hits.filter((k) => km([k.lat, k.lon], at) <= 0.5).length < hits.length * 0.8) return null;
+    return hits.reduce((best, k) => (km([k.lat, k.lon], at) < km([best.lat, best.lon], at) ? k : best));
+  }
   /** For a search box only: what the typed words may have meant. */
   const guess = () => {
     read();
@@ -104,7 +137,9 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
     const outer = said && parse(address).lanes[0];
     const overruled = !!outer && !fold(`${said!.name} ${said!.address}`).split(/[ /]+/).includes(outer) && !!search()?.find(address, near)?.lanes;
     if (said && !overruled) return take({ lat: said.lat, lon: said.lon, match: exact(address, said.name) ? "building" : "street", name: said.name }, "Google", "Google's answer for this address");
-    let answer = closest(spot, address, near, take);
+    const place = spot.match === "building" ? null : namesake(address, near);
+    let answer = place ? take({ lat: place.lat, lon: place.lon, match: "building", name: place.name! }, "Your list", "A place of this name is on your list")
+      : closest(spot, address, near, take);
     if (!typed) return answer;
     const meant = guess().find(address, near).map((s) => ({
       clean: s.whole && s.starts,
