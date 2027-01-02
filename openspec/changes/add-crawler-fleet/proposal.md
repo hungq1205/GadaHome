@@ -13,7 +13,7 @@ coordinator, at hours the owner sets, without losing results while the coordinat
 
 Not in this change:
 - **Reading Facebook.** The Facebook reader is not a job kind, its logins never reach a worker. (A record-only link
-  from an account to a machine came later: DSH-76.) Meta has not given permission for that collection.
+  from an account to a machine came later: DSH-76 and DSH-77.) Meta has not given permission for that collection.
 - Anything meant to avoid a site's limits or bans.
 - A button in the dashboard that creates AWS machines. The script comes first.
 

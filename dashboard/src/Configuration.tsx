@@ -312,17 +312,18 @@ function useMachines() {
   }, []);
   return machines;
 }
-/** The one machine an account is tied to. Only free machines are offered. */
+/** The one machine an account is tied to. Only free machines are offered, and a tied account does not crawl. */
 function MachineSelect({ account, machines }: { account: (typeof db.accounts)[number]; machines: { id: string; name: string; self?: boolean }[] }) {
   const taken = new Set(db.accounts.filter((a) => a.id !== account.id).map((a) => a.machine));
   const gone = account.machine && !machines.some((m) => m.id === account.machine);
   return (
     <div className="flex items-center gap-2 max-md:order-last max-md:w-full max-md:pb-2 max-md:ps-10 md:me-3">
-      <Select aria-label={`Machine of ${account.name}`} size="sm" className="w-48 max-w-full" selectedKey={account.machine ?? "none"} onSelectionChange={(k) => act(k === "none" ? `${account.name} unlinked` : `${account.name} linked`, () => { linkMachine(account.id, k === "none" ? null : String(k)); })}>
+      <Select aria-label={`Machine of ${account.name}`} size="sm" className="w-48 max-w-full" selectedKey={account.machine ?? "none"} onSelectionChange={(k) => act(k === "none" ? `${account.name} unlinked, it can crawl again` : `${account.name} linked, it does not crawl`, () => { linkMachine(account.id, k === "none" ? null : String(k)); })}>
         {[<SelectItem key="none" id="none">No machine</SelectItem>,
           ...(gone ? [<SelectItem key={account.machine} id={account.machine!}>Removed machine</SelectItem>] : []),
           ...machines.filter((m) => !taken.has(m.id)).map((m) => <SelectItem key={m.id} id={m.id}>{m.self ? "This computer" : m.name}</SelectItem>)]}
       </Select>
+      {account.machine && <span className="flex items-center gap-1 text-body-2-regular text-text-secondary"><RiForbidLine className="size-4 shrink-0" aria-hidden />No crawling</span>}
     </div>
   );
 }

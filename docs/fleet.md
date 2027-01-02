@@ -13,6 +13,8 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
 | `aws-test.ts` | one AWS machine from creation to shutdown |
 | `dashboard/server/fleet.ts`, `dashboard/src/Machines.tsx`, `MachineSchedule.tsx` | the Machines page with its Schedule section, and this computer's own worker |
 
+- Each kind says whether it crawls. One that does is never lent to a machine linked to an account (FLT-17), checked
+  each time the machine reports. No kind crawls today. A machine that is offline learns of a new link when it reconnects.
 - A job's items need an id that is the same when the job runs again, or they are kept twice.
 - The coordinator keeps `fleet.json` and `items/<kind>.jsonl` in `collected/fleet/` (`GADA_FLEET_DIR`). Nothing reads
   the items yet.
@@ -35,7 +37,7 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
   a site's limits: Meta has not given permission for that collection. The dashboard's collector is as it was.
 - 2027-01-02. Machines and cards are on a page of their own. The schedule in Configuration belongs to the old
   collector and is unchanged. Passed over: one schedule for both.
-- 2027-01-03. The owner asked to see which machine each account belongs to. This replaces "no
+- 2027-01-03. The owner asked to see which machine each account belongs to, with crawling blocked. This replaces "no
   account is tied to a machine" above: an account can be linked to one machine, as a label only (`docs/dashboard.md`).
 - 2027-01-03. Schedule cards and "run now" are in the one Schedule section of Configuration. They time machine jobs
   only. A card's days open from an icon. While there is one job kind, none is picked or named. This replaces "machines

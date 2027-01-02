@@ -232,7 +232,7 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 export type Visit = { at: number; /** When it was over. */ ended?: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
 /** One thing that happened while collecting. `more` are further lines of the same thing, `raw` what Facebook or the reader said. */
 export type LogEntry = { at: number; type: "start" | "group" | "held" | "end" | "error"; /** The visit it belongs to: when that began. */ session?: number; account?: string; group?: string; text: string; raw?: string; more?: string[]; /** Posts new to us. */ added?: number; /** The group is still being read. */ running?: boolean };
-export type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit. Left out: no limit. */ timeout?: number; /** The machine of the Machines page it is tied to. */ machine?: string };
+export type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit. Left out: no limit. */ timeout?: number; /** The machine of the Machines page it is tied to. While tied it does not crawl. */ machine?: string };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */
 export type Group = { /** Only on a group of collected posts: how they name it. */ key?: string; id: number; name: string; link: string; /** Facebook's number for the group. The crawler skips a group without it. */ fid: string; on: boolean; owner: number | null; folder: number | null; gone?: boolean };
@@ -241,9 +241,9 @@ export const groupName = (id: number) => db.groups.find((g) => g.id === id)?.nam
 export const liveGroups = () => db.groups.filter((g) => !g.gone);
 /** The account that reads a group, or null when none can. */
 export function reader(g: Group): Account | "turn" | null {
-  if (db.strategy === "Round robin") return db.accounts.some((a) => a.on) ? "turn" : null;
+  if (db.strategy === "Round robin") return db.accounts.some((a) => a.on && !a.machine) ? "turn" : null;
   const a = db.accounts.find((x) => x.id === (db.strategy === "Single" ? db.single : g.owner));
-  return a?.on ? a : null;
+  return a?.on && !a.machine ? a : null;
 }
 /** Ties an account to a machine, or to none. One account for a machine: a machine already taken is refused. */
 export function linkMachine(id: number, machine: string | null) {

@@ -42,7 +42,8 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
   in the list on.
 - An account works only when the reader's `config.yaml` has its login; the page keeps none.
 - An account can be linked to one machine of the Machines page (DSH-76). The link is a label in the page's settings:
-  the machine is sent nothing. Removing the machine keeps the link.
+  the machine is sent nothing, and the linked account does not crawl, here or there (DSH-77). Removing the machine
+  keeps the link, so nothing starts crawling by itself.
 - Decision, 1 January 2027: the owner asked for collecting to work and to be paused with the switch. It replaces
   the stop of 31 December 2026. Passed over: collecting only by hand.
 - Decision, 3 January 2027: the owner chose to remove timed reading rather than keep From, To, Every and Gap beside the
