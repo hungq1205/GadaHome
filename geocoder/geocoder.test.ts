@@ -135,3 +135,10 @@ test('numbers said in separate parts, smallest first, are one address, and a hou
   assert.deepEqual([parse('số 3, 132/72 Ví Dụ').house, parse('số 3, 132/72 Ví Dụ').lanes], ['3', ['132', '72']]);
   assert.deepEqual([parse('28a/41 Ví Dụ').house, parse('28a/41 Ví Dụ').lanes], ['28a', ['41']]);
 });
+
+test('a house with no number near it is taken to mean the alley of that number', () => {
+  const drawn = geocoder([2, 4, 6, 8, 10].map((n) => at(`${n} P. Ví Dụ, Hà Nội`, 21 + n / 100000)), [['Ngõ 200 Ví Dụ', [[21.003, 105.8]]]]);
+  const f = drawn.find('200 Ví Dụ')!;
+  assert.deepEqual([f.precision, f.lat, f.lanes], ['near', 21.003, 0]);
+  assert.equal(drawn.find('400 Ví Dụ')!.precision, 'street');
+});

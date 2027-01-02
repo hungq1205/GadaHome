@@ -82,3 +82,12 @@ test("DSH-71 An address Google Maps was asked about lands where it answered: not
   assert.deepEqual([better(none, "5 Không Có", null).lat, better(none, "5 không có", "").match], [21.07, "building"]);
   assert.equal(better(none, "số 3 132/72 phố Ví Dụ", null).name, "Ngõ 132 Phố Ví Dụ");      // the lane wins
 });
+
+test("DSH-72 A place's name alone lands on the place: not when a number or a road is said", async (t) => {
+  const { better } = listed(await made(t));
+  const district = { lat: 21.036, lon: 105.82, match: "district" as const, name: "Ba Đình" };
+  const got = (address: string) => { const s = better(district, address, "Ba Đình"); return [s.match, s.name]; };
+  assert.deepEqual(got("NHÀ THUỐC MẪU - Ba Đình, Hà Nội"), ["building", "Nhà thuốc Mẫu"]);
+  assert.notEqual(got("5 nhà thuốc mẫu")[1], "Nhà thuốc Mẫu");
+  assert.notEqual(got("phố nhà thuốc mẫu")[1], "Nhà thuốc Mẫu");
+});

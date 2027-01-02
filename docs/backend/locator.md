@@ -63,7 +63,7 @@ flowchart LR
 - District known: keep the points within that district's radius and skip district names
 - District unknown: take a name only if all its points are within 1.5 km of the most central one
 - District unknown: after a name failed the rule above, the same words more than 12 km from (21.02, 105.82) are not used
-- The pin is the point of the name closest to all its other points
+- The pin is the point of the name closest to all its other points; for a street, the one closest to half way between its ends (what counts as too far apart is still judged from the first)
 
 ## Known gaps and limits
 
@@ -135,6 +135,18 @@ These were proposed by Claude and not yet agreed by the owner. Map names are fro
 | --- | --- | --- |
 | A pin in the middle of the street | the home shows on the map, marked as approximate | on a long street it can be far off |
 | No pin until the house is known | never misleading | most listings would not be on the map at all |
+
+### A whole street is pinned half way between its ends
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-02 |
+| Situation | The owner wants pins where Google Maps puts them. |
+| Chosen | The point of the street closest to the centre of the box around it. |
+| Evidence | Compared with Google's answers for street names: median 220 → 98 m on 101 addresses, 165 → 76 m on 70 others |
+| Cost to us | On a bent or forked street the pin can sit nearer an end than the middle of its length. |
+| Who | Owner asked to match Google; Claude measured and chose |
+| Look again when | pins on long streets look wrong on the ground |
 
 ### A shared street name with no district gets no pin
 

@@ -577,6 +577,10 @@ An address SHALL be split into house, ngõ, ngách and street, and the numbers c
 - **WHEN** "ngõ 7x" is asked
 - **THEN** it is placed at the first known number from 70 to 79, as an estimate
 
+#### Scenario: A house number nothing is near
+- **WHEN** no known house number is near the one asked and the map draws an alley of that number
+- **THEN** the home is placed on the alley, as an estimate
+
 ### Requirement: DSH-71 An address Google Maps was asked about lands where it answered
 Answers collected from Google Maps SHALL be kept in their own file outside Git and used for the addresses asked, except where an answer leaves out a lane known on that street. Removing the file SHALL remove their effect.
 
@@ -587,3 +591,10 @@ Answers collected from Google Maps SHALL be kept in their own file outside Git a
 #### Scenario: An answer off the lane
 - **WHEN** the answer for "số 3 132/72" names neither 132 nor its lane and ngõ 132 is known
 - **THEN** the home is placed on ngõ 132
+
+### Requirement: DSH-72 A place's name alone lands on the place
+An address that is only the name of a place on the list SHALL be placed on it when the places of that name are together. One with a house or lane number, or a road word first, SHALL be read as an address.
+
+#### Scenario: A building by its name
+- **WHEN** "chung cư" and a name on the list are asked, with the district after it
+- **THEN** the home is placed on that building
