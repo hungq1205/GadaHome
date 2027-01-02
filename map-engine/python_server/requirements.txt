@@ -1,0 +1,6 @@
+fastapi>=0.115.0
+uvicorn>=0.32.0
+osmium>=4.0.0
+pmtiles>=3.3.0
+numpy>=1.26.0
+scipy>=1.13.0

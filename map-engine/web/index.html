@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản Đồ Local — Hà Nội (MapLibre + Photon + OSRM)</title>
+  <link rel="stylesheet" href="/vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Banner thông báo khi chọn điểm trực tiếp trên bản đồ -->
+  <div id="pick-banner" class="pick-banner hidden" role="status">
+    <span id="pick-banner-text">Nhấp vào bản đồ để chọn điểm...</span>
+    <button id="pick-cancel-btn" type="button" class="btn-ghost-sm">Hủy (Esc)</button>
+  </div>
+
+  <!-- Overlay lỗi khi TileServer chưa chạy -->
+  <div id="map-error-overlay" class="map-error-overlay hidden">
+    <div class="error-card">
+      <h2>Không kết nối được TileServer GL</h2>
+      <p id="map-error-msg">
+        Dịch vụ bản đồ cục bộ chưa sẵn sàng hoặc chưa có file <code>data/tiles/hanoi.mbtiles</code>.
+      </p>
+      <ol>
+        <li>Chạy script chuẩn bị dữ liệu: <code>.\scripts\prepare-data.ps1</code></li>
+        <li>Khởi chạy stack Docker: <code>docker compose up -d --build</code></li>
+        <li>Kiểm tra log: <code>docker compose logs -f tileserver</code></li>
+      </ol>
+      <button id="retry-map-btn" type="button" class="btn-primary">Thử kết nối lại</button>
+    </div>
+  </div>
+
+  <!-- Thanh trạng thái các service local (góc trên bên phải) -->
+  <div id="status-bar" class="status-bar" title="Trạng thái các container Docker cục bộ">
+    <div class="status-item" id="st-tiles"><span class="dot"></span><span>Tiles</span></div>
+    <div class="status-item" id="st-photon"><span class="dot"></span><span>Photon</span></div>
+    <div class="status-item" id="st-car"><span class="dot"></span><span>OSRM Xe</span></div>
+    <div class="status-item" id="st-foot"><span class="dot"></span><span>Đi bộ</span></div>
+    <button id="st-refresh" type="button" class="status-refresh" title="Kiểm tra lại trạng thái">↻</button>
+  </div>
+
+  <!-- Thanh tọa độ con trỏ (góc dưới bên phải) -->
+  <div id="coords-bar" class="coords-bar">21.02850, 105.85420 • Zoom 13.0</div>
+
+  <!-- Bảng điều khiển nổi bên trái -->
+  <aside id="sidebar" class="sidebar">
+    <header class="sidebar-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🗺️</div>
+        <div>
+          <h1>Bản Đồ Local — Hà Nội</h1>
+          <p class="subtitle">TileServer GL • Photon • OSRM</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="style-select" class="style-select hidden" title="Chọn giao diện bản đồ" aria-label="Chọn giao diện bản đồ"></select>
+        <button id="sidebar-collapse" type="button" class="icon-btn" title="Thu gọn bảng điều khiển" aria-label="Thu gọn bảng điều khiển">«</button>
+      </div>
+    </header>
+
+    <!-- Tabs: Tìm địa chỉ / Tìm đường -->
+    <nav class="tabs" role="tablist">
+      <button id="tab-search" class="tab active" type="button" role="tab" aria-selected="true">
+        🔍 Tìm địa chỉ
+      </button>
+      <button id="tab-route" class="tab" type="button" role="tab" aria-selected="false">
+        🧭 Tìm đường
+      </button>
+    </nav>
+
+    <!-- TAB 1: TÌM ĐỊA CHỈ -->
+    <section id="panel-search" class="panel-section">
+      <div class="autocomplete-wrap">
+        <div class="input-box">
+          <span class="input-prefix">🔍</span>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Nhập địa chỉ, tên đường, địa điểm tại Hà Nội..."
+            autocomplete="off"
+          />
+          <button id="search-clear" type="button" class="icon-btn hidden" title="Xóa">✕</button>
+        </div>
+        <ul id="search-results" class="suggestions hidden" role="listbox"></ul>
+      </div>
+
+      <!-- Gợi ý nhanh địa điểm nổi bật ở Hà Nội -->
+      <div class="quick-block">
+        <div class="section-label">Thử nhanh tại Hà Nội</div>
+        <div class="chip-group" id="quick-places">
+          <button type="button" class="chip" data-name="Hồ Hoàn Kiếm" data-lat="21.028511" data-lon="105.852224">Hồ Hoàn Kiếm</button>
+          <button type="button" class="chip" data-name="Lăng Chủ tịch Hồ Chí Minh" data-lat="21.036780" data-lon="105.834690">Lăng Bác</button>
+          <button type="button" class="chip" data-name="Đại học Bách khoa Hà Nội" data-lat="21.005618" data-lon="105.843347">ĐH Bách Khoa</button>
+          <button type="button" class="chip" data-name="Hồ Tây (Phủ Tây Hồ)" data-lat="21.057560" data-lon="105.818450">Hồ Tây</button>
+          <button type="button" class="chip" data-name="Sân bay Quốc tế Nội Bài" data-lat="21.218715" data-lon="105.804171">Sân bay Nội Bài</button>
+        </div>
+      </div>
+
+      <!-- Thẻ thông tin địa điểm đang chọn -->
+      <div id="place-card" class="place-card hidden">
+        <div class="place-card-header">
+          <div>
+            <h3 id="place-name"></h3>
+            <p id="place-address" class="muted"></p>
+          </div>
+          <span id="place-badge" class="badge"></span>
+        </div>
+        <div id="place-coords" class="coords-text"></div>
+        <div class="card-actions">
+          <button id="place-set-origin" type="button" class="btn-secondary">🟢 Điểm đi</button>
+          <button id="place-set-dest" type="button" class="btn-primary">🔴 Điểm đến</button>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        <strong>Mẹo sử dụng:</strong>
+        <ul>
+          <li>Nhấp vào bất kỳ điểm nào trên bản đồ để <strong>tra ngược địa chỉ</strong> (Reverse Geocoding) qua Photon.</li>
+          <li>Gõ tên phố, quận hoặc địa danh (có dấu hoặc không dấu) để nhận gợi ý tự động hoàn toàn offline.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 2: TÌM ĐƯỜNG -->
+    <section id="panel-route" class="panel-section hidden">
+      <!-- Chọn phương tiện -->
+      <div class="mode-switch" role="group" aria-label="Chọn phương tiện">
+        <button id="mode-car" type="button" class="mode-btn active" data-mode="car">
+          🚗 Ô tô / Xe máy
+        </button>
+        <button id="mode-foot" type="button" class="mode-btn" data-mode="foot">
+          🚶 Đi bộ
+        </button>
+      </div>
+
+      <!-- Điểm đi & Điểm đến -->
+      <div class="route-inputs">
+        <div class="route-row">
+          <div class="autocomplete-wrap flex-1">
+            <div class="input-box">
+              <span class="pin-badge origin">A</span>
+              <input
+                id="origin-input"
+                type="text"
+                placeholder="Chọn điểm đi hoặc nhấp bản đồ..."
+                autocomplete="off"
+              />
+              <button id="pick-origin-btn" type="button" class="icon-btn" title="Chọn điểm đi trên bản đồ">📍</button>
+            </div>
+            <ul id="origin-results" class="suggestions hidden" role="listbox"></ul>
+          </div>
+        </div>
+
+        <div class="route-row">
+          <div class="autocomplete-wrap flex-1">
+            <div class="input-box">
+              <span class="pin-badge dest">B</span>
+              <input
+                id="dest-input"
+                type="text"
+                placeholder="Chọn điểm đến hoặc nhấp bản đồ..."
+                autocomplete="off"
+              />
+              <button id="pick-dest-btn" type="button" class="icon-btn" title="Chọn điểm đến trên bản đồ">📍</button>
+            </div>
+            <ul id="dest-results" class="suggestions hidden" role="listbox"></ul>
+          </div>
+        </div>
+
+        <div class="route-actions">
+          <button id="calc-route-btn" type="button" class="btn-primary flex-1">Tìm đường</button>
+          <button id="swap-route-btn" type="button" class="btn-secondary" title="Đảo điểm đi / điểm đến">⇅</button>
+          <button id="clear-route-btn" type="button" class="btn-secondary" title="Xóa lộ trình">Xóa</button>
+        </div>
+
+        <button id="demo-route-btn" type="button" class="btn-link">
+          ⚡ Chạy lộ trình mẫu: Hồ Hoàn Kiếm → Lăng Bác
+        </button>
+      </div>
+
+      <!-- Thông báo lỗi / trạng thái routing -->
+      <div id="route-message" class="route-message hidden"></div>
+
+      <!-- Danh sách các phương án tuyến đường (OSRM alternatives) -->
+      <div id="route-alternatives" class="route-alternatives hidden"></div>
+
+      <!-- Chi tiết chỉ dẫn từng ngã rẽ -->
+      <div id="steps-container" class="steps-container hidden">
+        <div class="section-label">Chỉ dẫn từng chặng</div>
+        <ol id="steps-list" class="steps-list"></ol>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Nút mở rộng lại sidebar khi đang thu gọn -->
+  <button id="sidebar-toggle" type="button" class="sidebar-toggle" title="Mở bảng điều khiển" aria-label="Mở bảng điều khiển">
+    ☰
+  </button>
+
+  <script src="/vendor/maplibre-gl.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
