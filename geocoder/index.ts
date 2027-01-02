@@ -12,7 +12,7 @@ export { fold, parse, type Parts };
 export interface Known { address: string; lat: number; lon: number; name?: string; sure?: boolean }
 export type Precision = 'house' | 'near' | 'lane' | 'street';
 /** `matched`: the known address, or the map's name for an alley, the point was taken from. */
-export interface Found { lat: number; lon: number; precision: Precision; matched: string; street: string; from: 'list' | 'map' }
+export interface Found { lat: number; lon: number; precision: Precision; matched: string; street: string; from: 'list' | 'map'; lanes: number }
 /** What the map calls its roads, with the points of each. Only its alleys and the roads they leave are used. */
 export type Roads = Iterable<[string, [number, number][]]>;
 /** Only addresses this close to the point are looked at: a district, when two streets share a name. */
@@ -114,6 +114,8 @@ export function geocoder(known: Iterable<Known>, roads: Roads = []) {
     for (let to = w.length; to > 0; to--) {
       const name = w.slice(0, to).join(' ');
       if (names.has(name) && ends(w.slice(to))) return name;
+      // "Thịnh Quang" for the road called "Ngõ Thịnh Quang", before any respelling of it
+      if (to > 1 && names.has(`ngo ${name}`) && ends(w.slice(to))) return `ngo ${name}`;
     }
     // run together, as in "NguyenTrai"
     const joined = w.join('');
@@ -143,7 +145,8 @@ export function geocoder(known: Iterable<Known>, roads: Roads = []) {
     if (near) list = list.filter((e) => km(e, near) <= near.km);
     // the ward or district written after the street narrows it, when any known address names it too
     for (const area of q.areas) { const inside = list.filter((e) => e.areas.includes(fold(area))); if (inside.length) list = inside; }
-    const answer = (e: Entry, precision: Precision): Found => ({ lat: e.lat, lon: e.lon, precision, matched: e.address, street: name, from: 'list' });
+    // `lanes`: how many of the asked lanes the answer is inside
+    const answer = (e: Entry, precision: Precision, lanes = 0): Found => ({ lat: e.lat, lon: e.lon, precision, matched: e.address, street: name, from: 'list', lanes });
     // the stretches of the road that are this street's, and not another's of its name
     const stretches = apart(road.get(name) ?? [], 2.5).filter((g) => !list.length || g.some((p) => list.some((e) => km(p, e) <= 2.5))).flat();
     /** The alley of these numbers as the map draws it, by this street and not by another of its name. */
@@ -154,7 +157,16 @@ export function geocoder(known: Iterable<Known>, roads: Roads = []) {
       const here = apart(alley.points, 0.5).filter((g) => (!near || g.some((p) => km(p, near) <= near.km)) && (!by.length || g.some((p) => by.some((o) => km(p, o) <= 0.7))));
       if (here.length !== 1) return null;
       const at = middle(here[0]);
-      return { lat: at.lat, lon: at.lon, precision: 'lane', matched: alley.name, street: name, from: 'map' };
+      return { lat: at.lat, lon: at.lon, precision: 'lane', matched: alley.name, street: name, from: 'map', lanes: chain.length };
+    };
+    /** A ngách or hẻm the map does not draw is beside the one it draws closest in number, in the same lane. */
+    const beside = (chain: string[]): Found | null => {
+      const within = `${chain.slice(0, -1).join('/')}/`, last = chain[chain.length - 1];
+      if (hidden(last)) return null;
+      const n = number(last), gap = (c: string) => Math.abs(number(c.slice(within.length)) - n) + (number(c.slice(within.length)) % 2 === n % 2 ? 0 : 3);
+      const found = [...(alleys.get(name)?.keys() ?? [])].filter((c) => c.startsWith(within) && c.split('/').length === chain.length && gap(c) <= 15)
+        .sort((a, b) => gap(a) - gap(b)).map((c) => drawn(c.split('/'))).find(Boolean);
+      return found ? { ...found, lanes: chain.length - 1 } : null;
     };
     // "ngõ 7x": the first known number that fits, an alley's before a house's
     const gap = q.lanes.length ? q.lanes[0] : q.house;
@@ -187,33 +199,38 @@ export function geocoder(known: Iterable<Known>, roads: Roads = []) {
       lane = list.filter((e) => q.lanes.slice(0, depth).every((l, i) => e.lanes[i] === l));
       if (lane.length) break;
     }
+    // with no house asked, the alley itself is meant, as the map draws it
+    if (!q.house && q.lanes.length) { const found = drawn(q.lanes); if (found) return found; }
     // the map may draw a deeper alley than the list has an address in
-    for (let k = q.lanes.length; k > depth; k--) { const found = drawn(q.lanes.slice(0, k)); if (found) return found; }
+    for (let k = q.lanes.length; k > depth; k--) {
+      const found = drawn(q.lanes.slice(0, k)) ?? (k > 1 ? beside(q.lanes.slice(0, k)) : null);
+      if (found) return found;
+    }
     if (depth) {
       const whole = depth === q.lanes.length;
       if (whole && q.house) {
         const inLane = lane.filter((e) => e.lanes.length === depth);
         const exact = sure(inLane.find((e) => e.house === q.house) ?? null, inLane);
-        if (exact) return answer(exact, 'house');
+        if (exact) return answer(exact, 'house', depth);
         const by = sure(closest(inLane, q.house, 12), inLane);
-        if (by) return answer(by, 'near');
+        if (by) return answer(by, 'near', depth);
       }
       // a ngách number counts along its ngõ as a house number does
       if (!whole && !hidden(q.lanes[depth])) {
         const n = number(q.lanes[depth]);
         const next = lane.filter((e) => e.lanes.length > depth && Math.abs(number(e.lanes[depth]) - n) <= 12)
           .sort((a, b) => Math.abs(number(a.lanes[depth]) - n) - Math.abs(number(b.lanes[depth]) - n))[0];
-        if (next) return answer(next, 'lane');
+        if (next) return answer(next, 'lane', depth);
       }
       const at = middle(lane);
-      return together(lane, at, 0.6) ? answer(at, 'lane') : null;
+      return together(lane, at, 0.6) ? answer(at, 'lane', depth) : null;
     }
 
     const plain = list.filter((e) => !e.lanes.length);
     if (q.house && !q.lanes.length) {
       const exact = sure(plain.find((e) => e.house === q.house) ?? null, plain);
       if (exact) return answer(exact, 'house');
-      const by = sure(closest(plain, q.house, 12), plain);
+      const by = sure(closest(plain, q.house, 30), plain);
       if (by) return answer(by, 'near');
     }
     // "ngõ 218" leaves the street at about number 218

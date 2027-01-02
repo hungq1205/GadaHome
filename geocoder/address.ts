@@ -9,7 +9,7 @@ export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g
 /** `lanes` from the outermost: ngõ, then ngách, then hẻm. `street` may still hold words that follow the name. */
 export interface Parts { house: string | null; lanes: string[]; street: string; areas: string[] }
 
-const LEVEL: Record<string, number> = { ngo: 0, ng: 0, ngach: 1, nghach: 1, hem: 2 };
+const LEVEL: Record<string, number> = { ngo: 0, ng: 0, ngach: 1, nghach: 1, ngh: 1, hem: 2 };
 /** "7x" is a number with its last digit or digits left out. */
 const NUMBER = /^\d+([a-z]|x+)?$/;
 const CHAIN = /^\d+([a-z]|x+)?(\/\d+([a-z]|x+)?)+$/;
@@ -43,6 +43,9 @@ function piece(text: string) {
     } else if (house && !lanes.length && CHAIN.test(w)) {
       // "số 3 132/72": the house, then its ngõ and ngách
       w.split('/').forEach((n, at) => lanes.push([at, n])); i++;
+    } else if (!house && /^\d+[a-z]\/\d+$/.test(w)) {
+      // "28a/41": a number with a letter is a house, so this one is written from the house outward
+      const [h, n] = w.split('/'); house = h; lanes.push([0, n]); i++;
     } else if (!house && CHAIN.test(w)) {
       const all = w.split('/'); house = all.pop()!; all.forEach((n, at) => lanes.push([at, n])); i++;
     } else if (!house && NUMBER.test(w)) { house = w; i++; }
@@ -53,7 +56,7 @@ function piece(text: string) {
   while (i < t.length && ROAD.has(t[i])) i++;
   const plain = (n: string) => n.replace(/^0+(?=\d)/, '');
   const rest = (t.slice(i).join(' ') || before.filter((w) => !LEAD.has(w) && !NUMBER.test(w)).join(' ')).replace(/^ng /, 'ngo ');
-  return { house: house && plain(house), lanes: lanes.sort((a, b) => a[0] - b[0]).map(([, n]) => plain(n)), rest };
+  return { house: house && plain(house), lanes: lanes.map(([level, n]): [number, string] => [level, plain(n)]), rest };
 }
 
 export function parse(address: string): Parts {
@@ -65,7 +68,15 @@ export function parse(address: string): Parts {
   if (at < 0) at = 0;
   const main = pieces[at];
   if (!main) return { house: null, lanes: [], street: '', areas: [] };
-  let after = at + 1, street = main.rest;
-  if (!street && pieces[after]) street = pieces[after++].rest;          // "12 ngõ 5, Láng Hạ"
-  return { house: main.house, lanes: main.lanes, street, areas: parts.slice(after).map(tidy).filter(Boolean) };
+  let after = at + 1, street = main.rest, house = main.house;
+  const lanes = [...main.lanes];
+  // "12 ngõ 5, Láng Hạ", and "số 12, ngách 99, ngõ 43 Trung Kính": the smallest first, each in its own part
+  while (!street && pieces[after]) {
+    const next = pieces[after++];
+    lanes.push(...next.lanes);
+    // "số 3, 132/72": with the house already said, the last of the chain is a lane too
+    if (house && next.house && next.lanes.length) lanes.push([next.lanes.length, next.house]); else house ??= next.house;
+    street = next.rest;
+  }
+  return { house, lanes: lanes.sort((a, b) => a[0] - b[0]).map(([, n]) => n), street, areas: parts.slice(after).map(tidy).filter(Boolean) };
 }

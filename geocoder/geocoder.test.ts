@@ -120,3 +120,18 @@ test('the map\'s alleys answer what the list does not know, and "7x" takes the f
   assert.equal(map.find('ngõ 72 Ví Dụ')?.matched, 'Ngõ 74 Đường Ví Dụ');     // same side, closest number
   assert.equal(geocoder(list).find('ngõ 72 Ví Dụ')?.precision, 'street');
 });
+
+test('a ngách the map does not draw is placed by the closest one it does, in the same ngõ', () => {
+  const roads: [string, [number, number][]][] = [
+    ['Ngõ 132 Đường Ví Dụ', [[21.052, 105.74]]], ['Ngách 132/12 Đường Ví Dụ', [[21.051, 105.741]]], ['Ngách 132/78 Đường Ví Dụ', [[21.0536, 105.7388]]],
+  ];
+  const found = geocoder([], roads).find('số 3 132/72 đường Ví Dụ');
+  assert.deepEqual([found?.matched, found?.precision, found?.lanes], ['Ngách 132/78 Đường Ví Dụ', 'lane', 1]);
+});
+
+test('numbers said in separate parts, smallest first, are one address, and a house with a letter comes before its ngách', () => {
+  assert.deepEqual(parse('hẻm 15, ngách 99, ngõ 43 Ví Dụ').lanes, ['43', '99', '15']);
+  assert.deepEqual([parse('nhà 6B, ngõ 31 Ví Dụ').house, parse('nhà 6B, ngõ 31 Ví Dụ').lanes], ['6b', ['31']]);
+  assert.deepEqual([parse('số 3, 132/72 Ví Dụ').house, parse('số 3, 132/72 Ví Dụ').lanes], ['3', ['132', '72']]);
+  assert.deepEqual([parse('28a/41 Ví Dụ').house, parse('28a/41 Ví Dụ').lanes], ['28a', ['41']]);
+});

@@ -84,6 +84,9 @@ checks its requirements until the specs go live.
 - A numbered address is compared as slots: house, ngõ, ngách, hẻm, street, from the street inward, so "số 3 132/72" is ngõ 132 first (the owner's ask for close enough, 2027-01-02). A ngõ the list has no address in is taken from the map's alleys; where neither has it, the closest number on the street answers, and on a stretch the list does not cover, the drawn alley closest in number. "7x" takes the first known number that fits (the owner's ask).
 - Measured by hiding addresses of the list and asking for them (median distance off, before → after): whole ngõ unknown 155 → 74 m, ngách unknown 137 → 100 m, house unknown 51 → 47 m, street number unknown 44 → 44 m. A stretch of street the list does not cover, with the map lacking the ngõ too: 301 → 203 m. Estimating between two numbers and reading "132/72" as ngõ 72 did no better.
 - These measures are against the list's own points, not checked on the ground.
+- The owner's aim is to match Google Maps (2027-01-02). 580 of 2,307 post addresses were looked up before the owner stopped the lookups; 348 had one answer. They are in `places/google.json` in the collected folder, outside Git, and place those addresses. A lane known on the street still wins over an answer that leaves it out (the owner's ask, for an address of the form "số 3 132/72").
+- Tuned on 7 in 10 of the answers and scored on the other 3 (99 addresses, our search without the answers, before → after): house number asked, median 178 → 65 m and within 300 m 61% → 78%; all, within 300 m 75% → 78%, median 88 m both. Fixed along the way: numbers said in separate parts ("số 12, ngõ 5") lost the ngõ; "28a/41" is read house first; with no house asked the drawn lane answers; the closest house number is looked for within 30.
+- Adding the other answers to the known addresses changed none of the 99.
 
 ## Not tested
 

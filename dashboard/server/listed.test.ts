@@ -71,3 +71,14 @@ test("DSH-70 A numbered address is placed by its parts: the ngõ off the street 
   const s = better(street, "số 3 132/72 phố Ví Dụ", "Ba Đình");
   assert.deepEqual([s.match, s.name, s.lat], ["street", "Ngõ 132 Phố Ví Dụ", 21.05]);
 });
+
+test("DSH-71 An address Google Maps was asked about lands where it answered: not off a lane known on the street", async (t) => {
+  const dir = await made(t);
+  const said = (asked: string, name: string, lat: number) => ({ asked, district: "", name, address: name, lat, lon: 105.8 });
+  writeFileSync(join(dir, "google.json"), JSON.stringify([said("5 Không Có", "5 P. Không Có", 21.07), said("số 3 132/72 phố Ví Dụ", "74 P. Ví Dụ", 21.08)]));
+  const roads = { "Phố Ví Dụ": [[21.0353, 105.8], [21.05, 105.8]], "Ngõ 132 Phố Ví Dụ": [[21.05, 105.801]] } as Record<string, [number, number][]>;
+  const { better } = listed(dir, () => ({ streets: roads, buildings: {}, places: {} }));
+  const none = { lat: null, lon: null, match: "none" as const, name: null };
+  assert.deepEqual([better(none, "5 Không Có", null).lat, better(none, "5 không có", "").match], [21.07, "building"]);
+  assert.equal(better(none, "số 3 132/72 phố Ví Dụ", null).name, "Ngõ 132 Phố Ví Dụ");      // the lane wins
+});

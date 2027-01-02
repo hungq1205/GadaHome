@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { area, fold, geocoder, type Precision, suggester, type Suggestable } from "../../geocoder/index.ts";
+import { area, fold, geocoder, parse, type Precision, suggester, type Suggestable } from "../../geocoder/index.ts";
 import { type Candidate, DISTRICTS, km, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import type { Note } from "../../backend/src/shared/detail.ts";
 import { ADDRESSES, corrected } from "./places.ts";
@@ -16,6 +16,15 @@ const NUMBERED = new Set<Precision>(["house", "near", "lane"]);
 /** A pin whose address is a location code, such as "2RHM+4M3", was often dropped by anyone, under any name. */
 const coded = (address: string) => /^\s*[0-9A-Z]{4}\+[0-9A-Z]{2}/.test(address);
 const short = (address: string) => address.replace(/,?\s*(Hà Nội|Hanoi)\s*$/, "");
+/** What Google Maps answered for addresses asked before: right for them, and more known addresses for the others. */
+export const GOOGLE = "google.json";
+type Answer = { asked: string; district: string; name: string; address: string; lat: number; lon: number };
+const key = (address: string, district: string | null) => `${fold(address)}|${fold(district ?? "")}`;
+/** The house itself only when every number asked is in the answer's name. */
+const exact = (asked: string, name: string) => {
+  const p = parse(asked), got = new Set(fold(name).split(/[ /]+/));
+  return !!p.house && [p.house, ...p.lanes].every((n) => got.has(n));
+};
 type Own = { id?: string; name?: string; address: string | null; lat: number; lon: number; reviews?: number; sure?: boolean };
 
 /** What the map calls things, each once for every part of the city it is in. */
@@ -36,15 +45,17 @@ function mapped(map: NameMap): Suggestable[] {
 
 /** `names`: what the map calls things, for a neighbourhood that no single name stands for. */
 export function listed(folder: string, names: () => NameMap | null = () => null) {
-  let built = "", all: Own[] = [], found: ReturnType<typeof geocoder> | null = null, drawnFrom: NameMap | null = null, guesses: ReturnType<typeof suggester> | null = null;
+  let built = "", all: Own[] = [], found: ReturnType<typeof geocoder> | null = null, drawnFrom: NameMap | null = null, answers = new Map<string, Answer>(), guesses: ReturnType<typeof suggester> | null = null;
   /** Changes when the list or a hand change does. */
-  const stamp = () => [ADDRESSES, "edits.json"].map((f) => (existsSync(join(folder, f)) ? statSync(join(folder, f)).mtimeMs : 0)).join();
+  const stamp = () => [ADDRESSES, "edits.json", GOOGLE].map((f) => (existsSync(join(folder, f)) ? statSync(join(folder, f)).mtimeMs : 0)).join();
   function read() {
     const now = stamp();
     if (now === built) return;
     const mine: Own[] = corrected(folder).map((p) => ({ ...p, sure: true })), changed = new Set(mine.map((p) => p.id));
     const file = join(folder, ADDRESSES), theirs = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Own[]) : [];
-    all = [...theirs.filter((k) => !changed.has(k.id)), ...mine];
+    const google = join(folder, GOOGLE), said = existsSync(google) ? (JSON.parse(readFileSync(google, "utf8")) as Answer[]) : [];
+    answers = new Map(said.map((a) => [key(a.asked, a.district), a]));
+    all = [...theirs.filter((k) => !changed.has(k.id)), ...mine, ...said.map((a) => ({ address: a.address, lat: a.lat, lon: a.lon }))];
     found = null; guesses = null; built = now;
   }
   const search = () => {
@@ -87,6 +98,12 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
       candidates?.push({ name: next.name!, match: next.match, lat: next.lat!, lon: next.lon!, taken: true, why });
       return next;
     };
+    read();
+    const said = answers.get(key(address, district));
+    // Google's answer is the right one, but not over a lane known on the street that it does not name
+    const outer = said && parse(address).lanes[0];
+    const overruled = !!outer && !fold(`${said!.name} ${said!.address}`).split(/[ /]+/).includes(outer) && !!search()?.find(address, near)?.lanes;
+    if (said && !overruled) return take({ lat: said.lat, lon: said.lon, match: exact(address, said.name) ? "building" : "street", name: said.name }, "Google", "Google's answer for this address");
     let answer = closest(spot, address, near, take);
     if (!typed) return answer;
     const meant = guess().find(address, near).map((s) => ({
