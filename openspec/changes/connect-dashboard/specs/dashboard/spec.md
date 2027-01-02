@@ -483,11 +483,11 @@ When an account or group being read is switched off or removed, the visit SHALL 
 - **THEN** it is asked nothing more within a few seconds
 
 ### Requirement: DSH-55 Reading has no timing to set
-The Schedule section SHALL offer no hours, no minutes between visits and no gap for reading accounts, and Configuration SHALL offer no rules for when a reading stops. It SHALL hold the machines' cards, run now, and after how many days listings expire.
+The dashboard SHALL offer no hours, no minutes between visits and no gap for reading accounts, and no rules for when a reading stops. The Schedule section of the Machines page is for machine jobs only. Configuration SHALL keep after how many days listings expire.
 
 #### Scenario: Configuration is opened
 - **WHEN** the owner opens Configuration
-- **THEN** there is one Schedule section, with nothing that times the reading of an account
+- **THEN** nothing there times the reading of an account
 
 ### Requirement: DSH-57 The overall status speaks only for enabled accounts
 The top-right status SHALL take running, how long ago and any warning from the accounts switched on only.

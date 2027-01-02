@@ -23,7 +23,7 @@ sequenceDiagram
 | Step | Requirements |
 | --- | --- |
 | Who may connect | FLT-01 to FLT-04 |
-| What the owner sees and decides | FLT-05 to FLT-08, FLT-18 |
+| What the owner sees and decides | FLT-05 to FLT-08, FLT-18, FLT-19 |
 | Lending jobs | FLT-09 to FLT-11 |
 | Keeping results | FLT-12 to FLT-14 |
 | Safety | FLT-15 to FLT-17 |
@@ -77,7 +77,7 @@ A paused machine SHALL finish the job it has and get no new one until resumed.
 - **THEN** it gets nothing
 
 ### Requirement: FLT-07 Schedule cards say when work runs
-The owner SHALL be able to add, change, switch off and remove cards, each with days, a start, an end and a job kind, in Hanoi time. While there is one job kind, the dashboard offers no choice of it and does not name it.
+The owner SHALL be able to add, change, switch off and remove cards, each with days, a start, an end, a job kind and a target, in Hanoi time. While there is one job kind, the dashboard offers no choice of it and does not name it.
 
 | Card | At 21:30 | At 00:30 the next day |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ The owner SHALL be able to add, change, switch off and remove cards, each with d
 - **THEN** its jobs are still handed out
 
 ### Requirement: FLT-08 Work can be run now
-The owner SHALL be able to run a job kind now for a number of hours, and to stop it.
+The owner SHALL be able to run a job kind now for a number of hours, for a target as a card has, and to stop it.
 
 #### Scenario: Two hours
 - **WHEN** the owner runs `sample` for 2 hours
@@ -174,3 +174,11 @@ The computer that runs the coordinator SHALL be on the list of machines, switche
 - **GIVEN** a waiting job and the coordinator's computer switched off
 - **WHEN** the owner switches it on
 - **THEN** it takes the job
+
+### Requirement: FLT-19 A target picks the machines
+The target of a card or a run is all machines, or those linked to one or more accounts. A targeted job SHALL be lent only to such a machine, checked at each report, and nothing about the account SHALL be sent to it.
+
+#### Scenario: One account's machine
+- **GIVEN** a card for account hai, whose machine is the laptop
+- **WHEN** another machine asks for work
+- **THEN** it gets none of this card's jobs
