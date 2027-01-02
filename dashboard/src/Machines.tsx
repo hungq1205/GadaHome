@@ -80,7 +80,7 @@ function List({ fleet, act, post }: { fleet: Fleet; act: Act; post: (what: strin
         {invite && <Invite fleet={fleet} {...invite} onClose={() => setInvite(null)} />}
         {fleet.machines.map((m) => {
           const job = fleet.jobs.find((j) => j.state === "lent" && j.machine === m.id);
-          const state = !m.online ? `Offline, last heard ${ago(m.seen, fleet.now)} ago` : m.buffer?.full ? "Buffer full, waiting to send" : job ? `Running ${job.kind}` : m.paused ? (m.self ? "Off" : "Paused") : "Idle";
+          const state = !m.online ? `Offline, last heard ${ago(m.seen, fleet.now)} ago` : m.buffer?.full ? "Buffer full, waiting to send" : job ? "Running a job" : m.paused ? (m.self ? "Off" : "Paused") : "Idle";
           return (
             <div key={m.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
               <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", m.online ? "bg-green-500" : "bg-foreground-icon-tertiary")} />
@@ -113,7 +113,7 @@ function Jobs({ fleet }: { fleet: Fleet }) {
             <div key={label}><dt className="text-body-2-regular text-text-secondary">{label}</dt><dd className="text-title-2-medium text-text-primary tabular-nums">{n}</dd></div>
           ))}
         </dl>
-        {failed.map((j) => <p key={j.id} className="px-4 py-2 text-body-2-regular break-words text-text-error-primary">{j.kind}: {j.note}</p>)}
+        {failed.map((j) => <p key={j.id} className="px-4 py-2 text-body-2-regular break-words text-text-error-primary">{j.note}</p>)}
       </Panel>
     </Shell>
   );

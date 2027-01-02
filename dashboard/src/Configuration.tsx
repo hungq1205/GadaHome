@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiErrorWarningFill, RiForbidLine, RiRefreshLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiCloudOffLine, RiForbidLine, RiRefreshLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
 import { Tick } from "./Tick";
@@ -19,7 +19,7 @@ import { Program, useProgramStates } from "./Programs";
 import { problem } from "./problem";
 import { canChoose, choose, chosen, missing, MODULES } from "./modules";
 import { actWithUndo as act, Head, Panel, Seg, Shell } from "./ui";
-import { MachineSchedule } from "./MachineSchedule";
+import { Schedule } from "./MachineSchedule";
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const accountName = (id: number | null) => db.accounts.find((a) => a.id === id)?.name ?? "No account";
@@ -355,18 +355,14 @@ function Accounts() {
   );
 }
 
-/** The main switch, with how the last visit went behind its icon. */
+/** The main switch, off for good since timed reading was removed. What went wrong last is still behind the button. */
 function Collecting() {
-  const v = db.visit, failed = v?.error, on = db.collecting;
-  const at = v ? new Date(v.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
-  const label = failed && !on ? failed.why : !on ? "Not collecting from Facebook"
-    : !v ? "Collecting from Facebook" : [`Last visit ${at}: ${v.added} new`, ...v.held, ...(failed ? [failed.why] : [])].join(". ");
-  const Icon = failed ? RiErrorWarningFill : on ? RiDownloadCloud2Line : RiCloudOffLine;
+  const failed = db.visit?.error, label = "Timed reading was removed, so no account is read";
   return (
     <span className="flex items-center gap-1">
       <Hint label={label} className="gap-2">
-        <Icon role="img" aria-label={label} className={cx("size-5", failed ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary")} />
-        <Switch aria-label="Collect from Facebook" isSelected={on} onChange={(x) => change(() => { db.collecting = x; })} />
+        <RiCloudOffLine role="img" aria-label={label} className="size-5 text-foreground-icon-tertiary" />
+        <Switch aria-label="Collect from Facebook" isSelected={false} isDisabled />
       </Hint>
       {failed && <DetailsButton onPress={() => showDetail(failed)} />}
     </span>
@@ -414,11 +410,6 @@ export function Configuration() {
   const num = (label: string, value: number, set: (v: number) => void, unit = "", least = 1) => (
     <Line label={label}><span className="flex items-center gap-2"><NumberField aria-label={label} size="small" className="w-32" fieldClassName={fieldClass} minValue={least} value={value} onChange={(v) => change(() => set(v || least))} /><span className="w-10 text-body-2-regular text-text-secondary">{unit}</span></span></Line>
   );
-  const hour = (label: string, key: "from" | "to", from: number, to: number) => (
-    <Line label={label}><span className="flex items-center gap-2"><Select aria-label={label} className="w-32" selectedKey={String(db[key])} onSelectionChange={(k) => change(() => { db[key] = +k!; })}>
-      {Array.from({ length: to - from + 1 }, (_, i) => <SelectItem key={from + i} id={String(from + i)}>{String(from + i).padStart(2, "0")}:00</SelectItem>)}
-    </Select><span className="w-10" /></span></Line>
-  );
   return (
     <>
       <Head title="Configuration">
@@ -426,7 +417,7 @@ export function Configuration() {
       </Head>
       <Groups />
       <Modules />
-      <div className="grid gap-4 md:max-xl:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <Accounts />
         <Shell title="Stop reading after"><Panel className="divide-y divide-border-button-default">
           {num("Known posts in a row", db.stop.known, (v) => { db.stop.known = v; })}
@@ -434,15 +425,11 @@ export function Configuration() {
           {num("Posts", db.stop.posts, (v) => { db.stop.posts = v; })}
           {num("Post age", db.stop.age, (v) => { db.stop.age = v; }, "days")}
         </Panel></Shell>
-        <Shell title="Schedule"><Panel className="divide-y divide-border-button-default">
-          {num("Every", db.every, (v) => { db.every = v; }, "min")}{num("Gap", db.gap, (v) => { db.gap = v; }, "sec", 0)}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
-          {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
-        </Panel></Shell>
-        <Shell title="Display"><Panel className="divide-y divide-border-button-default">
-          <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
-        </Panel></Shell>
       </div>
-      <MachineSchedule />
+      <Schedule>{num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}</Schedule>
+      <Shell title="Display"><Panel>
+        <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
+      </Panel></Shell>
     </>
   );
 }

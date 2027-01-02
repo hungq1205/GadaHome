@@ -77,7 +77,7 @@ A paused machine SHALL finish the job it has and get no new one until resumed.
 - **THEN** it gets nothing
 
 ### Requirement: FLT-07 Schedule cards say when work runs
-The owner SHALL be able to add, change, switch off and remove cards, each with days, a start, an end and a job kind, in Hanoi time.
+The owner SHALL be able to add, change, switch off and remove cards, each with days, a start, an end and a job kind, in Hanoi time. While there is one job kind, the dashboard offers no choice of it and does not name it.
 
 | Card | At 21:30 | At 00:30 the next day |
 | --- | --- | --- |

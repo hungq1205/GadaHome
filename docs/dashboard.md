@@ -17,7 +17,9 @@ posted, and the choice is not kept. A post with no time of posting goes last.
 
 ## Collecting
 
-`server/collect.ts` runs a visit while the switch is on. Makeshift: the reader of Facebook is a script outside this
+`server/collect.ts` holds the reading of accounts. Timed reading was removed (the owner's ask, 2027-01-03): the server starts
+no visit by itself, and the switch in Configuration is off and disabled (DSH-38). The visit code stays, used by tests;
+checking a marked account still works. What follows says how a visit goes. Makeshift: the reader of Facebook is a script outside this
 repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its own `config.yaml`.
 
 - Asks for the newest posts first, five seconds between requests, and ends a group at known or old posts.
@@ -30,8 +32,7 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
 - The Log page folds the last 600 entries by visit: new posts for each account and group, why each group ended,
   and errors with what was answered. Switches and checks stand between the visits. The server writes it. Rows are ticked and deleted as posts are,
   with Undo and no trash; a visit under way cannot be ticked. Words stand behind icons.
-- A gap can be set, in seconds: rest after a visit ends before the next begins, none by default. Switching something off
-  during a visit starts it over without waiting.
+- No hours, minutes or gap can be set any more (DSH-55). Saved ones stay in the state file and start nothing.
 - New posts go to `facebook-posts-new.json`. Nothing reads them yet, so they wait.
 - Photos are shown straight from their links, so the viewer's browser asks Facebook's picture servers. The
   links stop opening after a while; the owner chose this over saving copies. The feed gives at most five of an
@@ -44,6 +45,8 @@ repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its
   keeps the link, so nothing starts crawling by itself.
 - Decision, 1 January 2027: the owner asked for collecting to work and to be paused with the switch. It replaces
   the stop of 31 December 2026. Passed over: collecting only by hand.
+- Decision, 3 January 2027: the owner chose to remove timed reading rather than keep From, To, Every and Gap beside the
+  machines' cards, which do not drive the reader. It replaces the decision of 1 January.
 
 It is not yet in the architecture test, which reads live specs only; `dashboard/server/requirements.test.ts`
 checks its requirements until the specs go live.
@@ -95,6 +98,7 @@ checks its requirements until the specs go live.
 
 ## Not tested
 
+- DSH-55 Reading has no timing to set: what the page leaves out; checked in the browser
 - DSH-53 The page refreshes itself: a timer in the page; checked in the browser
 - DSH-51 The owner can refresh a page: a button on the page; checked in the browser
 - DSH-45 A missing photo is crossed out: what a box looks like; checked by eye in the browser

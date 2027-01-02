@@ -6,8 +6,8 @@ coordinator, at hours the owner sets, without losing results while the coordinat
 
 ## What Changes
 - A new module `fleet`: a coordinator, and a worker package that installs on Ubuntu or Windows with a one-time code.
-- A Machines page in the dashboard: machines, their state, pause and remove. Schedule cards and "run now" are on
-  the Configuration page.
+- A Machines page in the dashboard: machines, their state, pause and remove. Schedule cards and "run now" are in
+  the Schedule section of the Configuration page.
 - One built-in job kind, `sample`, which makes up records. It proves the whole path.
 - A script that takes one AWS machine from creation to shutdown with the `sample` job.
 
