@@ -548,9 +548,9 @@ The Map tab SHALL show, from the owner's own list, only gyms, schools, markets, 
 - **WHEN** the list holds an office and a pharmacy
 - **THEN** only the pharmacy is shown
 
-### Requirement: DSH-68 A home with no more than a district gets a point from the list
-A home found no closer than its district SHALL get its point from the addresses of the owner's list and of places added by hand, shown as exact only when the address itself is known.
+### Requirement: DSH-68 The map search and the list answer as one
+An address SHALL be looked up in the map and in the owner's list together: the map's areas and streets, the list's house numbers and named places, shown as exact only when the address itself is known, and each entry keeping its source.
 
-#### Scenario: A house number near a known one
-- **WHEN** the list knows number 20 of a street and a home is at number 24
-- **THEN** the point is at number 20, shown as somewhere on the street
+#### Scenario: A neighbourhood the list does not cover
+- **WHEN** only a neighbourhood's name is asked and the list has one stray pin of that name
+- **THEN** the answer is the area the map's names share, or nothing, never the pin

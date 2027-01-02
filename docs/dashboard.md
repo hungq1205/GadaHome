@@ -73,8 +73,11 @@ checks its requirements until the specs go live.
 - An address is compared by its parts: house number, ngõ, ngách, street. Numbers must be right; a street's name may lack accents or have a letter or two wrong.
 - It answers how close it got: the house, a number near it, the lane, or the street. Only the first is shown as exact. Two streets of one name with nothing to tell them apart give no answer.
 - It knows every address of the list, of any kind, and what was added or moved on the Map tab.
-- It is used for a home found no closer than its district, and alone as the "Your list" version of Address to map. Only that version also finds a place by its name.
-- With the collected posts of 2027-01-02, homes with no point went from 471 to 231, and homes with only a district from 124 to 55. Where a street was already found, the list's point was 0.3 km away at the middle and over 0.7 km for one in five.
+- The map and the list answer as one, in every version of Address to map (the owner's ask, 2027-01-02). A street or area the map found gives way only to a numbered address of the list. The separate "Your list" version is gone. The list is never written into the map's data.
+- The list is not trusted on its own for a street with fewer than five addresses: stray pins carry any name ("Cổ Nhuế" was one, in Ô Chợ Dừa). A place is found by its name only in the search box, and not by a pin whose address is a location code.
+- A misspelling must keep how each word starts, but for sounds written for one another (tr/ch, s/x).
+- A neighbourhood no single name stands for is placed where most of the map's names holding its words lie.
+- With the collected posts of 2027-01-02, homes with no point went from 471 to 209, and homes with only a district from 124 to 54.
 - Not checked: the new points against the real places. The list covers central Hanoi only.
 
 ## Not tested

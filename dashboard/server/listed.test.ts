@@ -17,7 +17,9 @@ async function made(t: { after: (f: () => void) => void }) {
   writeFileSync(join(dir, "hanoi_places.csv"), ["name,address,lat,lng,cid,categories,rating,reviews,hours",
     row("1", "Nhà thuốc Mẫu", "Pharmacy; Drug store", "10 P. Ví Dụ, Ba Đình, Hà Nội 10000, Vietnam", 21.035, "4.5"),
     row("2", "Nhà thuốc Mẫu", "Pharmacy", "10 P. Ví Dụ, Ba Đình, Hà Nội", 21.0351),
-    row("3", "Văn phòng Thử", "Corporate office; Cafe", "20 P. Ví Dụ, Ba Đình, Hà Nội", 21.036)].join("\n"));
+    row("3", "Văn phòng Thử", "Corporate office; Cafe", "20 P. Ví Dụ, Ba Đình, Hà Nội", 21.036),
+    // a street is placed by five addresses or more
+    ...[2, 4, 6].map((n) => row(`v${n}`, `Văn phòng ${n}`, "Corporate office", `${n} P. Ví Dụ, Ba Đình, Hà Nội`, 21.0353))].join("\n"));
   await load(dir, "crawl", false);
   return dir;
 }
@@ -28,14 +30,20 @@ test("DSH-67 A renter's places are taken from the owner's list: other kinds are 
     [["crawl", "1", "pharmacy", "10 P. Ví Dụ, Ba Đình, Hà Nội", "Daily 8 AM–9 PM", "4.5 (12)"]]);
 });
 
-test("DSH-68 A home with no more than a district gets a point from the list: marked by how close it is", async (t) => {
-  const dir = await made(t), { better } = listed(dir);
+test("DSH-68 The map search and the list answer as one: the list's numbers, the map's areas and streets", async (t) => {
+  const dir = await made(t);
+  const lanes = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`Ngõ ${i} Đường Làng Mẫu`, [[21.06 + i / 10000, 105.78]] as [number, number][]]));
+  const { better } = listed(dir, () => ({ streets: lanes, buildings: {}, places: {} }));
   const none = { lat: null, lon: null, match: "none" as const, name: null }, district = { lat: 21.036, lon: 105.82, match: "district" as const, name: "Ba Đình" };
-  const got = (address: string, spot: Parameters<typeof better>[0] = none) => { const s = better(spot, address, "Ba Đình"); return [s.match, s.lat]; };
+  const got = (address: string, spot: Parameters<typeof better>[0] = none, where: string | null = "Ba Đình") => { const s = better(spot, address, where); return [s.match, s.lat]; };
   assert.deepEqual(got("20 phố Ví Dụ"), ["building", 21.036]);                  // an office's address counts too
   assert.deepEqual(got("24 vi du", district), ["street", 21.036]);              // an estimate, not the place
   assert.deepEqual(got("5 Không Có", district), ["district", 21.036]);
-  assert.deepEqual(got("20 phố Ví Dụ", { ...district, match: "street" }), ["street", 21.036]);   // a closer answer stays
+  const street = { lat: 21.0355, lon: 105.8, match: "street" as const, name: "Phố Ví Dụ" };
+  assert.deepEqual(got("20 phố Ví Dụ", street), ["building", 21.036]);          // the map's street, the list's number
+  assert.deepEqual(got("phố Ví Dụ", street), ["street", 21.0355]);              // without a number the map's answer stays
+  assert.deepEqual(got("20 phố Ví Dụ", { ...street, match: "building" }), ["building", 21.0355]);
+  assert.equal(got("Làng_Mẫu", none, null)[0], "area");                         // a neighbourhood the list does not cover
   addPlace(dir, { kind: "gym", name: "Phòng tập Mẫu", address: "9 phố Mới", lat: 21.032, lon: 105.82 });
   assert.deepEqual(got("9 phố Mới"), ["building", 21.032]);                     // what was added by hand is searched at once
 });
