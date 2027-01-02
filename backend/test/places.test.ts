@@ -43,13 +43,19 @@ function describe() {
     assert.equal(await changePlace(db, '1', { name: 'x' }), false);
   });
 
-  // also: PLA-01 What a place is
   test('PLA-04 Hidden places are not given out: hidden by hand stays hidden, and an unknown kind never gets in', async () => {
     await changePlace(db, id, { shown: false });
     const got = await loadPlaces(db, file(school({ shown: true }), school({ source_id: 'node/3', kind: 'casino' })));
     assert.match(got.rejected[0].why, /kind/);
     assert.deepEqual([await given(), await count()], [[], 1]);
     await assert.rejects(db.query("UPDATE places SET kind = 'casino'"));
+  });
+
+  test('PLA-01 What a place is: a pharmacy from the owner\'s own list is taken', async () => {
+    const got = await loadPlaces(db, file({ ...school(), source: 'crawl', source_id: '7', kind: 'pharmacy', name: 'Nha Thuoc Vi Du', facts: { rating: '4,5' } }));
+    assert.deepEqual([got.added, got.rejected], [1, []]);
+    assert.deepEqual((await given()).map(p => [p.source, p.kind, p.facts]), [['crawl', 'pharmacy', { rating: '4,5' }]]);
+    await db.query("DELETE FROM places WHERE source = 'crawl'");
   });
 
   test('PLA-05 Places added by hand: it is given out with owner as its source, without markup', async () => {

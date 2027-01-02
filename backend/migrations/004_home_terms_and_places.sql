@@ -9,9 +9,9 @@ ALTER TABLE listings
 -- A place near homes. Never deleted, only hidden, so what a person changed can live on its own row.
 CREATE TABLE places (
   id          bigint PRIMARY KEY,                -- made from source and source_id, so a reload finds it again
-  source      text NOT NULL,                     -- 'osm', 'overture', 'owner'
+  source      text NOT NULL,                     -- 'osm', 'overture', 'crawl', 'owner'
   source_id   text NOT NULL,
-  kind        text NOT NULL CHECK (kind IN ('gym', 'school', 'market', 'coffee', 'bus')),
+  kind        text NOT NULL CHECK (kind IN ('gym', 'school', 'market', 'coffee', 'bus', 'pharmacy')),
   name        text NOT NULL,
   address     text,
   district    text,

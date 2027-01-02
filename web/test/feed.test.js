@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { feeRows, infoRows } from '../src/search/rooms.js';
 import { houseRows } from '../src/search/houses.js';
 import { homeItems, loadFiles, placeItems } from '../src/search/feed.js';
+import { KINDS } from '../src/search/places.js';
+import { PLACE_FACTS } from '../../backend/src/shared/feed.ts';
 
 const home = (more = {}) => ({ source: 'test', source_id: '1', unit: 0, kind: 'room', text: 'phong', lat: 21.04, lon: 105.78, phones: ['0900000000'], ...more });
 const homesFile = (...homes) => ({ format: 'gada-homes', version: 1, homes });
@@ -51,6 +53,13 @@ test('SEA-36 A real place shows only what is known: unknown facts stay empty, hi
   const got = placeItems(placesFile(school({ facts: { level: 'THCS' } }), school({ source_id: '2', shown: false })));
   assert.equal(got.length, 1);
   assert.deepEqual([got[0].facts, got[0].area, got[0].sample], [['THCS', null, null], '', undefined]);
+});
+
+test('SEA-36 A real place shows only what is known: every kind a file may hold has a name, an icon and a word for each fact', () => {
+  for (const [kind, facts] of Object.entries(PLACE_FACTS)) {
+    assert.ok(KINDS[kind]?.name && KINDS[kind].svg, kind);
+    assert.equal(KINDS[kind].facts.length, facts.length, kind);
+  }
 });
 
 test('SEA-37 Terms of the rent are shown: what is known is a row, what is not is left out, and a free fee says so', () => {
