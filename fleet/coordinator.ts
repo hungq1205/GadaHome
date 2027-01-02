@@ -20,7 +20,7 @@ const id = () => randomBytes(6).toString("hex");
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const code = () => Array.from({ length: 10 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
 
-export function coordinator(dir: string, now: () => number = Date.now, kinds: Kinds = KINDS) {
+export function coordinator(dir: string, now: () => number = Date.now, kinds: Kinds = KINDS, /** Which account? Only for cards and runs aimed at accounts. */ accountOf: (machine: string) => number | undefined = () => undefined) {
   const file = join(dir, "fleet.json"), items = join(dir, "items");
   const empty: State = { listen: "local", codes: [], machines: [], cards: [], manual: [], runs: {}, jobs: [], total: {} };
   // a file that cannot be read stops the start, so it is never written over
@@ -92,8 +92,9 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
     if (!Array.isArray(c.days) || !c.days.length || !c.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return "Pick at least one day";
     if (minutes(c.start) === null || minutes(c.end) === null) return "Give a start and an end";
     if (!Object.hasOwn(kinds, c.kind)) return "There is no such job";
-    return null;
+    return targetProblem(c.accounts ?? []);
   }
+  const targetProblem = (to: unknown) => (Array.isArray(to) && to.every((a) => Number.isInteger(a)) ? null : "Pick all, or accounts");
 
   return {
     /** A new code for one machine to join with. */
@@ -135,11 +136,16 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
       m.buffer = report.buffer;
       const open = advance(), order: Order = {};
       const leftOf = (job: Job) => open.find((w) => w.run === job.run)!.until - now();
+      const account = accountOf(m.id);
+      /** Read from the card or run as it is now, so a change of target counts at once. */
+      const aimed = (job: Job) => { const to = open.find((w) => w.run === job.run)?.accounts; return !to?.length || (account !== undefined && to.includes(account)); };
       const lend = (job: Job) => { job.state = "lent"; job.machine = m.id; m.job = job.id; };
+      // one it holds and is no longer a target of goes back to the others
+      for (const job of state.jobs) if (job.state === "lent" && job.machine === m.id && !aimed(job)) { free(job); job.state = "waiting"; job.note = "Its machine is no longer a target"; }
       if (report.job) {
         const job = state.jobs.find((j) => j.id === report.job);
         // one taken back while this machine was out of reach is its own again, unless another has it by now
-        if (job?.state === "waiting" && !m.job) lend(job);
+        if (job?.state === "waiting" && !m.job && aimed(job)) lend(job);
         if (job?.state === "lent" && job.machine === m.id) order.leftMs = leftOf(job);
         else order.stop = true;
       } else {
@@ -147,7 +153,7 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
         // finished, its results still on their way
         if (!(job && report.unsent.includes(job.id)) && !report.buffer.full) {
           // lent to it and not running: it was restarted. It gets the job again, paused or not
-          if (!job && !m.paused) job = state.jobs.find((j) => j.state === "waiting" && !report.unsent.includes(j.id));
+          if (!job && !m.paused) job = state.jobs.find((j) => j.state === "waiting" && !report.unsent.includes(j.id) && aimed(j));
           if (job) { lend(job); order.job = { id: job.id, kind: job.kind, params: job.params, leftMs: leftOf(job) }; }
         }
       }
@@ -183,7 +189,7 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
     },
     /** Adds a card, or changes the one with its id. Returns what is wrong with it. */
     card(c: Omit<Card, "id"> & { id?: string }) {
-      const next: Card = { id: c.id ?? id(), days: c.days, start: c.start, end: c.end, kind: c.kind, on: c.on !== false };
+      const next: Card = { id: c.id ?? id(), days: c.days, start: c.start, end: c.end, kind: c.kind, on: c.on !== false, ...(c.accounts !== undefined && !(Array.isArray(c.accounts) && !c.accounts.length) && { accounts: c.accounts }) };
       const wrong = cardProblem(next);
       if (wrong) return wrong;
       const i = state.cards.findIndex((x) => x.id === next.id);
@@ -193,10 +199,12 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
       return null;
     },
     dropCard(cardId: string) { state.cards = state.cards.filter((c) => c.id !== cardId); advance(); save(); },
-    runNow(kind: string, hours: number) {
+    runNow(kind: string, hours: number, accounts: number[] = []) {
       if (!Object.hasOwn(kinds, kind)) return "There is no such job";
       if (!(hours > 0 && hours <= 24)) return "Run for up to 24 hours";
-      state.manual.push({ id: id(), kind, from: now(), until: now() + hours * 3600_000 });
+      const wrong = targetProblem(accounts);
+      if (wrong) return wrong;
+      state.manual.push({ id: id(), kind, from: now(), until: now() + hours * 3600_000, ...(accounts.length && { accounts }) });
       advance();
       save();
       return null;

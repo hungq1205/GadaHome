@@ -1,4 +1,4 @@
-/** The computers that take jobs, the account each is linked to, and what came back. The coordinator in `fleet/` decides; this shows and asks. */
+/** The computers that take jobs, the account each is linked to, when they work, and what came back. The coordinator in `fleet/` decides; this shows and asks. */
 import { useState } from "react";
 import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiFileCopyLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
@@ -7,6 +7,7 @@ import { Switch } from "@/components/base/switch/switch";
 import { cx } from "@/utils/cx";
 import type { Listen } from "../../fleet/view.ts";
 import { db, linkMachine } from "./data";
+import { Schedule } from "./MachineSchedule";
 import { Hint } from "./marks";
 import { actWithUndo, Panel, Seg, Shell } from "./ui";
 import { type Act, type Fleet, useFleet } from "./useFleet";
@@ -127,6 +128,7 @@ export function Machines() {
       {fleet && (
         <>
           <List fleet={fleet} act={act} post={post} />
+          <Schedule fleet={fleet} act={act} />
           <Jobs fleet={fleet} />
         </>
       )}

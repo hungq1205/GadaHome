@@ -77,7 +77,7 @@ A paused machine SHALL finish the job it has and get no new one until resumed.
 - **THEN** it gets nothing
 
 ### Requirement: FLT-07 Schedule cards say when work runs
-The owner SHALL be able to add, change, switch off and remove cards, each with days, a start, an end and a job kind, in Hanoi time. While there is one job kind, the dashboard offers no choice of it and does not name it.
+The owner SHALL be able to add, change, switch off and remove cards, each with days, a start, an end, a job kind and a target, in Hanoi time. The target is all machines, or those linked to one or more accounts. A targeted job SHALL be lent only to such a machine, checked at each report, and nothing about the account SHALL be sent to it. While there is one job kind, the dashboard offers no choice of it and does not name it.
 
 | Card | At 21:30 | At 00:30 the next day |
 | --- | --- | --- |
@@ -89,8 +89,13 @@ The owner SHALL be able to add, change, switch off and remove cards, each with d
 - **WHEN** it is Tuesday 00:30
 - **THEN** its jobs are still handed out
 
+#### Scenario: One account's machine
+- **GIVEN** a card for account hai, whose machine is the laptop
+- **WHEN** another machine asks for work
+- **THEN** it gets none of this card's jobs
+
 ### Requirement: FLT-08 Work can be run now
-The owner SHALL be able to run a job kind now for a number of hours, and to stop it.
+The owner SHALL be able to run a job kind now for a number of hours, for a target as a card has, and to stop it.
 
 #### Scenario: Two hours
 - **WHEN** the owner runs `sample` for 2 hours

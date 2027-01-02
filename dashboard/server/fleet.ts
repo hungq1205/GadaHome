@@ -2,6 +2,11 @@
 import { hostname, platform, release } from "node:os";
 import { join } from "node:path";
 import { addresses, type Coordinator, type fleetServer, type Listen, worker } from "../../fleet/index.ts";
+import type { stateFile } from "./state.ts";
+
+/** The account linked to a machine, for cards and runs aimed at accounts. It stays with the coordinator. */
+export const accountOf = (state: Pick<ReturnType<typeof stateFile>, "read">) => (machine: string) =>
+  ((state.read().data.accounts ?? []) as { id: number; machine?: string }[]).find((a) => a.machine === machine)?.id;
 
 /** This computer takes jobs too, as a worker inside the dashboard. Its results wait in `self/` beside the list. */
 export function selfWorker(fleet: Coordinator, port: number, dir: string, signal?: AbortSignal, every?: number) {
@@ -24,7 +29,7 @@ export function fleetApi(fleet: Coordinator, net: Pick<ReturnType<typeof fleetSe
       case "remove": fleet.remove(String(b.id)); return done();
       case "card": return done(fleet.card(b));
       case "drop-card": fleet.dropCard(String(b.id)); return done();
-      case "run-now": return done(fleet.runNow(String(b.kind), Number(b.hours)));
+      case "run-now": return done(fleet.runNow(String(b.kind), Number(b.hours), b.accounts));
       case "stop-now": fleet.stopNow(String(b.id)); return done();
       case "listen": {
         if (!["local", "private", "home"].includes(b.mode)) return done("There is no such choice");

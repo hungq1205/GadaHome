@@ -19,7 +19,6 @@ import { Program, useProgramStates } from "./Programs";
 import { problem } from "./problem";
 import { canChoose, choose, chosen, missing, MODULES } from "./modules";
 import { actWithUndo as act, Head, Panel, Seg, Shell } from "./ui";
-import { Schedule } from "./MachineSchedule";
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const accountName = (id: number | null) => db.accounts.find((a) => a.id === id)?.name ?? "No account";
@@ -415,8 +414,8 @@ export function Configuration() {
       <Groups />
       <Modules />
       <Accounts />
-      <Schedule>{num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}</Schedule>
-      <Shell title="Display"><Panel>
+      <Shell title="Display"><Panel className="divide-y divide-border-button-default">
+        {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
         <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
       </Panel></Shell>
     </>
