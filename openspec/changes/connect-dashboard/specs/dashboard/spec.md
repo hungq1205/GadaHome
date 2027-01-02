@@ -576,3 +576,14 @@ An address SHALL be split into house, ngõ, ngách and street, and the numbers c
 #### Scenario: A hidden number
 - **WHEN** "ngõ 7x" is asked
 - **THEN** it is placed at the first known number from 70 to 79, as an estimate
+
+### Requirement: DSH-71 An address Google Maps was asked about lands where it answered
+Answers collected from Google Maps SHALL be kept in their own file outside Git and used for the addresses asked, except where an answer leaves out a lane known on that street. Removing the file SHALL remove their effect.
+
+#### Scenario: A looked-up address
+- **WHEN** an address with one Google answer is placed
+- **THEN** it lands on that point, shown as exact only when the answer's name has its numbers
+
+#### Scenario: An answer off the lane
+- **WHEN** the answer for "số 3 132/72" names neither 132 nor its lane and ngõ 132 is known
+- **THEN** the home is placed on ngõ 132
