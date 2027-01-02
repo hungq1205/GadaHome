@@ -28,6 +28,8 @@ const KIND: Record<PlaceKind, { label: string; icon: typeof RiBusLine; colour: s
 };
 const FACT: Record<string, string> = { hours: "Hours", monthly_fee: "Monthly fee", area: "Area", level: "Level", students: "Students", parking: "Parking", delivery: "Delivery", price: "Price", rating: "Rating", routes: "Routes", every: "Every" };
 const SOURCE = { osm: "OpenStreetMap", overture: "Overture" } as const;
+/** How a dot looks at a zoom: thousands are in sight from far away. */
+const size = (zoom: number) => ({ radius: zoom >= 17 ? 7 : Math.max(1.5, zoom - 10.5), stroke: zoom >= 15 });
 const what = (step: string) => detail("Map data", "Places", step, "");
 const box = "h-9 w-full min-w-0 rounded-2lg border border-border-button-default bg-background-secondary-default px-2.5 text-body-regular text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring";
 
@@ -57,9 +59,10 @@ function Field({ label, value, onSave }: { label: string; value: string; onSave:
 export function MapTab() {
   const [list, setList] = useState<Row[]>([]), [sources, setSources] = useState<Sources | null>(null);
   const [kinds, setKinds] = useState<string[]>([...PLACE_KINDS]), [hidden, setHidden] = useState(false), [q, setQ] = useState("");
+  const drawn = useRef(new Map<Row, L.CircleMarker>()), placeOf = useRef(new WeakMap<L.Layer, Row>()), canvas = useRef<L.Canvas>(null);
   const [on, setOn] = useState<string | null>(null), [mode, setMode] = useState<"add" | "merge" | null>(null), [draft, setDraft] = useState<[number, number] | null>(null);
   const [name, setName] = useState(""), [kind, setKind] = useState<PlaceKind>("coffee"), [moved, setMoved] = useState(0);
-  const at = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), dots = useRef<L.LayerGroup>(null), pin = useRef<L.LayerGroup>(null);
+  const at = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), dots = useRef<L.FeatureGroup>(null), pin = useRef<L.LayerGroup>(null);
 
   const read = async () => {
     const r = await ask<{ places: Row[]; sources: Sources }>("/collected/places", what("Reading the places"));
@@ -97,8 +100,9 @@ export function MapTab() {
     if (await change(from, { into: keyOf(into) })) toast("Merged", { status: "success", actions: [{ label: "Undo", onClick: () => { void change(from, { into: null }); } }] });
     setMode(null); setOn(keyOf(into));
   };
-  const pick = useRef<(p: Row) => void>(() => {}), tap = useRef<(at: [number, number]) => void>(() => {});
-  pick.current = (p) => {
+  const pick = useRef<(p: Row, at?: [number, number]) => void>(() => {}), tap = useRef<(at: [number, number]) => void>(() => {});
+  pick.current = (p, point) => {
+    if (mode === "add" && point) return setDraft(point);
     if (mode === "merge" && chosen && keyOf(p) !== keyOf(chosen)) return void merge(chosen, p);
     setDraft(null); setMode(null); setOn(keyOf(p));
   };
@@ -106,30 +110,31 @@ export function MapTab() {
 
   useEffect(() => {
     const m = (map.current = streetMap(at.current!, [21.0285, 105.835], 13));
-    dots.current = L.layerGroup().addTo(m); pin.current = L.layerGroup().addTo(m);
-    m.on("moveend", () => setMoved((n) => n + 1)).on("click", (e) => tap.current([e.latlng.lat, e.latlng.lng]));
-    const size = new ResizeObserver(() => m.invalidateSize()); size.observe(at.current!);
-    return () => { size.disconnect(); m.remove(); };
+    canvas.current = L.canvas({ padding: 0.2, tolerance: 3 });
+    const layer = (dots.current = L.featureGroup().addTo(m));
+    pin.current = L.layerGroup().addTo(m);
+    // one tooltip and one click for all the dots; a dot under the pointer does not stop a place being added there
+    layer.bindTooltip((d) => document.createTextNode(placeOf.current.get(d)?.name ?? "") as unknown as HTMLElement);
+    layer.on("click", (e) => { const { propagatedFrom: d, latlng } = e as L.LeafletMouseEvent & { propagatedFrom: L.Layer }; pick.current(placeOf.current.get(d)!, [latlng.lat, latlng.lng]); });
+    m.on("zoomend", () => { const look = size(m.getZoom()); for (const d of drawn.current.values()) d.setStyle(look).setRadius(look.radius); });
+    m.on("click", (e) => tap.current([e.latlng.lat, e.latlng.lng]));
+    const watch = new ResizeObserver(() => m.invalidateSize()); watch.observe(at.current!);
+    const marks = drawn.current;
+    return () => { watch.disconnect(); m.remove(); marks.clear(); };
   }, []);
 
-  // what is in view: dots when close or few, and otherwise one number for each patch of the screen
-  const canvas = useRef<L.Canvas>(null);
+  // every place is its own dot, smaller from farther away; drawn on one canvas, and only what changed is redrawn
   useEffect(() => {
-    const m = map.current!, layer = dots.current!;
-    layer.clearLayers();
-    const bounds = m.getBounds().pad(0.1), seen = shown.filter((p) => bounds.contains([p.lat, p.lon]));
-    const dot = (p: Row) => L.circleMarker([p.lat, p.lon], { renderer: (canvas.current ??= L.canvas({ padding: 0.2 })), radius: 6, weight: 1.5, color: "#fff", fillColor: KIND[p.kind].colour, fillOpacity: hidden ? 0.45 : 1 })
-      .bindTooltip(document.createTextNode(p.name) as unknown as HTMLElement).on("click", (e) => { L.DomEvent.stopPropagation(e); pick.current(p); }).addTo(layer);
-    if (m.getZoom() >= 17 || seen.length <= 300) return void seen.forEach(dot);
-    const cells = new Map<string, Row[]>();
-    for (const p of seen) { const x = m.latLngToLayerPoint([p.lat, p.lon]), k = `${Math.floor(x.x / 64)}:${Math.floor(x.y / 64)}`, c = cells.get(k); if (c) c.push(p); else cells.set(k, [p]); }
-    for (const c of cells.values()) {
-      if (c.length === 1) { dot(c[0]); continue; }
-      const middle: [number, number] = [c.reduce((s, p) => s + p.lat, 0) / c.length, c.reduce((s, p) => s + p.lon, 0) / c.length];
-      L.marker(middle, { title: `${c.length} places`, icon: L.divIcon({ className: "", iconSize: [34, 34], html: `<span style="display:grid;place-items:center;width:34px;height:34px;border-radius:99px;background:#1f2937;color:#fff;font-size:12px;border:2px solid #fff">${c.length}</span>` }) })
-        .on("click", () => m.setView(middle, m.getZoom() + 2)).addTo(layer);
+    const m = map.current!, layer = dots.current!, now = new Set(shown), look = size(m.getZoom());
+    for (const [p, d] of drawn.current) if (!now.has(p)) { layer.removeLayer(d); drawn.current.delete(p); }
+    for (const p of shown) {
+      if (drawn.current.has(p)) continue;
+      const d = L.circleMarker([p.lat, p.lon], { renderer: canvas.current!, ...look, weight: 1.5, color: "#fff", fillColor: KIND[p.kind].colour, fillOpacity: hidden ? 0.45 : 1, bubblingMouseEvents: false });
+      drawn.current.set(p, d); placeOf.current.set(d, p); layer.addLayer(d);
     }
-  }, [shown, moved, hidden]);
+    // the few gyms and markets stay on top of the thousands of others
+    for (const [p, d] of drawn.current) if (p.kind === "gym" || p.kind === "market") d.bringToFront();
+  }, [shown, hidden]);
 
   // the chosen place, or the one being added, as a pin that can be dragged
   useEffect(() => {

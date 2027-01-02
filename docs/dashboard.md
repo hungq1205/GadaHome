@@ -63,6 +63,7 @@ checks its requirements until the specs go live.
 - `server/places.py` reads gyms, schools, markets, cafés and bus stops of Hanoi from a map file: OpenStreetMap with `osmium` (the map engine's Python), Overture with `pyarrow`. Load reads the files the map engine has; Update downloads a newer one first.
 - What was read and the hand changes (`edits.json`) are in `collected/places/`. Changes are laid over each reading by `source` and `source_id`, so they survive it.
 - Unnamed places are left out, and Overture ones it is under 70 % sure of. The same name and kind within 60 m is taken once. Nearby duplicates with different names are merged by hand.
+- Every place is its own dot, never grouped (the owner's ask, 2027-01-02): one canvas, smaller dots from farther away.
 - Not checked: Update (the download), and whether the places are really there.
 
 ## Not tested

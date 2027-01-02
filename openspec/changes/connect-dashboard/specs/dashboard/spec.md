@@ -528,7 +528,7 @@ Posts SHALL be filterable by kind, price, area, bedrooms, contract length, what 
 - **THEN** a post is listed only if one of its homes has both
 
 ### Requirement: DSH-65 Nearby places can be corrected by hand
-The Map tab SHALL show gyms, schools, markets, coffee shops and bus stops from OpenStreetMap and Overture, and let the owner add, move, edit, hide and merge them, each correction outliving an update of the map.
+The Map tab SHALL show gyms, schools, markets, coffee shops and bus stops from OpenStreetMap and Overture, each as its own marker, and let the owner add, move, edit, hide and merge them, each correction outliving an update of the map.
 
 #### Scenario: An update after a correction
 - **WHEN** a renamed place is read again from a newer map
