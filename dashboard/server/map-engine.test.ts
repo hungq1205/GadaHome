@@ -1,6 +1,7 @@
 /** The locator that asks the local map engine, on made-up answers in the engine's own form. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Candidate } from "../../backend/src/modules/locator/index.ts";
 import { createEngineLocator, engineProblem } from "./map-engine.ts";
 
 const f = (name: string, type: string, lat: number, lon: number, more = {}) => ({ geometry: { coordinates: [lon, lat] as [number, number] }, properties: { name, type, ...more } });
@@ -48,4 +49,16 @@ test("a house number is not read as the name of a numbered street", async () => 
 test("a house number the map lacks takes the engine's estimate on that street", async () => {
   const find = engine(f("Đường Thụy Khuê", "street", 21.044, 105.819), f("Gần số 207 Đường Thụy Khuê", "house", 21.0435, 105.82, { near: true }));
   assert.equal((await find("số 211 Thuỵ Khuê", null)).name, "Gần số 207 Đường Thụy Khuê");
+});
+
+test("DSH-29 The address search can be tried: the chosen result comes first and each other says why it lost", async () => {
+  const find = engine(f("Đường số 9", "street", 21.08, 105.89), f("Chợ Ví Dụ", "marketplace", 21.03, 105.8), f("Cầu Đuống", "street", 21.07, 105.9), f("Phố Ví Dụ", "street", 21.031, 105.8));
+  const all: Candidate[] = [];
+  assert.equal((await find("đường Ví Dụ", null, undefined, all)).name, "Phố Ví Dụ");
+  assert.deepEqual(all.map((c) => [c.name, c.taken, c.why]), [
+    ["Phố Ví Dụ", true, "The whole address is this name"],
+    ["Chợ Ví Dụ", false, "Phố Ví Dụ matches the address better"],
+    ["Đường số 9", false, "Its name is not in the address"],
+    ["Cầu Đuống", false, "Its name is not in the address"],                // "Đuống" is not "đường"
+  ]);
 });

@@ -127,8 +127,8 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
     const near = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
     const take: Take = (next, from, why) => {
       note?.(from, `${why}: ${next.name}`);
-      for (const c of candidates ?? []) c.taken = false;
-      candidates?.push({ name: next.name!, match: next.match, lat: next.lat!, lon: next.lon!, taken: true, why });
+      for (const c of candidates ?? []) if (c.taken) { c.taken = false; c.why = `Less exact than ${next.name}, which was found after it`; }
+      candidates?.unshift({ name: next.name!, match: next.match, lat: next.lat!, lon: next.lon!, taken: true, why });
       return next;
     };
     read();
@@ -154,7 +154,7 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
       && (!guess().has(answer.name!, address) || (top.spot.match === "street" && !/\d/.test(address) && /^\d/.test(answer.name!)))));
     if (missed) {
       answer = take(top.spot, "Closest name", top.why);
-      mark(candidates?.at(-1), top.hit);
+      mark(candidates?.[0], top.hit);
     }
     for (const m of missed ? meant.slice(1) : meant) {
       if (candidates?.some((c) => fold(c.name) === fold(m.spot.name) && km([c.lat, c.lon], [m.spot.lat, m.spot.lon]) <= 1)) continue;
