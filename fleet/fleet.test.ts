@@ -159,7 +159,7 @@ test("FLT-07 Schedule cards say when work runs: added, changed, switched off and
   assert.deepEqual(s.fleet.view().cards, []);
 });
 
-test("FLT-07 Schedule cards say when work runs: one aimed at an account goes only to its machine", async () => {
+test("FLT-19 A target picks the machines: one aimed at an account goes only to its machine", async () => {
   const links = new Map<string, number>(), { fleet } = await setup(monday("10:00"), (m) => links.get(m));
   const one = fleet.join(fleet.invite().code, "one", "test")!.id, two = fleet.join(fleet.invite().code, "two", "test")!.id;
   links.set(two, 7);

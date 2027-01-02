@@ -57,11 +57,11 @@ function ScheduleCard({ fleet, card, act }: { fleet: Fleet; card: Card & { open:
         <Target fleet={fleet} value={card.accounts} onChange={(accounts) => save({ accounts })} />
         <Switch aria-label="Card on" isSelected={card.on} onChange={(on) => save({ on })} />
         <div className="flex min-w-60 flex-1 items-center gap-2">
-          {(["start", "end"] as const).map((k) => <input key={k} type="time" aria-label={k === "start" ? "From" : "To"} value={times[k]} onChange={(e) => setTimes({ ...times, [k]: e.target.value })} onBlur={() => { if (times[k] && times[k] !== card[k]) save({ [k]: times[k] }); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cx(box, "w-0 flex-1 max-sm:px-1")} />)}
+          {(["start", "end"] as const).map((k) => <input key={k} type="time" aria-label={k === "start" ? "From" : "To"} value={times[k]} onChange={(e) => setTimes({ ...times, [k]: e.target.value })} onBlur={() => { if (times[k] && times[k] !== card[k]) save({ [k]: times[k] }); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cx(box, "w-0 flex-1 sm:max-w-36 max-sm:px-1 max-sm:[&::-webkit-calendar-picker-indicator]:hidden")} />)}
           <button type="button" aria-label="Days" aria-expanded={shown} onClick={() => setShown(!shown)} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
             <RiArrowDownSLine className={cx("size-5 transition-transform", shown && "rotate-180")} aria-hidden />
           </button>
-          <Hint label="Remove this card"><Button size="small" variant="secondary" iconOnly aria-label="Remove this card" leadingIcon={RiDeleteBinLine} onClick={() => void act("drop-card", { id: card.id })} /></Hint>
+          <span className="ms-auto flex"><Hint label="Remove this card"><Button size="small" variant="secondary" iconOnly aria-label="Remove this card" leadingIcon={RiDeleteBinLine} onClick={() => void act("drop-card", { id: card.id })} /></Hint></span>
         </div>
       </div>
       {shown && <div className="flex gap-1" role="group" aria-label="Days">
@@ -88,7 +88,7 @@ export function Schedule({ fleet, act }: { fleet: Fleet; act: Act }) {
   return (
     <Shell title="Schedule" side={<Button size="small" leadingIcon={RiAddLine} onClick={add}>Add card</Button>}>
       <Panel className="flex flex-col gap-3 p-3">
-        {fleet.cards.length > 0 && <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">{fleet.cards.map((c) => <ScheduleCard key={`${c.id} ${c.start} ${c.end}`} fleet={fleet} card={c} act={act} />)}</div>}
+        {fleet.cards.length > 0 && <div className="flex flex-col gap-3">{fleet.cards.map((c) => <ScheduleCard key={`${c.id} ${c.start} ${c.end}`} fleet={fleet} card={c} act={act} />)}</div>}
         {!fleet.cards.length && <p className="px-1 text-body-regular text-text-secondary">No card, so no machine job starts by itself.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-body-medium text-text-primary">Run now</span>
