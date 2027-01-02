@@ -87,6 +87,24 @@ Whole post text given to each system, as the worst case. Number of posts that go
 - Many "looking for" posts do name real places, the ones the writer wants. No geocoder can tell those from an offer. The
   step that reads the post has to keep them out, and the address search should only get the address of an offer.
 
+## Does the learned splitter matter?
+
+Today + venues, with the CRF splitter or with cuts at commas and dashes only. All 1,424 addresses, against today's
+search. "Fixed" means the pin moved to within 150 m of Google's answer; "broken" means it moved out.
+
+| Parts come from | Fixed | Broken |
+| --- | --- | --- |
+| Commas and dashes | 16 | 15 |
+| CRF splitter | 17 | 1 |
+
+- The splitter's gain is mostly in not looking up a street or a ward as if it were a shop's name.
+- For an address that names only a building or landmark, plain cuts do nearly as well.
+- It changes about 1% of addresses. It also makes mistakes, such as cutting a building's name in two.
+
+**Google's answers.** 157 of the 1,424 do not repeat the number or name asked. Some are plainly another place, in
+another district. One of the splitter's 17 "fixes" follows such a wrong answer. Leaving all 157 out does not change the
+order of the systems.
+
 ## What limits these numbers
 
 - Google's answer is not the ground truth of a home.
@@ -98,7 +116,8 @@ Whole post text given to each system, as the worst case. Number of posts that go
 
 ## If promoted
 
-- It needs the splitter while the search runs. The splitter is Python and is not in the repository.
+- It needs the splitter while the search runs (see above for what plain cuts lose). The splitter is Python and is not in
+  the repository.
 - It needs the places list. The backend's Locator does not have it; the dashboard's search does.
 - A larger gain is already there for the backend: today's dashboard search puts 65% within 150 m, the backend's 30%.
 
