@@ -8,6 +8,7 @@ import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
 import type { Card } from "../../fleet/schedule.ts";
 import type { Listen, View } from "../../fleet/view.ts";
+import { db } from "./data";
 import { Hint } from "./marks";
 import { Panel, Seg, Shell } from "./ui";
 import { ago } from "./when";
@@ -87,12 +88,14 @@ function List({ fleet, act, post }: { fleet: Fleet; act: Act; post: (what: strin
         {invite && <Invite fleet={fleet} {...invite} onClose={() => setInvite(null)} />}
         {fleet.machines.map((m) => {
           const job = fleet.jobs.find((j) => j.state === "lent" && j.machine === m.id);
+          const account = db.accounts.find((a) => a.machine === m.id);
           const state = !m.online ? `Offline, last heard ${ago(m.seen, fleet.now)}` : m.buffer?.full ? "Buffer full, waiting to send" : job ? `Running ${job.kind}` : m.paused ? "Paused" : "Idle";
           return (
             <div key={m.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
               <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", m.online ? "bg-green-500" : "bg-foreground-icon-tertiary")} />
               <span className="flex min-w-0 flex-col"><span className="truncate text-body-medium text-text-primary">{m.name}</span><span className="truncate text-body-2-regular text-text-secondary">{m.os}</span></span>
               <span className="me-auto ms-2 text-body-regular text-text-primary">{state}{m.paused && job ? ", paused after it" : ""}</span>
+              {account && <a href={`#configuration/account/${account.id}`} className="text-body-2-regular text-text-secondary underline-offset-2 hover:underline">{account.name}, no crawling</a>}
               {!!m.buffer?.bytes && <Hint label="Waiting on its disk to be sent"><span className="text-body-2-regular text-text-secondary tabular-nums">{size(m.buffer.bytes)} of {size(m.buffer.limit)}</span></Hint>}
               {asked === m.id
                 ? <span className="flex items-center gap-2"><Button size="small" onClick={() => { setAsked(null); void act("remove", { id: m.id }); }}>Remove</Button><Button size="small" variant="secondary" onClick={() => setAsked(null)}>Keep</Button></span>

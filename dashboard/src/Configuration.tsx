@@ -9,7 +9,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Switch } from "@/components/base/switch/switch";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
-import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef, undoable } from "./data";
+import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, linkMachine, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef, undoable } from "./data";
 import { DetailsButton } from "./ErrorDetail";
 import { showDetail } from "./errors";
 import { Hint } from "./marks";
@@ -307,8 +307,34 @@ function usePointedAt() {
   }, []);
   return lit;
 }
+/** The machines of the Machines page, or null where the page is served without them. */
+function useMachines() {
+  const [machines, setMachines] = useState<{ id: string; name: string }[] | null>(null);
+  useEffect(() => {
+    const load = () => fetch("/collected/fleet").then((r) => (r.ok ? r.json() : null)).then((v: { machines?: { id: string; name: string }[] } | null) => setMachines(v?.machines ?? null)).catch(() => {});
+    void load();
+    const t = setInterval(load, 10_000);
+    return () => clearInterval(t);
+  }, []);
+  return machines;
+}
+/** The one machine an account is tied to. Only free machines are offered, and a tied account does not crawl. */
+function MachineSelect({ account, machines }: { account: (typeof db.accounts)[number]; machines: { id: string; name: string }[] }) {
+  const taken = new Set(db.accounts.filter((a) => a.id !== account.id).map((a) => a.machine));
+  const gone = account.machine && !machines.some((m) => m.id === account.machine);
+  return (
+    <div className="flex items-center gap-2 pb-2 ps-10">
+      <Select aria-label={`Machine of ${account.name}`} size="sm" className="w-48 max-w-full" selectedKey={account.machine ?? "none"} onSelectionChange={(k) => act(k === "none" ? `${account.name} unlinked, it can crawl again` : `${account.name} linked, it does not crawl`, () => { linkMachine(account.id, k === "none" ? null : String(k)); })}>
+        {[<SelectItem key="none" id="none">No machine</SelectItem>,
+          ...(gone ? [<SelectItem key={account.machine} id={account.machine!}>Removed machine</SelectItem>] : []),
+          ...machines.filter((m) => !taken.has(m.id)).map((m) => <SelectItem key={m.id} id={m.id}>{m.name}</SelectItem>)]}
+      </Select>
+      {account.machine && <span className="flex items-center gap-1 text-body-2-regular text-text-secondary"><RiForbidLine className="size-4 shrink-0" aria-hidden />No crawling</span>}
+    </div>
+  );
+}
 function Accounts() {
-  const [edit, setEdit] = useState<number | "new" | null>(null), lit = usePointedAt();
+  const [edit, setEdit] = useState<number | "new" | null>(null), lit = usePointedAt(), machines = useMachines();
   return (
     <Shell title="Accounts" side={<Button size="small" leadingIcon={RiAddLine} onClick={() => setEdit("new")}>Add</Button>}><Panel className="divide-y divide-border-button-default">
       {edit === "new" && <div className="p-2"><AccountForm onClose={() => setEdit(null)} /></div>}
@@ -316,7 +342,8 @@ function Accounts() {
         const n = db.strategy === "Assigned" ? liveGroups().filter((g) => g.owner === a.id).length : 0;
         if (edit === a.id) return <div key={a.id} className="p-2"><AccountForm id={a.id} onClose={() => setEdit(null)} /></div>;
         return (
-          <div key={a.id} data-account={a.id} className={cx("flex min-h-14 items-center gap-1 px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
+          <div key={a.id} data-account={a.id} className={cx("px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
+          <div className="flex min-h-14 items-center gap-1">
             <Avatar size="sm" initials={a.name[0].toUpperCase()} />
             <span className={cx("ms-2 min-w-0 truncate text-body-medium", a.on ? "text-text-primary" : "text-text-tertiary")}>{a.name}</span>
             <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && !db.refused[a.user] && count(n, "group")}</span>
@@ -324,6 +351,8 @@ function Accounts() {
             <IconButton label={`Edit ${a.name}`} icon={RiPencilLine} onClick={() => setEdit(a.id)} />
             <IconButton label={`Remove ${a.name}`} icon={RiDeleteBinLine} onClick={() => act(n ? `Account removed, ${count(n, "group")} paused` : "Account removed", () => removeAccount(a.id))} />
             <Switch className="ms-1.5" aria-label={`Enable ${a.name}`} isSelected={a.on} onChange={(v) => act(`${a.name} ${v ? "enabled" : "disabled"}`, () => db.accounts.forEach((x) => { if (x.id === a.id) x.on = v; }))} />
+          </div>
+          {(machines || a.machine) && <MachineSelect account={a} machines={machines ?? []} />}
           </div>
         );
       })}

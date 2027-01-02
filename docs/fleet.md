@@ -35,6 +35,8 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
   a site's limits: Meta has not given permission for that collection. The dashboard's collector is as it was.
 - 2027-01-02. Machines and cards are on a page of their own. The schedule in Configuration belongs to the old
   collector and is unchanged. Passed over: one schedule for both.
+- 2027-01-03. The owner asked to see which machine each account belongs to, with crawling blocked. This replaces "no
+  account is tied to a machine" above: an account can be linked to one machine, as a label only (`docs/dashboard.md`).
 - 2027-01-02. The design choices and what was passed over are in `openspec/changes/add-crawler-fleet/design.md`.
 
 ## Not tested

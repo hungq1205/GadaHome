@@ -17,7 +17,7 @@ import type { stateFile } from "./state.ts";
 export const NEW_POSTS = "facebook-posts-new.json";
 
 type Group = { key?: string; id: number; name: string; link: string; fid: string; on: boolean; owner: number | null; gone?: boolean };
-type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit; none when not above 0. */ timeout?: number };
+type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit; none when not above 0. */ timeout?: number; /** Tied to a machine: it does not crawl. */ machine?: string };
 export type Job = { accounts: { name: string; user: string; timeout: number; groups: { key: string; name: string; link: string; fid: string }[] }[]; limit: number; minutes: number; known_in_row: number; age_days: number; known_ids: string[]; known_texts: string[]; /** Only try whether the one account can read. */ check?: boolean };
 export type Line = { post?: { post_id: string; text: string; author_name?: string | null; created_time?: string | null; permalink?: string | null; image_urls?: string[] }; group?: string; at?: string; held?: string; read?: string; why?: string; stop?: string; network?: boolean; account?: string; ok?: boolean; reading?: string; new?: number };
 /** Runs the reader: every line it prints goes to `line`. Resolves when it has ended, with its exit code. */
@@ -61,6 +61,7 @@ export function plan(data: Record<string, unknown>, posts: Collected[]) {
     const a = strategy === "Round robin" ? accounts[i % accounts.length] : accounts.find((x) => x.id === (strategy === "Single" ? data.single : g.owner));
     if (!a) return void held.push(`${g.name}: no account reads it`);
     // its groups wait for it: no other account takes them over
+    if (a.machine) return void held.push(`${g.name}: account ${a.name} is linked to a machine, so it does not crawl`);
     if (refused[a.user]) return void held.push(`${g.name}: account ${a.name} is blocked`);
     const link = g.link || g.key || "";
     // a number the page made up while it could not ask Facebook is not the group's
@@ -249,6 +250,7 @@ export function collector(dir: string, state: ReturnType<typeof stateFile>, read
       const { data } = state.read();
       const account = ((data.accounts as Account[] | undefined) ?? []).find((a) => a.user === user);
       if (!account) return { ok: false, why: "There is no such account" };
+      if (account.machine) return { ok: false, why: "It is linked to a machine, so it does not crawl" };
       if (off || checking) return { ok: false, why: "Wait until the reading now under way has ended" };
       const all = [...readList(join(dir, "facebook-posts-merged.json")), ...readList(file)];
       // its own groups first, then any: the page of a group is where an account is tried
