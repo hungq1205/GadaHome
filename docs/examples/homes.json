@@ -1,0 +1,30 @@
+{
+  "format": "gada-homes",
+  "version": 1,
+  "homes": [
+    {
+      "source": "example", "source_id": "post-1", "unit": 0, "kind": "room",
+      "lat": 21.0362, "lon": 105.7906, "place_match": "street",
+      "posted_at": "2027-01-01T08:00:00+07:00",
+      "address": "Ngõ 1 Đường Ví Dụ", "district": "Cầu Giấy",
+      "price_from": 3500000, "area_m2": 25, "furnishing": "full",
+      "private_bathroom": true, "private_kitchen": true, "parking_fee": 0, "contract_months": 6,
+      "lease_takeover": false, "short_stay": false,
+      "electricity": 4000, "water": 100000, "water_per": "person",
+      "phones": ["0900000000"],
+      "post_url": null, "poster_url": null,
+      "text": "Bài ví dụ, không có thật. Cho thuê phòng khép kín, có bếp riêng.",
+      "photos": []
+    },
+    {
+      "source": "example", "source_id": "post-2", "unit": 0, "kind": "house",
+      "lat": 21.0628, "lon": 105.8302, "place_match": "area",
+      "posted_at": "2027-01-01T09:30:00+07:00",
+      "district": "Tây Hồ",
+      "price_from": 15000000, "bedrooms": 3, "floors": 3, "car_access": "door", "motorbike_parking": true,
+      "phones": ["0900000001"],
+      "text": "Bài ví dụ, không có thật. Cho thuê nhà nguyên căn 3 tầng.",
+      "photos": []
+    }
+  ]
+}

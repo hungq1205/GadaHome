@@ -1,5 +1,16 @@
+import { RiFlaskLine } from "@remixicon/react";
+import { ErrorDetail } from "./ErrorDetail";
+import { Log } from "./Log";
+import { Playground } from "./Playground";
+import { RiDeleteBinLine, RiArrowDownLine, RiArrowUpLine } from "@remixicon/react";
+import { between, byDay, trashPosts, unsure } from "./data";
+import { Tick } from "./Tick";
+import { Trash } from "./Trash";
+import { TimePick } from "./TimePick";
+import { ANY, byHour, byTime, describe, inTime, nextOrder, type Order, written } from "./when";
+import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiMapLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine, RiHistoryLine, RiDownload2Line } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import { Counter } from "@/components/base/badges/counter";
 import { Button } from "@/components/base/buttons/button";
@@ -15,12 +26,20 @@ import { Empty, Head, Panel, ScopeSelect, Seg, Shell } from "./ui";
 import { Thumb } from "./Photos";
 import { Detail } from "./Detail";
 import { ExportPosts } from "./ExportPosts";
+import { ExportTab } from "./ExportTab";
+import { MapTab } from "./MapTab";
+import { asked as filtering, NONE, passes } from "./filter";
+import { PostFilter } from "./PostFilter";
 import { Hint, KindIcon, listingMarks, type Mark, MarkIcon, Marks, MARKS, postMarks } from "./marks";
 
 const NAV = [
   { id: "overview", label: "Overview", icon: RiDashboardLine },
   { id: "posts", label: "Posts", icon: RiArticleLine },
   { id: "review", label: "Review", icon: RiInboxLine },
+  { id: "playground", label: "Playground", icon: RiFlaskLine },
+  { id: "log", label: "Log", icon: RiHistoryLine },
+  { id: "map", label: "Map", icon: RiMapLine },
+  { id: "export", label: "Export", icon: RiDownload2Line },
   { id: "configuration", label: "Configuration", icon: RiSettings3Line },
 ];
 const QUEUES: Queue[] = ["Doubtful", "Reported", "Hidden"];
@@ -33,15 +52,13 @@ const go = (page: string, sub = "") => { const to = page + (sub && `/${sub}`); r
 /* --------------------------------------------------------------- Overview */
 
 function Overview() {
-  const [kind, setKind] = useState<"Room" | "House">("Room");
+  const [kind, setKind] = useState<"Room" | "House">("Room"), [by, setBy] = useState<"Days" | "Hours">("Hours");
   const ids = scopeIds();
   const recent = db.posts.filter((p) => p.day < 14 && inScope(p, ids)), ls = all().filter((x) => x.post.day < 14 && inScope(x.post, ids));
   const live = ls.filter((x) => x.l.status === "Published").length;
-  const days = Array.from({ length: 14 }, (_, i) => 13 - i).map((d) => {
-    const ps = recent.filter((p) => p.day === d), n = (s: string) => ps.filter((p) => !p.waiting).flatMap((p) => p.listings).filter((l) => l.status === s).length;
-    return { d, posts: ps.length, live: n("Published"), held: n("Review"), hidden: n("Hidden") };
-  });
-  const top = Math.max(1, ...days.map((d) => d.live + d.held + d.hidden));
+  const bars = by === "Days" ? byDay(recent).map((d) => ({ ...d, key: String(d.d), name: dayName(d.d), tick: String(dayOf(d.d).getDate()), thin: d.d % 2 === 1 }))
+    : byHour(db.posts.filter((p) => inScope(p, ids))).map((h, i) => ({ ...h, key: h.at, name: `${h.hour}:00`, tick: h.hour, thin: i % 2 === 0 }));
+  const top = Math.max(1, ...bars.map((d) => d.live + d.held + d.hidden + d.waiting));
   const count = collected(14, ids), today = collected(1, ids);
   const open = all().filter((x) => inScope(x.post, ids)).filter((x) => ["Doubtful", "Reported"].includes(queueOf(x.l) ?? ""));
   const why = [...new Set(open.flatMap((x) => (x.l.report ? [whyOf(x.l)] : doubts(x.l).map((c) => c.reason))))]
@@ -61,7 +78,7 @@ function Overview() {
       <Head title="Overview"><span className="text-body-regular text-text-secondary">{dayName(13)} – {dayName(0)}</span><ScopeSelect /></Head>
       <Shell>
         <Panel className="grid grid-cols-2 gap-px bg-border-button-default sm:grid-cols-3 xl:grid-cols-6 [&>*]:bg-background-primary-default">
-          {stat("Collected", count.total, `+${today.total}`)}
+          {stat("Crawled", count.total, `+${today.total}`)}
           {stat("New posts", count.fresh, `+${today.fresh}`)}
           {stat("Duplicates", count.copies)}
           {stat("Updates", count.updates)}
@@ -70,18 +87,18 @@ function Overview() {
         </Panel>
       </Shell>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Shell title="Listings by day">
+        <Shell title={by === "Days" ? "Listings by day" : "Listings by hour"} side={<Seg label="By" value={by} options={["Hours", "Days"] as const} onChange={setBy} />}>
           <Panel className="p-4 pt-6">
-            <div className="flex h-56 items-stretch gap-1 sm:gap-2">
-              {days.map((d) => (
-                <TooltipTrigger key={d.d}>
-                  <AriaButton aria-label={`${dayName(d.d)}: ${d.live} published, ${d.held} held, ${d.hidden} hidden`} className="group flex min-w-0 flex-1 cursor-default flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+            <div className={cx("flex h-56 items-stretch", by === "Days" ? "gap-1 sm:gap-2" : "gap-0.5 sm:gap-1")}>
+              {bars.map((d) => (
+                <TooltipTrigger key={d.key}>
+                  <AriaButton aria-label={`${d.name}: ${d.live} published, ${d.held} held, ${d.hidden} hidden, ${d.waiting} not processed`} className="group flex min-w-0 flex-1 cursor-default flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
                     <span className="flex w-full flex-1 flex-col justify-end gap-0.5">
-                      {([["hidden", "bg-foreground-icon-tertiary"], ["held", "bg-chart-8"], ["live", "bg-accent-500 group-hover:bg-accent-600"]] as const).map(([k, c]) => d[k] > 0 && <i key={k} className={cx("w-full rounded-sm first:rounded-t-lg last:rounded-b-lg", c)} style={{ height: `${(d[k] / top) * 100}%` }} />)}
+                      {([["waiting", "bg-accent-500/30"], ["hidden", "bg-foreground-icon-tertiary"], ["held", "bg-chart-8"], ["live", "bg-accent-500 group-hover:bg-accent-600"]] as const).map(([k, c]) => d[k] > 0 && <i key={k} className={cx("w-full rounded-sm first:rounded-t-lg last:rounded-b-lg", c)} style={{ height: `${(d[k] / top) * 100}%` }} />)}
                     </span>
-                    <span className={cx("text-caption-1-regular text-text-secondary tabular-nums", d.d % 2 && "max-sm:invisible")}>{dayOf(d.d).getDate()}</span>
+                    <span className={cx("text-caption-1-regular text-text-secondary tabular-nums", d.thin && "max-sm:invisible")}>{d.tick}</span>
                   </AriaButton>
-                  <Tooltip>{dayName(d.d)}: {d.live} published, {d.held} to review{d.hidden > 0 && `, ${d.hidden} hidden`}</Tooltip>
+                  <Tooltip>{d.name}: {d.live} published, {d.held} to review{d.hidden > 0 && `, ${d.hidden} hidden`}{d.waiting > 0 && `, ${d.waiting} posts not processed`}</Tooltip>
                 </TooltipTrigger>
               ))}
             </div>
@@ -206,51 +223,105 @@ function Compare() {
 
 const FILTERS = ["All", "Published", "Review", "Expired", "No listing", "Waiting", "Failed"] as const;
 const inFilter = (p: Post, f: (typeof FILTERS)[number]) =>
-  f === "All" || (f === "Waiting" ? !!p.waiting : f === "Failed" ? !!p.failed : !p.waiting && !p.failed && (f === "No listing" ? !p.listings.length : p.listings.some((l) => (f === "Review" ? ["Doubtful", "Reported"].includes(queueOf(l) ?? "") : l.status === f))));
+  f === "All" || (f === "Waiting" ? !!p.waiting : f === "Failed" ? !!p.failed : !p.waiting && !p.failed && (f === "No listing" ? !p.listings.length : f === "Review" && unsure(p) ? true : p.listings.some((l) => (f === "Review" ? ["Doubtful", "Reported"].includes(queueOf(l) ?? "") : l.status === f))));
 const reveal = (e: HTMLElement | null) => { if (matchMedia("(min-width:40rem)").matches) e?.scrollIntoView({ block: "nearest" }); };
 function Posts() {
+  const [sel, setSel] = useState<Set<number>>(new Set()), last = useRef<string | null>(null);
   const [f, setF] = useState<(typeof FILTERS)[number]>("All"), [q, setQ] = useState(""), [open, setOpen] = useState<number | null>(null), [li, setLi] = useState(0), [n, setN] = useState(25);
-  const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)));
-  const list = base.filter((p) => inFilter(p, f)), waiting = db.posts.filter((p) => p.waiting).length;
-  const cols = "sm:grid-cols-[minmax(0,1fr)_1.5rem_7rem_6rem_1.25rem] lg:grid-cols-[minmax(0,1.6fr)_1.5rem_7.5rem_minmax(0,0.8fr)_6rem_1.25rem]";
+  const [time, setTime] = useState(ANY), [has, setHas] = useState(NONE), [asked, setAsked] = useState<number[] | null>(null), [order, setOrder] = useState<Order | null>({ by: "posted", newest: true });
+  const ids = scopeIds(), base = db.posts.filter((p) => inScope(p, ids) && plain(p.text).includes(plain(q)) && inTime(p, time) && passes(p, has));
+  const found = base.filter((p) => inFilter(p, f)), list = order ? found.sort(byTime(order)) : found, waiting = db.posts.filter((p) => p.waiting).length;
+  const cols = "sm:gap-x-3 sm:grid-cols-[minmax(0,1fr)_1.5rem_5rem_4.25rem_4.5rem_4rem_1.25rem] xl:grid-cols-[minmax(0,1.6fr)_1.5rem_7rem_minmax(0,0.8fr)_4.5rem_4.5rem_5rem_1.25rem]";
+  /** A column's heading: no arrow while it does not order the list. */
+  const heading = (by: Order["by"], label: string) => {
+    const on = order?.by === by ? order : null, Arrow = on?.newest ? RiArrowDownLine : RiArrowUpLine;
+    return (
+      <button type="button" aria-label={`${label}: ${on ? (on.newest ? "newest first" : "oldest first") : "not ordered"}`} onClick={() => { setOrder(nextOrder(order, by)); setOpen(null); setN(25); }}
+        className={cx("flex h-8 cursor-pointer items-center gap-0.5 rounded-md text-body-2-medium outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring", on ? "text-text-primary" : "text-text-secondary")}>
+        {label}{on && <Arrow className="size-4" aria-hidden />}
+      </button>
+    );
+  };
+  // only what is on screen can be deleted, never a post a filter has since hidden
+  const shown = list.slice(0, n), chosen = list.filter((p) => sel.has(p.id)).map((p) => p.id), pageTicked = shown.length > 0 && shown.every((p) => sel.has(p.id));
+  const select = (id: number, shift: boolean) => {
+    const some = shift && last.current ? between(shown.map((p) => ({ key: String(p.id), ids: [p.id] })), last.current, String(id)) : [id], on = shift || !sel.has(id);
+    setSel((s) => { const next = new Set(s); some.forEach((i) => (on ? next.add(i) : next.delete(i))); return next; });
+    last.current = String(id);
+  };
+  // what the selection was narrowed by, said before a large delete
+  const covers = [f !== "All" && f, q && `"${q}"`, db.scope !== "all" && "the chosen groups", filtering(has) > 0 && "the filter", describe(time)].filter(Boolean).join(", ") || "all posts";
+  // deletes exactly the posts counted when asked, whatever the filters match by then
+  const drop = (these = chosen) => {
+    if (these.length > 25 && !asked) return setAsked(these);
+    const undo = trashPosts(these), many = these.length;
+    setAsked(null); setSel(new Set()); last.current = null;
+    toast(many > 1 ? `${many} posts moved to the trash` : "Moved to the trash", { status: "success", actions: [{ label: "Undo", onClick: undo }] });
+  };
   return (
     <>
       <Head title="Posts">
+        {sel.size > 0 && <Button size="small" variant="secondary" leadingIcon={RiDeleteBinLine} onClick={() => drop()}>Delete {chosen.length}</Button>}
+        <Hint label="Trash"><Button size="small" variant="secondary" aria-label="Trash" leadingIcon={RiDeleteBinLine} onClick={() => go("posts", "Trash")}>{db.trash.length}</Button></Hint>
         <ExportPosts posts={list} ids={ids} />
-        {!db.auto && waiting > 0 && <Button size="small" onClick={process}>Process {waiting}</Button>}
+        {!db.auto && !db.real && waiting > 0 && <Button size="small" onClick={process}>Process {waiting}</Button>}
         <Hint label={db.auto ? "New posts are processed by themselves" : "New posts wait for you"} className="gap-2"><RiFlashlightLine className="size-5 text-foreground-icon-secondary" aria-hidden /><Switch aria-label="Process new posts by themselves" isSelected={db.auto} onChange={(v) => change(() => { db.auto = v; })} /></Hint>
       </Head>
       <div className="flex flex-wrap items-center gap-3">
         <Seg label="Status" marks={MARKS} value={f} options={FILTERS} onChange={(v) => { setF(v); setOpen(null); setN(25); }} count={(x) => base.filter((p) => inFilter(p, x)).length} />
-        <div className="ms-auto flex gap-2 max-lg:w-full">
-          <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1" />
+        <TimePick value={time} onChange={(v) => { setTime(v); setOpen(null); setN(25); }} />
+        <div className="ms-auto flex gap-2 max-lg:w-full max-sm:flex-wrap">
+            <SearchField aria-label="Search posts" placeholder="Search" size="small" value={q} onChange={setQ} className="w-56 max-lg:flex-1 max-sm:basis-full" />
           <ScopeSelect className="w-56 max-lg:flex-1" />
+          <PostFilter value={has} onChange={(v) => { setHas(v); setOpen(null); setN(25); }} />
         </div>
       </div>
       <Shell>
         <Panel className="divide-y divide-border-button-default">
-          {list.slice(0, n).map((p) => {
+          {shown.length > 0 && <div className="flex items-center ps-3"><Tick label="Select all shown" state={pageTicked ? true : chosen.length ? "some" : false} onPick={() => { setSel(new Set(pageTicked ? [] : shown.map((p) => p.id))); last.current = null; }} />
+            <div className={cx("grid min-h-10 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4", cols)}>
+              <span>{pageTicked && chosen.length < list.length && <Button size="small" variant="secondary" onClick={() => setSel(new Set(list.map((p) => p.id)))}>Select all {list.length} matching</Button>}</span>
+              <span className="flex gap-3 sm:hidden">{heading("posted", "Posted")}{heading("crawled", "Crawled")}</span>
+              <span className="max-sm:hidden" /><span className="max-sm:hidden" /><span className="max-xl:hidden" />
+              <span className="max-sm:hidden">{heading("posted", "Posted")}</span><span className="max-sm:hidden">{heading("crawled", "Crawled")}</span><span className="max-sm:hidden" /><span className="max-sm:hidden" />
+            </div>
+          </div>}
+          {shown.map((p) => {
             const l = p.waiting || p.failed ? undefined : p.listings[0], on = open === p.id, more = p.listings.length - 1;
             return (
               <div key={p.id}>
-                <button type="button" aria-expanded={on} onClick={() => { setOpen(on ? null : p.id); setLi(0); }}
-                  className={cx("grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", cols, on && "bg-background-primary-hover")}>
+                <div className="flex items-center ps-3" onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}>
+                <Tick label="Select post" state={sel.has(p.id)} onPick={(shift) => select(p.id, shift)} />
+                <button type="button" aria-expanded={on} onClick={(e) => { if (e.shiftKey) return select(p.id, true); setOpen(on ? null : p.id); setLi(0); }}
+                  className={cx("grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", cols, on && "bg-background-primary-hover")}>
                   <span className="flex min-w-0 items-center gap-3"><Thumb post={p} /><span className="flex min-w-0 flex-col">
                     <span className="truncate text-body-medium text-text-primary" lang="vi">{p.text}</span>
-                    <span className="truncate text-body-2-regular text-text-secondary">{when(p)} · {groupName(ids ? p.seen.find((s) => ids.has(s.group))!.group : p.group)}</span>
+                    <span className="truncate text-body-2-regular text-text-secondary"><span className="sm:hidden">{when(written(p))} · </span>{groupName(ids ? p.seen.find((s) => ids.has(s.group))!.group : p.group)}</span>
                   </span></span>
                   <span className="text-body-regular text-text-secondary max-sm:hidden">{!p.waiting && !p.failed && <KindIcon kind={p.kind} />}</span>
                   <span className="text-end text-body-medium text-text-primary tabular-nums max-sm:hidden">{l ? priceOf(l) : ""}{l && more > 0 && <span className="ms-1.5 text-text-secondary">+{more}</span>}</span>
-                  <span className="truncate text-body-regular text-text-primary max-lg:hidden">{l ? (l.f.address?.v as string) : ""}</span>
+                  <span className="truncate text-body-regular text-text-primary max-xl:hidden">{l ? (l.f.address?.v as string) : ""}</span>
+                  <span className="text-body-2-regular text-text-secondary tabular-nums max-sm:hidden">{p.posted ? when(p.posted) : ""}</span>
+                  <span className="text-body-2-regular text-text-secondary tabular-nums max-sm:hidden">{when(p)}</span>
                   <span className="flex items-center gap-1 sm:justify-end">{p.seen.some((s) => s.changed) && <MarkIcon m={MARKS.Updated} className="size-4.5" />}{p.seen.some((s, i) => !s.changed && i < p.seen.length - 1) && <MarkIcon m={MARKS.Duplicate} className="size-4.5" />}<Marks marks={postMarks(p)} /></span>
                   <RiArrowDownSLine className={cx("size-5 text-foreground-icon-tertiary transition-transform max-sm:hidden", on && "rotate-180")} aria-hidden />
                 </button>
-                {on && <div ref={reveal} className="scroll-my-4 bg-background-secondary-default p-2 sm:h-[min(42rem,calc(100dvh-7rem))] sm:min-h-[26rem]"><Detail post={p} listing={li} onListing={setLi} actions={p.failed ? <Button size="small" onClick={() => change(() => { p.failed = false; p.waiting = true; })}>Retry</Button> : l && p.listings[li] && queueOf(p.listings[li]) ? <Button size="small" variant="secondary" onClick={() => { db.why = ""; go("review", `${queueOf(p.listings[li])}/${p.listings[li].id}`); }}>Open in review</Button> : undefined} /></div>}
+                </div>
+                {on && <div ref={reveal} className="scroll-my-4 bg-background-secondary-default p-2 sm:h-[min(42rem,calc(100dvh-7rem))] sm:min-h-[26rem]"><Detail post={p} listing={li} onListing={setLi} actions={p.failed ? <Button size="small" onClick={() => change(() => { p.failed = false; p.waiting = true; })}>Retry</Button> : l && p.listings[li] && queueOf(p.listings[li]) ? <Button size="small" variant="secondary" onClick={() => { db.why = ""; go("review", `${queueOf(p.listings[li])}/${p.listings[li].id}`); }}>Open in review</Button> : unsure(p) ? <Hint label={p.doubt!}><Button size="small" variant="secondary" onClick={() => change(() => { p.checked = true; })}>Checked</Button></Hint> : undefined} /></div>}
               </div>
             );
           })}
           {!list.length && <Empty />}
         </Panel>
+        <ModalOverlay isOpen={!!asked} onOpenChange={(v) => { if (!v) setAsked(null); }} isDismissable className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+          <Modal className="w-full max-w-sm">
+            <Dialog aria-label="Delete posts" className="flex flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-4 outline-none">
+              <p className="text-body-semibold text-text-primary">Delete {asked?.length} posts?</p>
+              <p className="text-body-regular text-text-secondary">{covers}</p>
+              <div className="flex justify-end gap-2"><Button size="small" variant="secondary" onClick={() => setAsked(null)}>Cancel</Button><Button size="small" onClick={() => drop(asked!)}>Delete {asked?.length}</Button></div>
+            </Dialog>
+          </Modal>
+        </ModalOverlay>
         {list.length > n && <div className="flex justify-center p-2 pt-3"><Button variant="secondary" size="small" onClick={() => setN(n + 25)}>More</Button></div>}
       </Shell>
     </>
@@ -360,14 +431,14 @@ export default function App() {
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
-  useEffect(() => { if (!db.auto) return; const t = setTimeout(() => { if (db.auto && db.posts.some((p) => p.waiting)) process(); }, 6000); return () => clearTimeout(t); }, [db.auto]);
+  useEffect(() => { if (!db.auto || db.real) return; const t = setTimeout(() => { if (db.auto && db.posts.some((p) => p.waiting)) process(); }, 6000); return () => clearTimeout(t); }, [db.auto]);
   const page = NAV.some((n) => n.id === at[0]) ? at[0] : "overview";
   const items = NAV.map(({ id, label, icon: Icon }) => {
     const on = id === page, n = id === "review" ? todo() : 0;
     return (
       <a key={id} href={`#${id}`} aria-current={on ? "page" : undefined}
-        className={cx("flex h-9 items-center gap-2 rounded-2lg px-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring max-lg:h-12 max-lg:flex-1 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-caption-1-medium", on ? "bg-linear-to-b from-accent-500 to-accent-600 text-text-white shadow-nav-selected" : "text-text-secondary hover:bg-background-secondary-hover")}>
-        <Icon className={cx("size-5 shrink-0", !on && "text-foreground-icon-secondary")} aria-hidden /><span>{label}</span>
+        className={cx("flex h-9 items-center gap-2 rounded-2lg px-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring max-lg:h-12 max-lg:min-w-0 max-lg:flex-auto max-lg:px-0.5 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-caption-1-medium", on ? "bg-linear-to-b from-accent-500 to-accent-600 text-text-white shadow-nav-selected" : "text-text-secondary hover:bg-background-secondary-hover")}>
+        <Icon className={cx("size-5 shrink-0", !on && "text-foreground-icon-secondary")} aria-hidden /><span className={cx(!on && "max-sm:sr-only")}>{label}</span>
         {n > 0 && <Counter color={on ? "primary" : "neutral"} className="ms-auto max-lg:hidden">{n}</Counter>}
       </a>
     );
@@ -381,11 +452,12 @@ export default function App() {
           <div className="mt-auto flex items-center justify-between ps-2"><span className="text-body-2-regular text-text-secondary">{!db.real && "Sample data"}</span><ThemeToggle appearance="sidebar-segmented" /></div>
         </div>
       </aside>
-      <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]")}>
+      <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]", page === "playground" && "h-dvh min-h-[34rem] gap-3")}>
         <div className="flex items-center justify-between lg:hidden"><span className="text-title-3-semibold text-text-primary">Gada</span><ThemeToggle appearance="segmented" /></div>
-        {page === "overview" ? <Overview /> : page === "posts" ? <Posts /> : page === "review" ? <Review sub={at.slice(1)} /> : <Configuration />}
+        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : page === "log" ? <Log /> : page === "map" ? <MapTab /> : page === "export" ? <ExportTab /> : <Configuration />}
       </main>
-      <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-border-button-default bg-background-primary-default p-2 lg:hidden">{items}</nav>
+      <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-0.5 border-t border-border-button-default bg-background-primary-default p-1.5 lg:hidden">{items}</nav>
+      <ErrorDetail />
       <Toaster position="bottom-left" limit={1} />
     </div>
   );

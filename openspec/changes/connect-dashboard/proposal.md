@@ -4,6 +4,7 @@
 On 2026-12-31 the owner put export first.
 
 - **Now:** the dashboard exports posts to a file, and runs at port 3000 on the owner's computer without the backend.
+- **Now, second round:** the owner sets a point by clicking a map instead of typing coordinates, and chooses in Configuration which version each module uses.
 - **Later:** the GadaHome database is one of the places posts can be exported to, through an application in between that takes the data in. Another platform would be one more.
 - **Paused:** everything below that reads from or writes to the database. The backend part of Posts and Overview is written on the branch `claude/connect-posts` and is not in use.
 
@@ -21,7 +22,7 @@ The owner's dashboard is in `dashboard/` and runs on made-up data. The backend a
 | Locator | | | |
 | Dashboard | its own spec, export | reads and writes through the backend instead of made-up data | the made-up data, once nothing uses it |
 
-Not in this change: collecting from Facebook, which is stopped; looking up a group's name on Facebook; reading posts by itself (Extractor); more doubt checks; finding reworded duplicates; sign-in; the public map.
+Not in this change: reading Facebook in this repository (a makeshift reader beside it does that, see docs/dashboard.md); looking up a group's name on Facebook; reading posts by itself (Extractor); more doubt checks; finding reworded duplicates; sign-in; the public map.
 
 ## Capabilities
 

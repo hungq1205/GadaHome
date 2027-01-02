@@ -20,6 +20,12 @@
 !/reports/
 !/crawler/
 !/extractor/
+!/geocoder/
+
+# geocoder: code only, never a list of addresses
+/geocoder/*
+!/geocoder/*.ts
+!/geocoder/package.json
 
 # crawler: code only
 /crawler/*
@@ -63,3 +69,6 @@ __pycache__/
 
 # posts exported from the dashboard
 gada-posts-*
+
+# homes and places fed to the website: they hold phone numbers and post text
+/web/public/data/

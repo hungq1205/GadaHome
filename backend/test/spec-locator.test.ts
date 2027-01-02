@@ -66,7 +66,12 @@ test('LOC-22 No invented points: A point from the map', () => {
   const { lat, lon } = locate('phố Dài', null);
   assert.ok([21.000, 21.004, 21.012].includes(lat!) && lon === 105.8);
 });
-test('LOC-23 The middle point of a name: A street with three points', () => assert.equal(locate('phố Dài', null).lat, 21.004));
+test('LOC-23 The middle point of a name: A street with three points', () => {
+  assert.equal(locate('phố Dài', null).lat, 21.004);
+  // a street is pinned half way between its ends, not where most of its points are
+  const bunched = createLocator({ streets: { 'Phố Lệch': [21.000, 21.001, 21.002, 21.008, 21.012].map((lat): [number, number] => [lat, 105.8]) }, buildings: {}, places: {} });
+  assert.equal(bunched('phố Lệch', null).lat, 21.008);
+});
 test('LOC-24 Points are in Hanoi: The shipped map data', async () => {
   const map = JSON.parse(await readFile(new URL('extractor/address-rules/geo.json', root), 'utf8'));
   const points = Object.values(map as Record<string, Record<string, [number, number][]>>).flatMap(group => Object.values(group)).flat();

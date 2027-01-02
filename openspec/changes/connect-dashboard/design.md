@@ -67,6 +67,37 @@ Passed over: counting from `raw_posts` alone. It has one row for each post, so a
 ### Real posts come from files while the database is off
 The dashboard's own small server reads the collected posts and their readings from a folder outside the repository, and gives them only to a page of the same computer. Changes by hand are kept in the browser. Passed over: putting the posts in the build, because a copy of the build would carry names and phone numbers.
 
+### A person clicks the point, nobody types it
+The point comes from the address. One button looks the address up again, and one opens a map to click. When an address is not found the old point stays, but after an edit it belongs to the earlier address, so the listing waits for a person. A point set by hand is not moved by a later edit of the address, only by the button.
+
+The map is OpenStreetMap's, drawn with Leaflet as on the public site. OpenStreetMap is asked for the pictures of the part in view and is given no address and no post. Its free server is for light use, which one owner's clicks are. Passed over: Google Maps, which needs a key.
+
+### Versions of a module are chosen in Configuration
+The architecture note keeps a version folder only where a swap is expected, which was the Locator and the web modules. On 2026-12-31 the owner asked to choose the version of every module. So each module the dashboard uses has a list of versions in `dashboard/src/modules.ts`:
+
+| Module | Can be chosen | Listed, cannot run yet |
+| --- | --- | --- |
+| Extraction | saved labels | LFM3 1.7B (`extractor/`), not connected |
+| Address to map | map names (the backend's Locator); the local map engine while it runs | |
+| Duplicates | exact copies | similar words (`extractor/dedupe/`), not connected |
+| Pipeline | collected files | the backend, its database is off |
+| Exporter | file | GadaHome database, switched off |
+
+Only versions that exist are listed, and one that cannot run cannot be chosen, so no choice does nothing. If the chosen one stops running, the first that runs takes over and a mark says so. The backend's modules keep their shape until the backend is connected; then this choice moves there and a second version gets its own folder.
+
+### The map engine is asked by the dashboard's server
+The engine is pull request 1 and is not merged. It is a program of its own with a map, an address search and routes; only the address search is used here. The Locator may not contact another program (LOC-25), so the code that asks it is in `dashboard/server/map-engine.ts`, and it accepts only an address of this computer.
+
+Known from reading its code, not yet from running it:
+- It wants every word of a question in one place's name, so a whole address finds nothing. The dashboard asks part by part.
+- It gives one middle point for all streets of the same name. Where a name exists in several parts of the city, that point can be on none of them. The dashboard drops it when it is outside the known district; without a district it cannot tell.
+- Its setup scripts are for Windows.
+
+### A password before other devices
+On 2026-12-31 the owner forwarded port 3000 to open the dashboard from elsewhere. The posts hold names and phone numbers, so listening beyond this computer is tied to a password: with none set there is no way in. A small server of our own gives out the built page and the data requests only, so no project file can be reached. The owner sets the password in a terminal; a hash is kept outside the repository.
+
+Not solved: it is plain http, so whoever controls the network on the way can read the password and the posts. Passed over for now: https, which needs a domain name or a certificate every device is told to trust; a private network such as Tailscale, which is safer but has to be installed on each device.
+
 ### Two rules instead of one
 Listings gets a rule for publishing by itself (point, price, contact) and one for what the owner may publish (point, contact). Passed over: one rule with a flag, which hides which case is meant.
 

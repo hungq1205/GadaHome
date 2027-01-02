@@ -1,32 +1,30 @@
 import { useEffect, useState } from "react";
-import { RiAddLine, RiMapPin2Line, RiExternalLinkLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiArrowGoBackLine, RiMapPinAddLine, RiAddLine, RiFocus3Line, RiExternalLinkLine } from "@remixicon/react";
 import { InputBase, TextField } from "@/components/base/input/input";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
 import { Hint, listingMarks, MarkIcon, Marks, MARKS, postMarks } from "./marks";
 import { Photos } from "./Photos";
-import { findSpot } from "./collected";
-import { before, change, dayName, db, money, type Def, doubts, FIELDS, groupName, KINDS, type Listing, locate, parseMoney, parsePoint, recheck, setKind, addListing, type Kind, type Post, type Value, when } from "./data";
+import { MapPicker } from "./MapPicker";
+import { Precision } from "./Precision";
+import { detailOf, find, hasPlace, search } from "./place";
+import { DetailsButton } from "./ErrorDetail";
+import { detail, showDetail } from "./errors";
+import { problem } from "./problem";
+import { before, change, dayName, db, defsFor, money, type Def, doubts, groupName, KINDS, type Listing, parseMoney, readRows, recheck, setKind, addListing, changed, revert, trashPosts, type Kind, type Post, type Value, when } from "./data";
 
 export const fieldClass = "bg-background-secondary-default";
 
 function setField(l: Listing, d: Def, v: Value) {
+  const place = d.key === "address" || d.key === "district";
   change(() => {
     if (v === null) delete l.f[d.key];
     else l.f[d.key] = { v, by: true };
-    if (d.key === "address" && !db.real) { l.at = v ? locate(String(v)) : undefined; l.match = l.at ? "Street" : "None"; }
-    if (!db.real || !["address", "district"].includes(d.key)) recheck(l);
+    if (!place) recheck(l);
   });
-  // A corrected place moves the point. The newest answer wins, and with none the listing is not on the map.
-  if (db.real && (d.key === "address" || d.key === "district")) {
-    const of = () => [l.f.address?.v ?? null, l.f.district?.v ?? null] as [string | null, string | null], asked = String(of());
-    void findSpot(...of()).then((s) => {
-      if (asked !== String(of())) return;
-      if (!s) return void toast("The address could not be looked up", { status: "error" });
-      change(() => { l.at = s.lat !== null && s.lon !== null ? [s.lat, s.lon] : undefined; l.match = (s.match[0].toUpperCase() + s.match.slice(1)) as Listing["match"]; recheck(l); });
-    });
-  }
+  // a corrected place moves the point, unless a person put it there
+  if (place && !l.picked) void find(l, true).then((r) => { if (r === "failed") problem("The address could not be looked up", detailOf(l)!); });
 }
 
 function Row({ d, l, old, doubt, hot, setHot }: { d: Def; old?: Value; l: Listing; doubt: boolean; hot: boolean; setHot: (k: string | null) => void }) {
@@ -101,28 +99,43 @@ export function PostText({ post, i, l, hot, setHot }: { post: Post; i: number; l
   );
 }
 
+const small = "grid size-9 shrink-0 cursor-pointer place-items-center rounded-2lg border border-border-button-default bg-background-secondary-default text-foreground-icon-secondary outline-none hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-default disabled:opacity-45";
 function PointRow({ l, doubt }: { l: Listing; doubt: boolean }) {
-  const show = l.at ? l.at.join(", ") : "";
-  const address = l.f.address?.v as string | undefined;
-  const [text, setText] = useState(show), [bad, setBad] = useState(false);
-  const note = bad ? "Not in Hanoi" : !l.at && address && (db.real || !locate(address)) ? "Address not found" : "";
-  const save = () => {
-    if (text === show) return setBad(false);
-    const at = parsePoint(text);
-    if (text.trim() && !at) return setBad(true);
-    change(() => { l.at = at ?? undefined; l.match = at ? "Building" : "None"; recheck(l); });
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const locateIt = async () => {
+    const was = { at: l.at, match: l.match, picked: l.picked, lost: l.lost, status: l.status };
+    setBusy(true);
+    const r = await find(l);
+    setBusy(false);
+    if (r === "moved" && String(was.at) !== String(l.at)) toast("Point moved to the address", { status: "success", actions: [{ label: "Undo", onClick: () => change(() => Object.assign(l, was)) }] });
+    else if (r === "none") problem(l.at ? "Address not found, the point stays" : "Address not found", detailOf(l)!);
+    else if (r === "failed") problem("The address could not be looked up", detailOf(l)!);
+  };
+  // why there is no point: asked again when nothing is kept, without moving anything
+  const why = async () => {
+    const d = detailOf(l) ?? (await search(l)).detail;
+    if (d) showDetail(d);
   };
   return (
     <div data-field="match" className={cx("rounded-2lg ps-3 pe-1", doubt && "bg-status-yellow-background/50 ring-1 ring-inset ring-chart-8")}>
       <div className="flex min-h-11 items-center gap-3">
-      <span className="flex w-32 shrink-0 items-center gap-1.5 text-body-regular text-text-secondary @max-sm:w-22"><RiMapPin2Line className="size-4 @max-sm:hidden" />Map point</span>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-        {l.at && <span className="text-body-2-regular text-text-secondary @max-sm:hidden">{l.match}</span>}
-        {l.at && <a href={`https://www.google.com/maps?q=${l.at.join(",")}`} target="_blank" rel="noreferrer" aria-label="Open map" className="rounded-sm text-foreground-icon-secondary outline-none hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiExternalLinkLine className="size-4.5" /></a>}
-        <TextField aria-label="Map point" size="small" className="w-40 min-w-0" fieldClassName={fieldClass} value={text} onChange={setText} onBlur={save} onKeyDown={(e) => { if (e.key === "Enter" && text !== show) save(); else e.continuePropagation(); }}><InputBase placeholder="Lat, long" /></TextField>
+        <span className="w-32 shrink-0 text-body-regular text-text-secondary @max-sm:w-22">Map point</span>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+          <Hint label="Find the address"><button type="button" aria-label="Find the address" disabled={busy || !hasPlace(l)} onClick={locateIt} className={small}><RiFocus3Line className="size-4.5" /></button></Hint>
+          <Hint label="Pick on the map">
+            <button type="button" aria-label={`Pick on the map, now ${l.at ? (l.picked ? "picked" : l.match) : "not detected"}`} onClick={() => setOpen(true)} className="flex h-9 w-40 cursor-pointer items-center gap-2 rounded-2lg border border-border-button-default bg-background-secondary-default px-2.5 text-body-regular text-text-primary outline-none hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+              {l.at ? <Precision match={l.picked ? "Picked" : l.match} /> : <RiMapPinAddLine className="size-4.5 shrink-0 text-chart-8" aria-hidden />}<span className="truncate">{l.at ? (l.picked ? "Picked" : l.match) : "Not detected"}</span>
+            </button>
+          </Hint>
+        </div>
       </div>
-      </div>
-      {note && <p role="alert" className="pe-2 pb-2 text-end text-body-2-regular text-text-error-primary">{note}</p>}
+      {hasPlace(l) && (l.lost || (l.match === "None" && !l.unset)) && (
+        <div className="flex items-center justify-end gap-1 pb-1">
+          <p role="alert" className="text-body-2-regular text-text-error-primary">Address not found</p>
+          <DetailsButton onPress={why} />
+        </div>
+      )}
+      <MapPicker l={l} open={open} onClose={() => setOpen(false)} />
     </div>
   );
 }
@@ -145,7 +158,7 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
   const [added, setAdded] = useState<string[]>([]);
   const l = post.waiting || post.failed ? undefined : post.listings[listing];
   useEffect(() => setAdded([]), [l?.id]);
-  const defs = FIELDS[post.kind], bad = l ? doubts(l).map((c) => c.field) : [], many = post.listings.length > 1;
+  const defs = l ? defsFor(post.kind, l) : [], bad = l ? doubts(l).map((c) => c.field) : [], many = post.listings.length > 1;
   const main = ["price_from", "address", "phone"];
   const shown = l ? defs.filter((d) => l.f[d.key] || main.includes(d.key) || added.includes(d.key)) : [];
   const rest = l ? defs.filter((d) => !shown.includes(d) && d.key !== "price_to") : [];
@@ -167,8 +180,12 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
             {post.listings.map((x, i) => <RoomTab key={x.id} l={x} name={many ? String(i + 1) : ""} on={i === listing} onPick={() => onListing(i)} />)}
             <button type="button" title={`Add ${KINDS[post.kind].toLowerCase()}`} aria-label={`Add ${KINDS[post.kind].toLowerCase()}`} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring max-sm:size-10" onClick={() => { change(() => addListing(post)); onListing(post.listings.length - 1); }}><RiAddLine className="size-4.5" /></button>
           </div>}
+          <Hint label="Delete" className="ms-auto"><button type="button" aria-label="Delete post" onClick={() => { const undo = trashPosts([post.id]); toast("Moved to the trash", { status: "success", actions: [{ label: "Undo", onClick: undo }] }); }} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiDeleteBinLine className="size-4.5" /></button></Hint>
+          {changed(post) && (
+            <Hint label="Back to the first reading"><button type="button" aria-label="Back to the first reading" onClick={() => { const undo = revert(post); onListing(0); toast("Back to the first reading", { status: "success", actions: [{ label: "Undo", onClick: undo }] }); }} className="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"><RiArrowGoBackLine className="size-4.5" /></button></Hint>
+          )}
           {!post.waiting && !post.failed && (
-            <Select aria-label="Kind" size="sm" className="ms-auto w-28 shrink-0" selectedKey={post.kind} onSelectionChange={(k) => { if (k !== post.kind) move(k as Kind); }}>
+            <Select aria-label="Kind" size="sm" className="w-28 shrink-0" selectedKey={post.kind} onSelectionChange={(k) => { if (k !== post.kind) move(k as Kind); }}>
               {(Object.keys(KINDS) as Kind[]).map((k) => <SelectItem key={k} id={k}>{KINDS[k]}</SelectItem>)}
             </Select>
           )}
@@ -177,7 +194,7 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
           <div key={l.id} data-fields className="flex min-h-0 flex-1 flex-col gap-3 p-2 sm:overflow-y-auto">
             <div className="flex flex-col gap-0.5">
               {shown.map((d) => <Row key={d.key} d={d} l={l} old={many ? undefined : before(post, d.key)} doubt={bad.includes(d.key)} hot={hot === d.key} setHot={setHot} />)}
-              <PointRow key={`${l.at}`} l={l} doubt={bad.includes("match")} />
+              <PointRow l={l} doubt={bad.includes("match")} />
             </div>
             {rest.length > 0 && (
               <Hint label="Add a field" className="self-end pe-1">
@@ -187,7 +204,16 @@ export function Detail({ post, listing, onListing, actions }: { post: Post; list
               </Hint>
             )}
           </div>
-        ) : <div className="flex-1" />}
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col items-center gap-3 p-2 sm:overflow-y-auto">
+            {!post.waiting && !post.failed && post.read?.map((u, i) => (
+              <dl key={i} className="flex w-full flex-col">
+                {readRows(u).map(([k, v]) => <div key={k} className="flex min-h-9 items-center gap-3 px-3"><dt className="w-32 shrink-0 text-body-regular text-text-secondary @max-sm:w-22">{k}</dt><dd className="min-w-0 flex-1 text-end text-body-regular break-words text-text-primary">{v}</dd></div>)}
+              </dl>
+            ))}
+            {post.failed && <DetailsButton onPress={() => showDetail(detail("Extraction", "Made-up reading", "Reading the post", "This made-up post stands for one that could not be read", { input: { post: post.id, text: post.text } }))} />}
+          </div>
+        )}
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-separator-border bg-background-primary-default p-2.5">{actions}</div>}
       </div>
     </div>

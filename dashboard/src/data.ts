@@ -20,8 +20,14 @@ export type Listing = {
   status: Status;
   report?: "Rented" | "Wrong" | "Scam" | "Remove";
   blocked?: boolean;
+  /** A person put the point on the map: a corrected address no longer moves it. */
+  unset?: boolean; picked?: boolean;
+  /** The address was changed and not found, so the point is of the earlier one and a person has to look. */
+  lost?: boolean;
   /** A person settled it. Only the fact is kept, not when. */
   reviewed?: boolean;
+  /** Why the labeller was unsure of the post. */
+  doubt?: string;
 };
 /** `changed`: an update, with what was different. Without it, a sighting after the first is a duplicate. */
 export type Seen = { group: number; day: number; time: string; changed?: { key: string; from: Value; to: Value }[] };
@@ -31,7 +37,11 @@ export type Post = {
   seen: Seen[];
   /** Only on collected posts. `posted` is when it was written, `read` what was read from a post that offers no home. */
   key?: string; url?: string | null; poster?: string | null; posted?: { day: number; time: string } | null; read?: Record<string, unknown>[];
+  /** Links the photos are shown from. */
+  pics?: string[];
   kind: Kind; waiting?: boolean; failed?: boolean; segs: Seg[]; text: string; listings: Listing[];
+  /** Why the labeller was unsure, and that a person has looked. Only a post with no listing needs these two. */
+  doubt?: string; checked?: boolean;
 };
 
 const NAMES = ["Nhóm mẫu Hoa Sen", "Nhóm mẫu Cây Bàng", "Nhóm mẫu Sông Xanh", "Nhóm mẫu Mái Ngói", "Nhóm mẫu Gió Mùa", "Nhóm mẫu Đèn Lồng", "Nhóm mẫu Cầu Vồng"];
@@ -69,19 +79,36 @@ const D: Record<string, Def> = Object.fromEntries(([
   { key: "deposit_months", label: "Deposit", unit: "months", type: "num" },
   { key: "pay_months", label: "Paid every", unit: "months", type: "num" },
   { key: "available", label: "Free from", type: "text" },
+  { key: "use", label: "Use", type: "pick", options: [["office", "Office"], ["shop", "Shop"], ["warehouse", "Warehouse"], ["any", "Any"]] },
+  { key: "parking_fee", label: "Parking fee", unit: "₫/month", type: "money" },
+  { key: "contract_months", label: "Contract", unit: "months", type: "num" },
   { key: "layout", label: "Layout", type: "text" },
   { key: "tenants", label: "Only for", type: "pick", options: [["family_only", "Families"], ["female_only", "Women"], ["male_only", "Men"]] },
   yes("balcony_or_yard", "Balcony or yard"), yes("free_hours", "Free hours"), yes("foreigners", "Foreigners"), yes("electric_bikes", "Electric bikes"), yes("business_use", "Business use"), yes("state_price", "State prices"),
-  yes("private_bathroom", "Private bathroom"), yes("landlord_free", "No shared landlord"), yes("pets", "Pets"),
+  yes("private_bathroom", "Private bathroom"), yes("private_kitchen", "Private kitchen"), yes("lease_takeover", "Lease takeover"), yes("short_stay", "Short stay"), yes("landlord_free", "No shared landlord"), yes("pets", "Pets"),
   yes("loft", "Loft"), yes("negotiable", "Negotiable"), yes("elevator", "Elevator"), yes("motorbike_parking", "Motorbike parking"),
 ] as Def[]).map((d) => [d.key, d]));
 const pick = (s: string) => s.split(" ").map((k) => D[k]);
-const room = pick("price_from price_to address district phone area_m2 bedrooms bathrooms furnishing building on_floor max_people washer private_bathroom landlord_free pets loft negotiable electricity water internet layout balcony_or_yard elevator motorbike_parking free_hours electric_bikes foreigners tenants water_per service service_per state_price deposit_months pay_months available");
+const room = pick("price_from price_to address district phone area_m2 bedrooms bathrooms furnishing building on_floor max_people washer private_bathroom landlord_free pets loft negotiable electricity water internet layout balcony_or_yard elevator motorbike_parking free_hours electric_bikes foreigners tenants water_per service service_per state_price deposit_months pay_months available private_kitchen parking_fee contract_months lease_takeover short_stay");
 export const FIELDS: Record<Kind, Def[]> = {
   room, shared_bed: room.filter((d) => !["bedrooms", "loft", "building"].includes(d.key)),
-  house: pick("price_from address district phone area_m2 floors bedrooms bathrooms furnishing car_access motorbike_parking elevator negotiable price_to on_floor layout balcony_or_yard business_use tenants washer private_bathroom landlord_free pets electric_bikes foreigners free_hours max_people building electricity water water_per internet service service_per state_price deposit_months pay_months available"),
+  house: pick("price_from address district phone area_m2 floors bedrooms bathrooms furnishing car_access motorbike_parking elevator negotiable price_to on_floor layout balcony_or_yard business_use tenants washer private_bathroom landlord_free pets electric_bikes foreigners free_hours max_people building electricity water water_per internet service service_per state_price deposit_months pay_months available parking_fee contract_months lease_takeover short_stay"),
   business: [], wanted: [], roommate: [], other: [],
 };
+
+/** The fields of a home: those of its kind, and any other one the post states. */
+export const defsFor = (kind: Kind, l: Listing): Def[] => [...FIELDS[kind], ...Object.keys(l.f).flatMap((k) => (D[k] && !FIELDS[kind].includes(D[k]) ? [D[k]] : []))];
+/** Names of what only posts with no home carry. */
+const MORE: Record<string, string> = { phones: "Phone", budget: "Budget", wanted_areas: "Areas wanted", looking_for: "Looking for", people: "People" };
+/** What was read from a post that offers no home, as name and value. */
+export const readRows = (u: Record<string, unknown>): [string, string][] => Object.entries(u).flatMap(([k, v]): [string, string][] => {
+  if (v === null || v === undefined || v === "" || k === "type" || k === "extra" || (Array.isArray(v) && !v.length)) return [];
+  const d = D[k], amount = (n: unknown) => (typeof n === "number" ? money(n) : String(n));
+  const said = typeof v === "boolean" ? (v ? "Yes" : "No") : Array.isArray(v) ? v.join(", ")
+    : typeof v === "object" ? [(v as { from?: unknown }).from, (v as { to?: unknown }).to].map((n) => (n == null ? "" : amount(n))).join(" – ").trim()
+      : d?.options?.find((o) => o[0] === v)?.[1] ?? (d?.type === "money" ? amount(v) : String(v));
+  return [[d?.label ?? MORE[k] ?? k, said]];
+});
 
 /** Measured on the labelled posts: [field, listings that state it %, right, of]. */
 export const QUALITY: Record<"Room" | "House", [string, number, number, number][]> = {
@@ -96,8 +123,9 @@ export const QUALITY: Record<"Room" | "House", [string, number, number, number][
  * A later check adds its own line here. `must`: it cannot go on the site until this is fixed.
  */
 export const CHECKS: { reason: string; field: string; must: boolean; fails: (l: Listing) => boolean }[] = [
-  { reason: "No location", field: "match", must: true, fails: (l) => l.match === "None" },
+  { reason: "No location", field: "match", must: true, fails: (l) => l.match === "None" || !!l.lost },
   { reason: "No price", field: "price_from", must: false, fails: (l) => l.f.price_from?.v == null },
+  { reason: "Unclear", field: "doubt", must: false, fails: (l) => !!l.doubt && !l.reviewed },
 ];
 export const doubts = (l: Listing) => CHECKS.filter((c) => c.fails(l));
 export const canPublish = (l: Listing) => !doubts(l).some((c) => c.must);
@@ -108,7 +136,9 @@ export const queueOf = (l: Listing): Queue | null =>
 export const whyOf = (l: Listing) =>
   l.status === "Hidden" ? (l.blocked ? "Blocked number" : "Hidden")
     : l.report ? (l.report === "Remove" ? "Removal request" : `Reported: ${l.report.toLowerCase()}`)
-      : l.status === "Review" ? doubts(l).map((c) => c.reason).join(", ") || "Fixed" : l.status;
+      : l.status === "Review" ? doubts(l).map((c) => (c.field === "doubt" ? l.doubt : c.reason)).join(", ") || "Fixed" : l.status;
+/** A post with no home that the labeller was unsure of, until a person has looked. */
+export const unsure = (p: Post) => !!p.doubt && !p.checked && !p.listings.length;
 
 /* ----------------------------------------------------------------- posts */
 
@@ -116,8 +146,6 @@ const read = (s: string): Value => (s === "true" ? true : s === "false" ? false 
 type Opt = Partial<Omit<Listing, "f" | "id">> & { add?: Record<string, Value>; photos?: number; waiting?: boolean; failed?: boolean };
 /** Stands in for the locator: finds a street by name, or nothing. A wrong point is worse than none. */
 export const locate = (address: string) => { const s = plain(address); const k = Object.keys(AT).find((n) => s.includes(plain(n))); return k ? AT[k] : undefined; };
-/** Points outside Hanoi are refused. */
-export const parsePoint = (s: string): [number, number] | null => { const m = s.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/); return m && +m[1] > 20.5 && +m[1] < 21.4 && +m[2] > 105.2 && +m[2] < 106.1 ? [+m[1], +m[2]] : null; };
 export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 let ids = 0;
 function post(day: number, time: string, group: number, kind: Kind, src: string, o: Opt = {}): Post {
@@ -200,7 +228,11 @@ const old = Array.from({ length: 9 }, (_, i) => { const p = auto(31 + i, "09:30"
 /* ----------------------------------------------------- groups and accounts */
 
 /** `user` is c_user, the account's own number. The rest of its cookie is checked and then dropped, never kept in this page. */
-export type Account = { id: number; name: string; on: boolean; user: string };
+/** One round of reading the groups. `held`: the groups left out, and why. */
+export type Visit = { at: number; /** When it was over. */ ended?: number; running: boolean; added: number; held: string[]; error?: import("../../backend/src/shared/detail.ts").Detail };
+/** One thing that happened while collecting. `more` are further lines of the same thing, `raw` what Facebook or the reader said. */
+export type LogEntry = { at: number; type: "start" | "group" | "held" | "end" | "error"; /** The visit it belongs to: when that began. */ session?: number; account?: string; group?: string; text: string; raw?: string; more?: string[]; /** Posts new to us. */ added?: number; /** The group is still being read. */ running?: boolean };
+export type Account = { id: number; name: string; on: boolean; user: string; /** Minutes it may read in one visit. Left out: no limit. */ timeout?: number };
 export type Folder = { id: number; name: string };
 /** `gone`: removed from collection. It stays so that its posts keep their group. */
 export type Group = { /** Only on a group of collected posts: how they name it. */ key?: string; id: number; name: string; link: string; /** Facebook's number for the group. The crawler skips a group without it. */ fid: string; on: boolean; owner: number | null; folder: number | null; gone?: boolean };
@@ -277,12 +309,13 @@ export function accountProblem(name: string, cookie: string, self: number | null
   const { user, problem } = readCookie(cookie), same = others.find((a) => a.user === user);
   return problem || (same ? `Same login as ${same.name}` : "");
 }
-export function saveAccount(name: string, cookie: string, self: number | null = null) {
+export function saveAccount(name: string, cookie: string, self: number | null = null, timeout = -1) {
   if (accountProblem(name, cookie, self)) return false;
   const old = db.accounts.find((a) => a.id === self), user = readCookie(cookie).user;
-  if (old) { old.name = name.trim(); if (user) old.user = user; return true; }
+  const limit = timeout > 0 ? { timeout } : {};
+  if (old) { old.name = name.trim(); if (user) old.user = user; delete old.timeout; Object.assign(old, limit); return true; }
   const id = Math.max(0, ...db.accounts.map((a) => a.id)) + 1;
-  db.accounts.push({ id, name: name.trim(), on: true, user });
+  db.accounts.push({ id, name: name.trim(), on: true, user, ...limit });
   db.single ??= id;
   return true;
 }
@@ -327,9 +360,20 @@ export function undoable(f: () => void) {
 
 export const db = {
   posts: [] as Post[],
+  /** Deleted posts, kept for a week. `skew` is how far this device's clock is from the serving computer's. */
+  trash: [] as { post: Post; at: number }[],
+  skew: 0,
   blocked: new Set<string>(["09xx xxx 000"]),
   auto: true,
   collecting: false,
+  /** Whether the list shows the photos themselves. A post opened always does. */
+  thumbs: false,
+  /** What the last visit to the groups did. Written by the computer that serves the page. */
+  visit: null as Visit | null,
+  /** Accounts Facebook refused, by their number, until a check finds they read again. Written by the computer that serves the page. */
+  refused: {} as Record<string, { at: number; why: string }>,
+  /** What happened while collecting, oldest first. Written by the computer that serves the page. */
+  log: [] as LogEntry[],
   /** The posts are collected ones, not made up. */
   real: false,
   /** Reason the review queue is narrowed to. Empty shows all. */
@@ -343,7 +387,16 @@ export const db = {
   /** What the pages are narrowed to: "all", "f:<folder>" or "g:<group>". */
   scope: "all",
   stop: { known: 3, minutes: 5, posts: 100, age: 3 },
-  every: 3, from: 6, to: 24, expire: 30,
+  /** Minutes between two visits. */
+  every: 180, from: 6, to: 24, expire: 30,
+  /** Seconds of rest after a visit ends before the next; 0 for none. */
+  gap: 0,
+  /** Which version each module uses. See modules.ts. */
+  modules: {} as Record<string, string>,
+  /** The error whose details are open. */
+  shown: null as import("../../backend/src/shared/detail.ts").Detail | null,
+  /** Why the collected posts could not be shown, said once the page is up. */
+  problem: null as import("../../backend/src/shared/detail.ts").Detail | null,
 };
 
 /** Takes in one post. The same words again is a repost: it joins the first one, moves its date forward and revives it if expired. */
@@ -402,6 +455,13 @@ export function crawlMinutes(range: Range, ids: Set<number> | null = null) {
   for (const g of db.groups) if (!ids || ids.has(g.id)) for (let day = 0; day < (range || 1); day++) sum += (2 + ((g.id * 7 + day * 3) % 4)) * (range === 0 ? 1 : day === 0 ? 3 : 6);
   return sum;
 }
+/** One bar of the listings chart: listings by how they stand, and the posts that nothing has processed. */
+export function tally(ps: Post[]) {
+  const n = (s: string) => ps.filter((p) => !p.waiting).flatMap((p) => p.listings).filter((l) => l.status === s).length;
+  return { posts: ps.length, waiting: ps.filter((p) => p.waiting).length, live: n("Published"), held: n("Review"), hidden: n("Hidden") };
+}
+/** The chart by day, oldest first. */
+export const byDay = (posts: Post[], days = 14) => Array.from({ length: days }, (_, i) => days - 1 - i).map((d) => ({ d, ...tally(posts.filter((p) => p.day === d)) }));
 /** The value a field had before its latest update. */
 export const before = (p: Post, key: string) => p.seen.find((s) => s.changed?.some((c) => c.key === key))?.changed!.find((c) => c.key === key)!.from;
 const copy = (p: Post, group: number, day: number, time: string): Post => ({ ...p, id: ++ids, group, day, time, seen: [{ group, day, time }] });
@@ -440,3 +500,42 @@ export function parseMoney(s: string): number | null {
   const d = t.replace(/[^\d]/g, "");
   return d ? +d : null;
 }
+
+/* What was first read from each post, to go back to. */
+const firstRead = new Map<number, string>(), place = new Map<number, number>();
+const reading = (p: Post) => JSON.stringify({ kind: p.kind, listings: p.listings });
+/** Takes the posts as they are now as what was first read. */
+export const remember = () => { firstRead.clear(); place.clear(); db.posts.forEach((p, i) => { firstRead.set(p.id, reading(p)); place.set(p.id, i); }); };
+export const firstOf = (p: Post): Pick<Post, "kind" | "listings"> => JSON.parse(firstRead.get(p.id) ?? reading(p));
+export const changed = (p: Post) => firstRead.has(p.id) && firstRead.get(p.id) !== reading(p);
+/** Puts a post back to what was first read, so nothing on it counts as checked. Blocked numbers stay hidden. Returns how to undo it. */
+export function revert(p: Post) {
+  const was = { kind: p.kind, listings: p.listings };
+  change(() => {
+    Object.assign(p, firstOf(p));
+    for (const l of p.listings) if (db.blocked.has(String(l.f.phone?.v))) Object.assign(l, { status: "Hidden", blocked: true });
+  });
+  return () => change(() => Object.assign(p, was));
+}
+/** Days a deleted post is kept. After that the computer that serves the page removes it for good. */
+export const KEEP_DAYS = 7;
+export const daysLeft = (at: number) => Math.max(1, Math.ceil((at + KEEP_DAYS * 86400_000 - (Date.now() + db.skew)) / 86400_000));
+/** Takes posts out of everything but the trash. Returns how to undo it. */
+export function trashPosts(ids: number[]) {
+  const gone = db.posts.filter((p) => ids.includes(p.id)), at = Date.now() + db.skew;
+  change(() => {
+    db.posts = db.posts.filter((p) => !ids.includes(p.id));
+    db.trash = [...gone.map((post) => ({ post, at })), ...db.trash];
+  });
+  return () => restorePosts(ids);
+}
+/** A restored post is where and as it was. A number blocked meanwhile stays hidden. */
+export function restorePosts(ids: number[]) {
+  const back = db.trash.filter((t) => ids.includes(t.post.id)).map((t) => t.post);
+  for (const l of back.flatMap((p) => p.listings)) if (db.blocked.has(String(l.f.phone?.v))) Object.assign(l, { status: "Hidden", blocked: true });
+  change(() => {
+    db.trash = db.trash.filter((t) => !ids.includes(t.post.id));
+    db.posts = [...db.posts, ...back].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
+  });
+}
+remember();

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiFolderAddLine, RiFolderFill, RiFolderOpenFill, RiPencilLine, RiPauseCircleFill, RiPauseLine, RiPlayLine, RiDownloadCloud2Line, RiCloudOffLine, RiErrorWarningFill, RiForbidLine, RiRefreshLine, RiEyeLine, RiEyeOffLine, RiLoader4Line } from "@remixicon/react";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
-import { CheckboxGlyph } from "@/components/base/checkbox/checkbox-glyph";
+import { Tick } from "./Tick";
 import { InputBase, TextField } from "@/components/base/input/input";
 import { NumberField } from "@/components/base/number-field/number-field";
 import { Select, SelectItem } from "@/components/base/select/select";
@@ -10,8 +10,14 @@ import { Switch } from "@/components/base/switch/switch";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
 import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef, undoable } from "./data";
+import { DetailsButton } from "./ErrorDetail";
+import { showDetail } from "./errors";
 import { Hint } from "./marks";
 import { fieldClass } from "./Detail";
+import { loadCollected } from "./collected";
+import { Program, useProgramStates } from "./Programs";
+import { problem } from "./problem";
+import { canChoose, choose, chosen, missing, MODULES } from "./modules";
 import { Head, Panel, Seg, Shell } from "./ui";
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -26,13 +32,6 @@ const accountName = (id: number | null) => db.accounts.find((a) => a.id === id)?
 const IconButton = ({ label, icon: Icon, onClick, className }: { label: string; icon: typeof RiAddLine; onClick: () => void; className?: string }) => (
   <Hint label={label} className={className}><button type="button" aria-label={label} onClick={onClick} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-foreground-icon-tertiary outline-none hover:bg-background-secondary-hover hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"><Icon className="size-4.5" aria-hidden /></button></Hint>
 );
-function Tick({ label, state, onPick }: { label: string; state: boolean | "some"; onPick: (shift: boolean) => void }) {
-  return (
-    <button type="button" role="checkbox" aria-label={label} aria-checked={state === "some" ? "mixed" : state} onClick={(e) => onPick(e.shiftKey)} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-      <CheckboxGlyph size="md" state={{ isSelected: state === true, isIndeterminate: state === "some" } as Parameters<typeof CheckboxGlyph>[0]["state"]} />
-    </button>
-  );
-}
 function AccountSelect({ label, value, onPick, placeholder, className }: { label: string; value: number | null; onPick: (id: number) => void; placeholder?: string; className?: string }) {
   return (
     <Select aria-label={label} className={className} selectedKey={value === null ? null : String(value)} placeholder={placeholder ?? "No account"} onSelectionChange={(k) => { if (k !== null) onPick(+k); }}>
@@ -186,7 +185,8 @@ function GroupLine({ d, first, only, note, onPatch, onPaste, onDrop }: { d: Draf
     patch.current(() => ({ busy: true }));
     const t = setTimeout(() => {
       seen.current = slug;
-      const found = lookUp(slug);
+      // nothing can ask Facebook for them here, and made-up ones would be taken for real
+      const found = db.real ? { name: "", fid: /^\d+$/.test(slug) ? slug : "" } : lookUp(slug);
       patch.current((x) => ({ busy: false, auto: found, name: !x.name || x.name === x.auto?.name ? found.name : x.name, fid: !x.fid || x.fid === x.auto?.fid ? found.fid : x.fid }));
     }, 900);
     return () => clearTimeout(t);
@@ -248,9 +248,9 @@ function GroupForm({ group, onClose, onAdded }: { group?: Group; onClose: () => 
 const COVER = { WebkitTextSecurity: "disc" } as React.CSSProperties;
 function AccountForm({ id, onClose }: { id?: number; onClose: () => void }) {
   const old = db.accounts.find((a) => a.id === id), self = id ?? null;
-  const [name, setName] = useState(old?.name ?? ""), [cookie, setCookie] = useState(""), [open, setOpen] = useState(false), [tried, setTried] = useState(false);
+  const [name, setName] = useState(old?.name ?? ""), [cookie, setCookie] = useState(""), [open, setOpen] = useState(false), [tried, setTried] = useState(false), [timeout, setTimeoutMin] = useState(old?.timeout ?? -1);
   const problem = accountProblem(name, cookie, self);
-  const save = () => { setTried(true); if (problem) return; if (old) change(() => { saveAccount(name, cookie, self); }); else act("Account added", () => { saveAccount(name, cookie); }); onClose(); };
+  const save = () => { setTried(true); if (problem) return; if (old) change(() => { saveAccount(name, cookie, self, timeout); }); else act("Account added", () => { saveAccount(name, cookie, null, timeout); }); onClose(); };
   return (
     <div className={formClass} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} onKeyDownCapture={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); save(); } }}>
       <TextField aria-label="Name" size="small" fieldClassName={fieldClass} value={name} onChange={setName}><InputBase autoFocus autoComplete="off" placeholder="Name" /></TextField>
@@ -259,12 +259,56 @@ function AccountForm({ id, onClose }: { id?: number; onClose: () => void }) {
         <IconButton label={open ? "Cover the cookie" : "Show the cookie"} icon={open ? RiEyeOffLine : RiEyeLine} onClick={() => setOpen(!open)} />
       </div>
       <Problem>{tried || cookie ? problem : ""}</Problem>
+      <div className="flex items-center justify-between gap-2"><span className="text-body-regular text-text-primary">Timeout</span>
+        <span className="flex items-center gap-2"><NumberField aria-label="Timeout in minutes, -1 for none" size="small" className="w-32" fieldClassName={fieldClass} minValue={-1} value={timeout} onChange={(v) => setTimeoutMin(v > 0 ? v : -1)} /><span className="w-8 text-body-2-regular text-text-secondary">min</span></span>
+      </div>
       <div className="flex items-center gap-2"><Button size="small" onClick={save} disabled={!name.trim() || (!old && !cookie.trim())}>{old ? "Save" : "Add"}</Button><Button size="small" variant="secondary" onClick={onClose}>Cancel</Button></div>
     </div>
   );
 }
+/** An account Facebook refused: why, and a button to try it once more. */
+function Refused({ name, user }: { name: string; user: string }) {
+  const [busy, setBusy] = useState(false), r = db.refused[user];
+  const label = `${r.why}. Since ${new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+  const check = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const got = (await (await fetch(`/collected/check?user=${encodeURIComponent(user)}`, { method: "POST", headers: { "x-gada": "1" } })).json()) as { ok: boolean; why: string };
+      if (got.ok) { change(() => { delete db.refused[user]; }); toast(got.why, { status: "success" }); }
+      else toast(`${name} is still not reading: ${got.why}`, { status: "error" });
+    } catch { toast(`${name} could not be checked`, { status: "error" }); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <Hint label={label}><RiForbidLine role="img" aria-label={label} className="size-5 text-red-500" /></Hint>
+      <IconButton label={busy ? "Checking" : `Check ${name} again`} icon={busy ? RiLoader4Line : RiRefreshLine} className={busy ? "animate-spin" : undefined} onClick={() => void check()} />
+    </>
+  );
+}
+/** The account the address bar names, "#configuration/account/2": scrolled to and lit for a moment. */
+function usePointedAt() {
+  const [lit, setLit] = useState<number | null>(null);
+  useEffect(() => {
+    let after: ReturnType<typeof setTimeout>[] = [];
+    const look = () => {
+      const id = /^#configuration\/account\/(\d+)$/.exec(location.hash)?.[1];
+      if (!id) return;
+      after.forEach(clearTimeout);
+      setLit(+id);
+      after = [setTimeout(() => document.querySelector(`[data-account="${id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 100),
+        // forgotten afterwards, so picking the same one again is noticed
+        setTimeout(() => { setLit(null); history.replaceState(null, "", "#configuration"); }, 2500)];
+    };
+    look();
+    addEventListener("hashchange", look);
+    return () => { removeEventListener("hashchange", look); after.forEach(clearTimeout); };
+  }, []);
+  return lit;
+}
 function Accounts() {
-  const [edit, setEdit] = useState<number | "new" | null>(null);
+  const [edit, setEdit] = useState<number | "new" | null>(null), lit = usePointedAt();
   return (
     <Shell title="Accounts" side={<Button size="small" leadingIcon={RiAddLine} onClick={() => setEdit("new")}>Add</Button>}><Panel className="divide-y divide-border-button-default">
       {edit === "new" && <div className="p-2"><AccountForm onClose={() => setEdit(null)} /></div>}
@@ -272,10 +316,11 @@ function Accounts() {
         const n = db.strategy === "Assigned" ? liveGroups().filter((g) => g.owner === a.id).length : 0;
         if (edit === a.id) return <div key={a.id} className="p-2"><AccountForm id={a.id} onClose={() => setEdit(null)} /></div>;
         return (
-          <div key={a.id} className="flex min-h-14 items-center gap-1 px-4">
+          <div key={a.id} data-account={a.id} className={cx("flex min-h-14 items-center gap-1 px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
             <Avatar size="sm" initials={a.name[0].toUpperCase()} />
             <span className={cx("ms-2 min-w-0 truncate text-body-medium", a.on ? "text-text-primary" : "text-text-tertiary")}>{a.name}</span>
-            <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && count(n, "group")}</span>
+            <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && !db.refused[a.user] && count(n, "group")}</span>
+            {db.refused[a.user] && <Refused name={a.name} user={a.user} />}
             <IconButton label={`Edit ${a.name}`} icon={RiPencilLine} onClick={() => setEdit(a.id)} />
             <IconButton label={`Remove ${a.name}`} icon={RiDeleteBinLine} onClick={() => act(n ? `Account removed, ${count(n, "group")} paused` : "Account removed", () => removeAccount(a.id))} />
             <Switch className="ms-1.5" aria-label={`Enable ${a.name}`} isSelected={a.on} onChange={(v) => act(`${a.name} ${v ? "enabled" : "disabled"}`, () => db.accounts.forEach((x) => { if (x.id === a.id) x.on = v; }))} />
@@ -286,10 +331,64 @@ function Accounts() {
   );
 }
 
+/** The main switch, with how the last visit went behind its icon. */
+function Collecting() {
+  const v = db.visit, failed = v?.error, on = db.collecting;
+  const at = v ? new Date(v.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const label = failed && !on ? failed.why : !on ? "Not collecting from Facebook"
+    : !v ? "Collecting from Facebook" : [`Last visit ${at}: ${v.added} new`, ...v.held, ...(failed ? [failed.why] : [])].join(". ");
+  const Icon = failed ? RiErrorWarningFill : on ? RiDownloadCloud2Line : RiCloudOffLine;
+  return (
+    <span className="flex items-center gap-1">
+      <Hint label={label} className="gap-2">
+        <Icon role="img" aria-label={label} className={cx("size-5", failed ? "text-red-500" : on ? "text-accent-500" : "text-foreground-icon-tertiary")} />
+        <Switch aria-label="Collect from Facebook" isSelected={on} onChange={(x) => change(() => { db.collecting = x; })} />
+      </Hint>
+      {failed && <DetailsButton onPress={() => showDetail(failed)} />}
+    </span>
+  );
+}
+
+/** Which version of each module does the work, in the order a post goes through them. */
+function Modules() {
+  const [busy, setBusy] = useState(false);
+  useProgramStates();
+  const set = async (id: string, version: string) => {
+    const was = chosen(id);
+    if (!choose(id, version) || chosen(id) === was) return;
+    if (id !== "locator" || !db.real) return;
+    setBusy(true);
+    const ok = await loadCollected();
+    setBusy(false);
+    if (ok) toast("Every address was looked up again", { status: "success" });
+    else problem("The addresses could not be looked up", db.problem!);
+  };
+  return (
+    <Shell title="Modules"><Panel className="grid gap-px bg-separator-border sm:grid-cols-2 xl:grid-cols-5">
+      {MODULES.map((m) => {
+        const gone = missing(m), mine = m.versions.find((v) => v.id === db.modules[m.id] && canChoose(v))?.id ?? chosen(m.id);
+        return (
+          <div key={m.id} className="flex min-w-0 flex-col gap-2 bg-background-primary-default p-4 sm:max-xl:last:col-span-2">
+            <span className="flex h-5 items-center gap-1.5 text-body-regular text-text-secondary">{m.label}
+              {gone && <Hint label={`${gone.label}: ${gone.why?.toLowerCase()}`}><RiPauseCircleFill role="img" aria-label={`${gone.label}: ${gone.why?.toLowerCase()}`} className="size-4.5 text-chart-8" /></Hint>}
+              {busy && m.id === "locator" && <RiLoader4Line role="img" aria-label="Looking up every address" className="size-4.5 animate-spin text-foreground-icon-tertiary" />}
+            </span>
+            <Select aria-label={m.label} className="w-full" isDisabled={busy} selectedKey={mine} onSelectionChange={(k) => { if (k !== null) void set(m.id, String(k)); }}>
+              {m.versions.map((v) => <SelectItem key={v.id} id={v.id} textValue={v.label} isDisabled={!canChoose(v)}><span className="flex w-full items-center justify-between gap-4"><span className="truncate">{v.label}</span>{!v.ready && <span className="text-body-2-regular">{v.why}</span>}</span></SelectItem>)}
+            </Select>
+            {gone && canChoose(gone) && <p className="text-body-2-regular text-text-secondary">{m.versions.find((v) => v.id === chosen(m.id))!.label} is used until it runs</p>}
+            {m.versions.filter((v) => v.program && !v.runs).map((v) => <div key={v.id} className="flex items-center justify-between gap-2"><span className="truncate text-body-2-regular text-text-primary">{v.programName ?? v.label}</span><Program version={v} /></div>)}
+          </div>
+        );
+      })}
+    </Panel></Shell>
+  );
+}
+
 const Line = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-14 items-center justify-between gap-4 px-4"><span className="text-body-regular text-text-primary">{label}</span>{children}</div>;
 export function Configuration() {
-  const num = (label: string, value: number, set: (v: number) => void, unit = "") => (
-    <Line label={label}><span className="flex items-center gap-2"><NumberField aria-label={label} size="small" className="w-32" fieldClassName={fieldClass} minValue={1} value={value} onChange={(v) => change(() => set(v || 1))} /><span className="w-10 text-body-2-regular text-text-secondary">{unit}</span></span></Line>
+  const num = (label: string, value: number, set: (v: number) => void, unit = "", least = 1) => (
+    <Line label={label}><span className="flex items-center gap-2"><NumberField aria-label={label} size="small" className="w-32" fieldClassName={fieldClass} minValue={least} value={value} onChange={(v) => change(() => set(v || least))} /><span className="w-10 text-body-2-regular text-text-secondary">{unit}</span></span></Line>
   );
   const hour = (label: string, key: "from" | "to", from: number, to: number) => (
     <Line label={label}><span className="flex items-center gap-2"><Select aria-label={label} className="w-32" selectedKey={String(db[key])} onSelectionChange={(k) => change(() => { db[key] = +k!; })}>
@@ -299,12 +398,10 @@ export function Configuration() {
   return (
     <>
       <Head title="Configuration">
-        <Hint label={db.collecting ? "Collecting from Facebook" : "Not collecting from Facebook"} className="gap-2">
-          {db.collecting ? <RiDownloadCloud2Line className="size-5 text-accent-500" aria-hidden /> : <RiCloudOffLine className="size-5 text-foreground-icon-tertiary" aria-hidden />}
-          <Switch aria-label="Collect from Facebook" isSelected={db.collecting} onChange={(v) => change(() => { db.collecting = v; })} />
-        </Hint>
+        <Collecting />
       </Head>
       <Groups />
+      <Modules />
       <div className="grid gap-4 md:max-xl:grid-cols-2 xl:grid-cols-3">
         <Accounts />
         <Shell title="Stop reading after"><Panel className="divide-y divide-border-button-default">
@@ -314,8 +411,11 @@ export function Configuration() {
           {num("Post age", db.stop.age, (v) => { db.stop.age = v; }, "days")}
         </Panel></Shell>
         <Shell title="Schedule"><Panel className="divide-y divide-border-button-default">
-          {num("Every", db.every, (v) => { db.every = v; }, "hours")}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
+          {num("Every", db.every, (v) => { db.every = v; }, "min")}{num("Gap", db.gap, (v) => { db.gap = v; }, "sec", 0)}{hour("From", "from", 0, 12)}{hour("To", "to", 13, 24)}
           {num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}
+        </Panel></Shell>
+        <Shell title="Display"><Panel className="divide-y divide-border-button-default">
+          <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
         </Panel></Shell>
       </div>
     </>

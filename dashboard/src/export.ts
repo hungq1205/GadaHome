@@ -2,7 +2,7 @@
  * Exporting posts. What is exported is the same for every place it can go; an exporter only says how it gets there.
  * To add a place, write an Exporter and put it in EXPORTERS: the page lists what is there.
  */
-import { dayOf, doubts, groupName, type Listing, type Post, type Value } from "./data.ts";
+import { dayOf, doubts, groupName, isListing, type Listing, type Post, type Value } from "./data.ts";
 
 export type Format = "CSV" | "JSON";
 /** Days as 2026-12-31, both included. Null means all time. */
@@ -33,12 +33,24 @@ const room = (l: Listing, i: number): ExportRoom => {
     if (f.v !== null) fields[k] = f.v;
     else if (f.raw) fields[`${k}_text`] = f.raw;                  // a hidden price such as "5x", as written
   }
-  return { room: i + 1, status: l.status, missing: doubts(l).map((d) => d.reason.replace("No ", "")), lat: l.at?.[0] ?? null, lon: l.at?.[1] ?? null, place_match: l.match, fields };
+  return { room: i + 1, status: l.status, missing: doubts(l).map((d) => d.reason.replace("No ", "")), lat: l.at?.[0] ?? null, lon: l.at?.[1] ?? null, place_match: l.picked ? "Picked" : l.match, fields };
 };
 export const toExport = (p: Post): ExportPost => {
   const at = (s: { day: number; time: string }) => `${dateOf(s.day)} ${s.time}`.trim();
   return { post_id: p.id, kind: p.kind, group: groupName(p.group), first_collected: at(p.seen.at(-1)!), last_collected: at(p.seen[0]), posted: p.posted ? at(p.posted) : "", poster: p.poster ?? "", url: p.url ?? "", photos: p.photos, text: p.text, rooms: p.waiting || p.failed ? [] : p.listings.map(room), read: p.read ?? [] };
 };
+
+/** One published home, as the server is told of it. The server has the post's words, photos and link. */
+export type WebHome = { key: string; unit: number; kind: string; fields: Record<string, Value>; lat: number; lon: number; match: string; posted: string | null; group: string; poster: string | null };
+/** Published homes only, and none whose number is blocked. */
+export const websiteHomes = (posts: Post[], blocked: Set<string> = new Set()): WebHome[] => posts.flatMap((p) => (!p.key || p.waiting || p.failed || !isListing(p.kind) ? [] : p.listings.flatMap((l, unit): WebHome[] => {
+  const key = p.key!;
+  const phone = String(l.f.phone?.v ?? "");
+  if (l.status !== "Published" || !l.at || blocked.has(phone) || phone.split(",").some((n) => blocked.has(n.trim()))) return [];
+  const fields = Object.fromEntries(Object.entries(l.f).flatMap(([k, f]) => (f.v !== null ? [[k, f.v]] : f.raw ? [[k, f.raw]] : [])));
+  const at = p.posted ?? p.seen.at(-1)!;
+  return [{ key, unit, kind: p.kind, fields, lat: l.at[0], lon: l.at[1], match: l.picked ? "building" : l.match.toLowerCase(), posted: `${dateOf(at.day)}T${at.time || "00:00"}:00+07:00`, group: groupName(p.group), poster: p.poster ?? null }];
+})));
 
 /** A sheet runs text that starts like a formula, and post text comes from strangers. */
 const cell = (v: unknown) => {
