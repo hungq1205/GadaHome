@@ -28,6 +28,11 @@ When the browser refuses storage or holds nonsense, marking SHALL still work for
 - **WHEN** a listing is marked
 - **THEN** it shows as marked and nothing fails
 
+#### Scenario: Damaged storage
+- **GIVEN** real listings and a stored list that is nonsense
+- **WHEN** the page is loaded
+- **THEN** nothing fails and nothing is marked
+
 ### Requirement: Other tabs
 A mark made in another tab SHALL show in this one.
 
@@ -45,9 +50,17 @@ A card unmarked while the saved list is open SHALL stay until the list is left.
 - **THEN** the card stays and can be marked again
 
 ### Requirement: Gone listings are not counted
-A mark for a listing that left the site SHALL be kept but not counted.
+The saved count SHALL leave out a listing that left the site.
 
 #### Scenario: A removed listing
 - **GIVEN** a marked listing that is no longer published
 - **WHEN** the site opens
 - **THEN** the saved count leaves it out
+
+### Requirement: Marks outlast their listings
+A mark for a listing that left the site SHALL be kept.
+
+#### Scenario: A listing that comes back
+- **GIVEN** a marked listing that left the site
+- **WHEN** it is published again
+- **THEN** it shows as marked

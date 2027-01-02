@@ -25,6 +25,8 @@ function describe() {
 
   // also: Labelled posts are imported
   // also: Same post twice
+  // also: Import reports its counts
+  // also: Reposts move the date
   test('Word-for-word repeats join: a repeated post joins the first listing, and a second run adds nothing', async () => {
     assert.deepEqual(await importPosts(db, posts, collected, map), { posts: 2, skipped: 0, reposts: 1, published: 1, review: 0, blocked: 0 });
     assert.equal((await importPosts(db, posts, collected, map)).skipped, 2);
@@ -33,6 +35,7 @@ function describe() {
     assert.equal(rows[0].at.toISOString(), '2026-12-05T00:00:00.000Z');
   });
   // also: Expired photo links left out
+  // also: Phone numbers kept apart
   test('No contact in lists: cards and search carry no contact or post text', async () => {
     for (const path of ['/cards', '/search?kinds=room&priceMax=4000000&bbox=105.7,21,105.8,21.1']) {
       const res = await app.inject(path);
@@ -43,6 +46,7 @@ function describe() {
     assert.deepEqual(card.photos, [photo + 'f0000000']);        // the expired link is left out
   });
   // also: Bad requests
+  // also: Unknown listing
   test('One listing gives the contact: details give the contact; unknown and malformed ids do not', async () => {
     const id = (await app.inject('/search')).json().listings[0].id;
     const contact = (await app.inject('/listings/' + id)).json().contact;
@@ -57,7 +61,9 @@ function describe() {
     assert.equal(rows[0].id, listingId('test', '1', 0));
     assert.equal(rows[0].id, String(parseInt(createHash('sha256').update('test\n1\n0').digest('hex').slice(0, 13), 16)));
   });
-  test('Request limits: details are refused after too many in a minute, while cards still load', async () => {
+  // also: Limit on other requests
+  // also: Over a limit says how long
+  test('Limit on listing details: details are refused after too many in a minute, while cards still load', async () => {
     assert.deepEqual([LIMITS.details, LIMITS.rest], [{ minute: 40, day: 300 }, { minute: 120, day: 5000 }]);
     const strict = createServer(db, { limits: { details: { minute: 2, day: 9 }, rest: { minute: 100, day: 100 } } });
     const id = listingId('test', '1', 0), codes = [];
@@ -65,6 +71,12 @@ function describe() {
     assert.deepEqual(codes, [200, 200, 429]);
     assert.equal((await strict.inject('/cards')).statusCode, 200);
     await strict.close();
+    const busy = createServer(db, { limits: { details: { minute: 9, day: 9 }, rest: { minute: 1, day: 9 } } });
+    assert.equal((await busy.inject('/cards')).statusCode, 200);
+    const refused = await busy.inject('/cards');
+    assert.equal(refused.statusCode, 429);
+    assert.ok(Number(refused.headers['retry-after']) > 0);
+    await busy.close();
   });
   test('Published only: a listing under review is not shown', async () => {
     const id = listingId('test', '1', 0);

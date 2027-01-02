@@ -43,6 +43,7 @@ No test names these requirements yet.
 
 - Every home has one group
 - Close homes share a group
+- Other homes start a group
 - Steady groups
 
 ## What it is made of
