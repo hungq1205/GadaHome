@@ -20,6 +20,9 @@ const call = async (path, body) => {
 };
 const link = (href, words) => /^https:\/\//.test(href ?? '') ? el('a', { href, textContent: words, target: '_blank', rel: 'noopener noreferrer' }) : '';
 
+// only pictures kept on this server, so reviewing asks no other site for anything
+const pictures = list => (list ?? []).flatMap(u => { try { const { pathname } = new URL(u); return pathname.startsWith('/photos/') ? [el('img', { src: pathname, alt: '' })] : []; } catch { return []; } });
+
 const FIELDS = [['address', 'Địa chỉ'], ['district', 'Quận'], ['price_from', 'Giá từ (đồng/tháng)'], ['price_to', 'Giá đến'], ['area_m2', 'Diện tích (m²)'], ['point', 'Toạ độ mới (vĩ độ, kinh độ)']];
 const NUMBERS = new Set(['price_from', 'price_to', 'area_m2']);
 
@@ -41,6 +44,7 @@ function card(l, buttons, editable, typed) {
     el('p', {}, [link(l.post_url, 'Bài đăng'), ' ', link(l.poster_url, 'Người đăng'), ' ',
       link(l.lat === null ? '' : `https://www.openstreetmap.org/?mlat=${l.lat}&mlon=${l.lon}#map=17/${l.lat}/${l.lon}`, 'Xem vị trí')]),
     el('pre', { textContent: l.text ?? '' }),
+    el('div', { className: 'photos' }, pictures(l.photos)),
     ...form,
     ...buttons.map(([action, words, main]) => el('button', {
       textContent: words, className: main ? 'main' : '',

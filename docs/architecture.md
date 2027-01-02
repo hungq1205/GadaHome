@@ -31,11 +31,13 @@ The backend is one program made of business modules, with shared code beside the
 | [Intake](backend/intake.md) | gets a post in | importer (makeshift), pipeline | `raw_posts`, `extractions`, `listing_sources` |
 | [Locator](backend/locator.md) | address words to a map point | map-names | — |
 | [Moderation](backend/moderation.md) | reports and the owner's page | reports, review | `reports`, `blocked_phones` |
+| [Posting](backend/posting.md) | a person writes their own home | routes, store, who | `posts`, `photos` |
 | [Places](backend/places.md) | keeps and shows the places near homes | store, load, route | `places` |
 | [Shared](backend/shared.md) (not a module) | database connection, migrations, limits, background jobs | connection, runner | `migrations`, `jobs` |
 | [Web app](web/search.md) | the screens | built | — |
 | [Pin placer](web/pin-placer.md) | which pins the map shows | built | — |
 | [Sentence search](web/sentence-search.md) | a sentence into filters | built, simple rules | — |
+| [Posting screen](web/posting.md) | write your own home | built, this computer only | — |
 | [Saved](web/saved.md) | marked listings | built, on the device | the browser's storage |
 
 | Not built yet | Now |
@@ -43,7 +45,7 @@ The backend is one program made of business modules, with shared code beside the
 | Collecting map data for places | sample data, or a places file written elsewhere |
 | Scanner, Extractor | scripts, not connected |
 | Intake checks, Duplicate finder | only exact reposts are joined |
-| Accounts, Posting, Comments | nothing |
+| Accounts, Comments | nothing; Posting has one test user |
 
 Code lives in `backend/src/modules/<module>/`, `backend/src/shared/` and `web/src/<module>/`; `backend/src/main.ts` puts the backend together. Specs are under `openspec/specs/` at matching paths. `crawler/` collects posts and `extractor/` reads them.
 

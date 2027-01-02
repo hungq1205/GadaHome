@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { changeListing, newestPost, publishStatus, type Change } from '../listings/index.ts';
+import { changeListing, LIVE_LINKS, newestPost, publishStatus, type Change } from '../listings/index.ts';
 import type { Spot } from '../locator/index.ts';
 import { isBlocked, openReports, settle, unblock } from './reports.ts';
 import { createLimiter } from '../../shared/limit.ts';
@@ -15,7 +15,7 @@ const digest = (s: string) => createHash('sha256').update(s).digest();
 const HANOI = { south: 20.5, north: 21.4, west: 105.2, east: 106.1 };
 
 const LISTING = `l.id::text, l.kind, l.status, l.address, l.district, l.price_from, l.price_to, l.area_m2, l.phones, l.posted_at,
-  l.place_match, ST_Y(l.geom) AS lat, ST_X(l.geom) AS lon, p.body AS text, p.url AS post_url, p.poster_url`;
+  l.place_match, ST_Y(l.geom) AS lat, ST_X(l.geom) AS lon, p.body AS text, p.url AS post_url, p.poster_url, ${LIVE_LINKS} AS photos`;
 const FROM = `listings l LEFT JOIN LATERAL (${newestPost('l.id')}) p ON true`;
 
 export interface Edit { address?: string; district?: string; price_from?: number | null; price_to?: number | null; area_m2?: number | null; point?: string }
@@ -88,7 +88,7 @@ export function reviewRoutes(app: FastifyInstance, db: pg.Pool,
   };
   // the page holds no data; post text is untrusted, so it may run only its own script
   const page = (type: string, body: string) => async (_: FastifyRequest, reply: FastifyReply) => reply
-    .header('content-security-policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+    .header('content-security-policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
     .header('referrer-policy', 'no-referrer').type(type).send(body);
   app.get('/review', page('text/html; charset=utf-8', file('page.html')));
   app.get('/review/page.js', page('text/javascript; charset=utf-8', file('page.js')));

@@ -1,0 +1,47 @@
+/* The posting screen. The body never scrolls, so this page does. */
+.po-page{height:100%;overflow:auto;padding:24px 16px 48px}
+.po-top,.po-form,.po-sent,.po-note{max-width:760px;margin:0 auto}
+.po-top{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.po-top h1{font-size:22px;margin:0;flex:1}
+.po-top a,.po-top span{font-size:14px;color:#6A6A66}
+.po-note{color:#6A6A66}
+.po-form{display:grid;gap:12px}
+.po-card{background:#fff;border-radius:20px;box-shadow:var(--lift);padding:18px}
+.po-card h2{font-size:15px;margin:0 0 12px}
+.po-card h2 small{font-weight:400;color:#6A6A66}
+.po-page input,.po-page select,.po-page textarea{font:inherit;color:inherit;background:#F6F6F4;border:1px solid transparent;border-radius:12px;padding:10px 12px;width:100%;min-width:0}
+.po-page textarea{resize:vertical;line-height:1.5}
+.po-page input:focus,.po-page select:focus,.po-page textarea:focus{outline:none;border-color:#1B1B1A;background:#fff}
+.po-page button{border:0;background:#F0F0ED;border-radius:12px;padding:9px 14px;transition:transform .25s var(--spring),background .2s,color .2s}
+.po-page button:active{transform:scale(.94,.92)}
+.po-page button:focus-visible,.po-page a:focus-visible,.po-add:focus-within,.po-paste summary:focus-visible{outline:2px solid #1B1B1A;outline-offset:2px}
+.po-page button[aria-pressed="true"],.po-page button.po-main{background:#1B1B1A;color:#fff}
+.po-page button:disabled{opacity:.45;cursor:default}
+.po-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.po-field{display:grid;gap:4px;align-content:start}
+.po-wide{grid-column:1/-1}
+.po-name{font-size:12px;color:#6A6A66}
+.po-box{display:flex;align-items:center;gap:8px}
+.po-box em{font-style:normal;font-size:12px;color:#6A6A66;white-space:nowrap}
+.po-box .po-now{white-space:nowrap}
+.po-yes{display:flex;align-items:center;gap:6px;min-height:42px;align-self:end}
+.po-yes .po-name{flex:1;font-size:14px;color:inherit}
+.po-types{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+/* filled from the pasted post, and not yet touched */
+.po-field.is-filled input,.po-field.is-filled select,.po-yes.is-filled .po-name,.po-types.is-filled button[aria-pressed="true"]{background:#FFF0B8;color:#1B1B1A}
+.po-yes.is-filled .po-name{border-radius:8px;padding:2px 6px}
+.po-paste summary{cursor:pointer;font-weight:600}
+.po-paste textarea{margin:12px 0}
+.po-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.po-actions span{font-size:13px;color:#6A6A66}
+.po-photos{display:flex;flex-wrap:wrap;gap:10px}
+.po-photos figure{margin:0;position:relative;width:120px;height:96px}
+.po-photos img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.po-photos figure button{position:absolute;top:4px;right:4px;padding:0;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:var(--hair)}
+.po-add{width:120px;height:96px;display:grid;place-content:center;border:1.5px dashed #C9C9C4;border-radius:12px;font-size:13px;cursor:pointer;position:relative}
+.po-add input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.po-send{display:flex;justify-content:flex-end;align-items:center;gap:12px}
+.po-send .po-main{padding:13px 28px;font-weight:600}
+.po-error{color:#B3261E;font-size:14px;margin:0}
+.po-sent h2{font-size:17px}
+.po-sent .po-error{margin-top:12px}

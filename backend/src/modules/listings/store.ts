@@ -94,6 +94,16 @@ async function apply(db: pg.Pool | pg.ClientBase, id: string, change: Change) {
   return (await db.query(`UPDATE listings SET ${sets.join(', ')} WHERE id = $1`, values)).rowCount === 1;
 }
 
+/** The writer changed their post: corrections made by hand on the old one no longer apply. A takedown stays. */
+export const forgetCorrections = (db: pg.ClientBase, id: string) =>
+  db.query(`DELETE FROM overrides WHERE listing_id = $1 AND change->>'status' IS DISTINCT FROM 'hidden'`, [id]);
+
+/** Deletes a home for good, with what was set by hand on it. */
+export async function removeListing(db: pg.ClientBase, id: string) {
+  await db.query('DELETE FROM overrides WHERE listing_id = $1', [id]);
+  await db.query('DELETE FROM listings WHERE id = $1', [id]);
+}
+
 /** False when there is no such listing. */
 export async function changeListing(db: pg.Pool | pg.ClientBase, id: string, change: Change) {
   for (const key of ['address', 'district'] as const) if (change[key]) change = { ...change, [key]: (noPhones(change[key]) as string) || null };

@@ -6,11 +6,13 @@ import { REAL, loadCards, loadPlaceFile } from './search/api.js';
 import { useReal } from './search/data.js';
 import { usePlaces } from './search/places.js';
 import { loadFiles, placeItems } from './search/feed.js';
+import Posting from './posting/Posting.jsx';
+import { LOCAL } from './posting/api.js';
 
 const root = createRoot(document.getElementById('root'));
 const say = (text, retry) => root.render(
   <div role="status" style={{ display: 'grid', placeContent: 'center', gap: 12, height: '100vh', textAlign: 'center' }}>
-    <p>{text}</p>{retry && <button onClick={start}>Thử lại</button>}
+    <p>{text}</p>{retry && <button onClick={start}>Thử lại</button>}{retry && LOCAL && <a href="#/post">Đăng tin</a>}
   </div>);
 // With a backend address the homes come from it. Without one, from the data files beside the site, else the samples.
 async function load() {
@@ -29,4 +31,9 @@ async function start() {
   } catch { return say('Chưa tải được tin.', true); }
   root.render(<App />);
 }
-start();
+// The posting screen needs no listings, so it is its own page: going to or from it loads afresh.
+const posting = () => LOCAL && location.hash.startsWith('#/post');
+const here = posting();
+addEventListener('hashchange', () => { if (posting() !== here) location.reload(); });
+if (here) root.render(<Posting />);
+else start();
