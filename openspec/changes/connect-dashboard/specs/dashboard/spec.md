@@ -528,7 +528,7 @@ Posts SHALL be filterable by kind, price, area, bedrooms, contract length, what 
 - **THEN** a post is listed only if one of its homes has both
 
 ### Requirement: DSH-65 Nearby places can be corrected by hand
-The Map tab SHALL show gyms, schools, markets, coffee shops and bus stops from OpenStreetMap and Overture, and let the owner add, move, edit, hide and merge them, each correction outliving an update of the map.
+The Map tab SHALL show gyms, schools, markets, coffee shops and bus stops from OpenStreetMap and Overture, each as its own marker, and let the owner add, move, edit, hide and merge them, each correction outliving an update of the map.
 
 #### Scenario: An update after a correction
 - **WHEN** a renamed place is read again from a newer map
@@ -540,3 +540,17 @@ Update on the Export tab SHALL write `places.json` with the places shown and not
 #### Scenario: A map that cannot be read
 - **WHEN** reading a map fails or finds nothing
 - **THEN** the places read before stay, and the error can be opened
+
+### Requirement: DSH-67 A renter's places are taken from the owner's list
+The Map tab SHALL show, from the owner's own list, only gyms, schools, markets, coffee shops, bus stops and pharmacies, one listed twice once, each marked as coming from the list.
+
+#### Scenario: An office on the list
+- **WHEN** the list holds an office and a pharmacy
+- **THEN** only the pharmacy is shown
+
+### Requirement: DSH-68 A home with no more than a district gets a point from the list
+A home found no closer than its district SHALL get its point from the addresses of the owner's list and of places added by hand, shown as exact only when the address itself is known.
+
+#### Scenario: A house number near a known one
+- **WHEN** the list knows number 20 of a street and a home is at number 24
+- **THEN** the point is at number 20, shown as somewhere on the street
