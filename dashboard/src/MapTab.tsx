@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { RiAddLine, RiBusLine, RiCloseLine, RiCupLine, RiDownloadCloud2Line, RiEyeLine, RiEyeOffLine, RiGitMergeLine, RiRunLine, RiSchoolLine, RiStore2Line } from "@remixicon/react";
+import { RiAddLine, RiBusLine, RiCapsuleLine, RiRefreshLine, RiCloseLine, RiCupLine, RiDownloadCloud2Line, RiEyeLine, RiEyeOffLine, RiGitMergeLine, RiRunLine, RiSchoolLine, RiStore2Line } from "@remixicon/react";
 import { ToggleButton, ToggleButtonGroup, type Key } from "react-aria-components";
 import { Button } from "@/components/base/buttons/button";
 import { Select, SelectItem } from "@/components/base/select/select";
@@ -18,16 +18,20 @@ import { problem } from "./problem";
 import { Head, Panel, Shell } from "./ui";
 import { ago } from "./when";
 
-type Sources = Record<"osm" | "overture", { at: number | null; busy: boolean; failed?: Detail }>;
+type From = "osm" | "overture" | "crawl";
+type Sources = Record<From, { at: number | null; busy: boolean; failed?: Detail }>;
 const KIND: Record<PlaceKind, { label: string; icon: typeof RiBusLine; colour: string }> = {
   gym: { label: "Gym", icon: RiRunLine, colour: "#e5484d" },
   school: { label: "School", icon: RiSchoolLine, colour: "#3b63fb" },
   market: { label: "Market", icon: RiStore2Line, colour: "#e08a00" },
   coffee: { label: "Coffee", icon: RiCupLine, colour: "#8b5a2b" },
   bus: { label: "Bus", icon: RiBusLine, colour: "#12a150" },
+  pharmacy: { label: "Pharmacy", icon: RiCapsuleLine, colour: "#0e9aa7" },
 };
 const FACT: Record<string, string> = { hours: "Hours", monthly_fee: "Monthly fee", area: "Area", level: "Level", students: "Students", parking: "Parking", delivery: "Delivery", price: "Price", rating: "Rating", routes: "Routes", every: "Every" };
-const SOURCE = { osm: "OpenStreetMap", overture: "Overture" } as const;
+const SOURCE: Record<From, string> = { osm: "OpenStreetMap", overture: "Overture", crawl: "Your list" };
+/** How a dot looks at a zoom: thousands are in sight from far away. */
+const size = (zoom: number) => ({ radius: zoom >= 17 ? 7 : Math.max(1.5, zoom - 10.5), stroke: zoom >= 15 });
 const what = (step: string) => detail("Map data", "Places", step, "");
 const box = "h-9 w-full min-w-0 rounded-2lg border border-border-button-default bg-background-secondary-default px-2.5 text-body-regular text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring";
 
@@ -57,23 +61,24 @@ function Field({ label, value, onSave }: { label: string; value: string; onSave:
 export function MapTab() {
   const [list, setList] = useState<Row[]>([]), [sources, setSources] = useState<Sources | null>(null);
   const [kinds, setKinds] = useState<string[]>([...PLACE_KINDS]), [hidden, setHidden] = useState(false), [q, setQ] = useState("");
+  const drawn = useRef(new Map<Row, L.CircleMarker>()), placeOf = useRef(new WeakMap<L.Layer, Row>()), canvas = useRef<L.Canvas>(null);
   const [on, setOn] = useState<string | null>(null), [mode, setMode] = useState<"add" | "merge" | null>(null), [draft, setDraft] = useState<[number, number] | null>(null);
   const [name, setName] = useState(""), [kind, setKind] = useState<PlaceKind>("coffee"), [moved, setMoved] = useState(0);
-  const at = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), dots = useRef<L.LayerGroup>(null), pin = useRef<L.LayerGroup>(null);
+  const at = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), dots = useRef<L.FeatureGroup>(null), pin = useRef<L.LayerGroup>(null);
 
   const read = async () => {
     const r = await ask<{ places: Row[]; sources: Sources }>("/collected/places", what("Reading the places"));
     if (r.ok) { setList(r.ok.places); setSources(r.ok.sources); } else problem("The places could not be read", r.detail);
   };
   useEffect(() => { void read(); }, []);
-  const busy = !!sources && (sources.osm.busy || sources.overture.busy);
+  const busy = !!sources && Object.values(sources).some((s) => s.busy);
   // a map takes minutes to read: asked after until it is done
   useEffect(() => {
     if (!busy) return;
     const t = setInterval(async () => {
       const r = await ask<{ sources: Sources }>("/collected/places/sources", what("Reading a map"));
       if (!r.ok) return;
-      if (!r.ok.sources.osm.busy && !r.ok.sources.overture.busy) void read(); else setSources(r.ok.sources);
+      if (Object.values(r.ok.sources).some((s) => s.busy)) setSources(r.ok.sources); else void read();
     }, 3000);
     return () => clearInterval(t);
   }, [busy]);
@@ -97,8 +102,9 @@ export function MapTab() {
     if (await change(from, { into: keyOf(into) })) toast("Merged", { status: "success", actions: [{ label: "Undo", onClick: () => { void change(from, { into: null }); } }] });
     setMode(null); setOn(keyOf(into));
   };
-  const pick = useRef<(p: Row) => void>(() => {}), tap = useRef<(at: [number, number]) => void>(() => {});
-  pick.current = (p) => {
+  const pick = useRef<(p: Row, at?: [number, number]) => void>(() => {}), tap = useRef<(at: [number, number]) => void>(() => {});
+  pick.current = (p, point) => {
+    if (mode === "add" && point) return setDraft(point);
     if (mode === "merge" && chosen && keyOf(p) !== keyOf(chosen)) return void merge(chosen, p);
     setDraft(null); setMode(null); setOn(keyOf(p));
   };
@@ -106,30 +112,31 @@ export function MapTab() {
 
   useEffect(() => {
     const m = (map.current = streetMap(at.current!, [21.0285, 105.835], 13));
-    dots.current = L.layerGroup().addTo(m); pin.current = L.layerGroup().addTo(m);
-    m.on("moveend", () => setMoved((n) => n + 1)).on("click", (e) => tap.current([e.latlng.lat, e.latlng.lng]));
-    const size = new ResizeObserver(() => m.invalidateSize()); size.observe(at.current!);
-    return () => { size.disconnect(); m.remove(); };
+    canvas.current = L.canvas({ padding: 0.2, tolerance: 3 });
+    const layer = (dots.current = L.featureGroup().addTo(m));
+    pin.current = L.layerGroup().addTo(m);
+    // one tooltip and one click for all the dots; a dot under the pointer does not stop a place being added there
+    layer.bindTooltip((d) => document.createTextNode(placeOf.current.get(d)?.name ?? "") as unknown as HTMLElement);
+    layer.on("click", (e) => { const { propagatedFrom: d, latlng } = e as L.LeafletMouseEvent & { propagatedFrom: L.Layer }; pick.current(placeOf.current.get(d)!, [latlng.lat, latlng.lng]); });
+    m.on("zoomend", () => { const look = size(m.getZoom()); for (const d of drawn.current.values()) d.setStyle(look).setRadius(look.radius); });
+    m.on("click", (e) => tap.current([e.latlng.lat, e.latlng.lng]));
+    const watch = new ResizeObserver(() => m.invalidateSize()); watch.observe(at.current!);
+    const marks = drawn.current;
+    return () => { watch.disconnect(); m.remove(); marks.clear(); };
   }, []);
 
-  // what is in view: dots when close or few, and otherwise one number for each patch of the screen
-  const canvas = useRef<L.Canvas>(null);
+  // every place is its own dot, smaller from farther away; drawn on one canvas, and only what changed is redrawn
   useEffect(() => {
-    const m = map.current!, layer = dots.current!;
-    layer.clearLayers();
-    const bounds = m.getBounds().pad(0.1), seen = shown.filter((p) => bounds.contains([p.lat, p.lon]));
-    const dot = (p: Row) => L.circleMarker([p.lat, p.lon], { renderer: (canvas.current ??= L.canvas({ padding: 0.2 })), radius: 6, weight: 1.5, color: "#fff", fillColor: KIND[p.kind].colour, fillOpacity: hidden ? 0.45 : 1 })
-      .bindTooltip(document.createTextNode(p.name) as unknown as HTMLElement).on("click", (e) => { L.DomEvent.stopPropagation(e); pick.current(p); }).addTo(layer);
-    if (m.getZoom() >= 17 || seen.length <= 300) return void seen.forEach(dot);
-    const cells = new Map<string, Row[]>();
-    for (const p of seen) { const x = m.latLngToLayerPoint([p.lat, p.lon]), k = `${Math.floor(x.x / 64)}:${Math.floor(x.y / 64)}`, c = cells.get(k); if (c) c.push(p); else cells.set(k, [p]); }
-    for (const c of cells.values()) {
-      if (c.length === 1) { dot(c[0]); continue; }
-      const middle: [number, number] = [c.reduce((s, p) => s + p.lat, 0) / c.length, c.reduce((s, p) => s + p.lon, 0) / c.length];
-      L.marker(middle, { title: `${c.length} places`, icon: L.divIcon({ className: "", iconSize: [34, 34], html: `<span style="display:grid;place-items:center;width:34px;height:34px;border-radius:99px;background:#1f2937;color:#fff;font-size:12px;border:2px solid #fff">${c.length}</span>` }) })
-        .on("click", () => m.setView(middle, m.getZoom() + 2)).addTo(layer);
+    const m = map.current!, layer = dots.current!, now = new Set(shown), look = size(m.getZoom());
+    for (const [p, d] of drawn.current) if (!now.has(p)) { layer.removeLayer(d); drawn.current.delete(p); }
+    for (const p of shown) {
+      if (drawn.current.has(p)) continue;
+      const d = L.circleMarker([p.lat, p.lon], { renderer: canvas.current!, ...look, weight: 1.5, color: "#fff", fillColor: KIND[p.kind].colour, fillOpacity: hidden ? 0.45 : 1, bubblingMouseEvents: false });
+      drawn.current.set(p, d); placeOf.current.set(d, p); layer.addLayer(d);
     }
-  }, [shown, moved, hidden]);
+    // the few gyms and markets stay on top of the thousands of others
+    for (const [p, d] of drawn.current) if (p.kind === "gym" || p.kind === "market") d.bringToFront();
+  }, [shown, hidden]);
 
   // the chosen place, or the one being added, as a pin that can be dragged
   useEffect(() => {
@@ -144,7 +151,7 @@ export function MapTab() {
   useEffect(() => { map.current!.getContainer().style.cursor = mode ? "crosshair" : ""; }, [mode]);
 
   const fly = (p: Row) => { map.current!.setView([p.lat, p.lon], 17); pick.current(p); setQ(""); };
-  const load = async (from: "osm" | "overture") => {
+  const load = async (from: From) => {
     const r = await send<{ sources: Sources }>(`/collected/places/load?source=${from}${sources?.[from].at ? "&fresh=1" : ""}`, "Reading a map");
     if (r) setSources(r.sources);
   };
@@ -188,7 +195,7 @@ export function MapTab() {
           {chosen && (
             <Shell><Panel className="flex flex-col gap-2 p-3">
               <div className="flex items-center gap-2">
-                <span className="me-auto truncate text-body-2-regular text-text-secondary">{chosen.source === "owner" ? "Added by you" : SOURCE[chosen.source as "osm"]}{chosen.edited && chosen.source !== "owner" ? ", changed" : ""}</span>
+                <span className="me-auto truncate text-body-2-regular text-text-secondary">{chosen.source === "owner" ? "Added by you" : SOURCE[chosen.source as From]}{chosen.edited && chosen.source !== "owner" ? ", changed" : ""}</span>
                 <Hint label={chosen.into ? "Take it back out" : mode === "merge" ? "Click the place to merge into" : "Merge into another place"}><Button size="small" variant="secondary" iconOnly aria-label={chosen.into ? "Unmerge" : "Merge"} aria-pressed={mode === "merge"} leadingIcon={RiGitMergeLine} onClick={() => { if (chosen.into) void change(chosen, { into: null }); else setMode(mode === "merge" ? null : "merge"); }} /></Hint>
                 <Hint label={chosen.shown ? "Hide" : "Show"}><Button size="small" variant="secondary" iconOnly aria-label={chosen.shown ? "Hide" : "Show"} leadingIcon={chosen.shown ? RiEyeOffLine : RiEyeLine} onClick={() => { void change(chosen, { shown: !chosen.shown }); }} /></Hint>
                 <Hint label="Close"><Button size="small" variant="secondary" iconOnly aria-label="Close" leadingIcon={RiCloseLine} onClick={() => { setOn(null); setMode(null); }} /></Hint>
@@ -206,7 +213,7 @@ export function MapTab() {
             </Panel></Shell>
           )}
           <Shell className="mt-auto shrink-0"><Panel className="divide-y divide-border-button-default">
-            {(["osm", "overture"] as const).map((s) => {
+            {(["crawl", "osm", "overture"] as const).map((s) => {
               const src = sources?.[s];
               return (
                 <div key={s} className="flex items-center gap-2 px-3 py-2">
@@ -214,7 +221,7 @@ export function MapTab() {
                   {src?.failed && <DetailsButton onPress={() => showDetail(src.failed!)} />}
                   {src?.at && <span className="text-body-2-regular text-text-secondary tabular-nums">{ago(src.at, Date.now())}</span>}
                   {src?.busy ? <Spinner size="sm" aria-label="Reading the map" /> : (
-                    <Hint label={src?.at ? "Download the newest map and read it" : "Read the map on this computer"}><Button size="small" variant="secondary" leadingIcon={src?.at ? RiDownloadCloud2Line : undefined} iconOnly={!!src?.at} aria-label={`${src?.at ? "Update" : "Load"} ${SOURCE[s]}`} onClick={() => { void load(s); }}>{src?.at ? undefined : "Load"}</Button></Hint>
+                    <Hint label={!src?.at ? "Read the file on this computer" : s === "crawl" ? "Read your file again" : "Download the newest map and read it"}><Button size="small" variant="secondary" leadingIcon={!src?.at ? undefined : s === "crawl" ? RiRefreshLine : RiDownloadCloud2Line} iconOnly={!!src?.at} aria-label={`${src?.at ? "Update" : "Load"} ${SOURCE[s]}`} onClick={() => { void load(s); }}>{src?.at ? undefined : "Load"}</Button></Hint>
                   )}
                 </div>
               );

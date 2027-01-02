@@ -27,6 +27,7 @@ export const PLACE_FACTS = {
   market: ['hours', 'parking', 'delivery'],
   coffee: ['hours', 'price', 'rating'],
   bus: ['routes', 'hours', 'every'],
+  pharmacy: ['hours', 'rating'],
 } as const;
 export type PlaceKind = keyof typeof PLACE_FACTS;
 export const PLACE_KINDS = Object.keys(PLACE_FACTS) as PlaceKind[];

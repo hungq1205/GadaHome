@@ -53,9 +53,9 @@ A number written another way, such as a hidden price `5x`, is kept as `price_fro
 
 | Field | Value | Needed |
 | --- | --- | --- |
-| `source` | `osm`, `overture`, `owner` | yes |
+| `source` | `osm`, `overture`, `crawl`, `owner` | yes |
 | `source_id` | its id there; keep it the same from one export to the next | yes |
-| `kind` | `gym`, `school`, `market`, `coffee`, `bus` | yes |
+| `kind` | `gym`, `school`, `market`, `coffee`, `bus`, `pharmacy` | yes |
 | `name` | text | yes |
 | `lat`, `lon` | the map point | yes |
 | `address`, `district` | text | no |
@@ -69,6 +69,7 @@ A number written another way, such as a hidden price `5x`, is kept as `price_fro
 | `market` | `hours`, `parking`, `delivery` |
 | `coffee` | `hours`, `price`, `rating` |
 | `bus` | `routes`, `hours`, `every` |
+| `pharmacy` | `hours`, `rating` |
 
 ## What whoever writes the files must do
 
