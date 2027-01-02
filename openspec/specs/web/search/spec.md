@@ -35,7 +35,7 @@ sequenceDiagram
 | One listing | [SEA-23](#requirement-sea-23-search-page-address) Search page address<br>[SEA-24](#requirement-sea-24-listing-address) Listing address<br>[SEA-25](#requirement-sea-25-ways-to-reach) Ways to reach<br>[SEA-26](#requirement-sea-26-zalo-on-the-listing-page) Zalo on the listing page<br>[SEA-27](#requirement-sea-27-unknown-is-not-no) Unknown is not no |
 | Report | [SEA-28](#requirement-sea-28-report-buttons) Report buttons<br>[SEA-29](#requirement-sea-29-thanks-at-once) Thanks at once<br>[SEA-30](#requirement-sea-30-a-failed-report-can-be-sent-again) A failed report can be sent again<br>[SEA-31](#requirement-sea-31-samples-have-no-report-buttons) Samples have no report buttons |
 | Data files | [SEA-33](#requirement-sea-33-data-files-replace-samples) Data files replace samples<br>[SEA-34](#requirement-sea-34-a-home-from-a-file-must-be-reachable) A home from a file must be reachable<br>[SEA-35](#requirement-sea-35-a-broken-file-is-said) A broken file is said<br>[SEA-36](#requirement-sea-36-a-real-place-shows-only-what-is-known) A real place shows only what is known<br>[SEA-37](#requirement-sea-37-terms-of-the-rent-are-shown) Terms of the rent are shown |
-| Places on the map | [SEA-38](#requirement-sea-38-places-are-drawn-where-the-map-looks) Places are drawn where the map looks<br>[SEA-39](#requirement-sea-39-a-long-list-of-places-is-thinned) A long list of places is thinned |
+| Places on the map | [SEA-38](#requirement-sea-38-places-are-drawn-where-the-map-looks) Places are drawn where the map looks<br>[SEA-40](#requirement-sea-40-a-long-list-of-places-shows-close-up) A long list of places shows close up |
 
 ## Requirements
 
@@ -353,11 +353,10 @@ The map SHALL draw only the places in view, from zoom 12.
 - **WHEN** it is drawn
 - **THEN** a school across the city has no marker
 
-### Requirement: SEA-39 A long list of places is thinned
-With more than 300 places, the map SHALL show them from zoom 14, one for each 100 pixel square until zoom 17.
+### Requirement: SEA-40 A long list of places shows close up
+With more than 300 places, the map SHALL show them from zoom 16, each with a marker of its own.
 
 #### Scenario: Two cafés side by side
-- **GIVEN** 400 places, two of them a few steps apart
-- **WHEN** the map is at zoom 15
-- **THEN** one of the two is drawn
-- **AND** at zoom 17 both are
+- **GIVEN** 400 places, two of them on the same spot
+- **WHEN** the map is at zoom 16
+- **THEN** both have a marker

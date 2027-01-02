@@ -55,7 +55,7 @@ export function createMap(el, { ids, room, at, onReady, onPin, onChoose, onHover
   };
   const drawPlaces = () => {
     const z = map.getZoom(), box = map.getBounds().pad(.15);
-    const want = new Set(placePins(PLACES, { zoom: z, west: box.getWest(), south: box.getSouth(), east: box.getEast(), north: box.getNorth() }, p => map.project(p.ll, z)));
+    const want = new Set(placePins(PLACES, { zoom: z, west: box.getWest(), south: box.getSouth(), east: box.getEast(), north: box.getNorth() }));
     if (raised !== null) want.add(raised);      // the one with its card open stays, wherever the map goes
     places.forEach((m, i) => { if (!want.has(i)) { m.remove(); places.delete(i); } });
     want.forEach(i => { if (!places.has(i)) places.set(i, placeMarker(i)); });
