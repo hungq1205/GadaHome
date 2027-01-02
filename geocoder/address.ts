@@ -10,39 +10,55 @@ export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g
 export interface Parts { house: string | null; lanes: string[]; street: string; areas: string[] }
 
 const LEVEL: Record<string, number> = { ngo: 0, ng: 0, ngach: 1, nghach: 1, hem: 2 };
-const NUMBER = /^\d+[a-z]?$/;
-const CHAIN = /^\d+[a-z]?(\/\d+[a-z]?)+$/;
+/** "7x" is a number with its last digit or digits left out. */
+const NUMBER = /^\d+([a-z]|x+)?$/;
+const CHAIN = /^\d+([a-z]|x+)?(\/\d+([a-z]|x+)?)+$/;
 /** Words before an address that are not part of it. */
 const LEAD = new Set(['so', 'sn', 'nha', 'gan', 'tai', 'o', 'dia', 'chi', 'doi', 'dien', 'canh', 'khu', 'vuc', 'cuoi', 'dau', 'mat']);
 const ROAD = new Set(['pho', 'duong', 'dg', 'p', 'd']);
 const CITY = /( (ha noi|viet nam|vietnam|hanoi|\d{5,6}))+$/;
 
-const tidy = (s: string) => ` ${fold(s)}`.replace(CITY, '').trim();
+/** Numbers written onto a word or apart by dots: "168KimGiang", "sn41", "Bình7", "ngõ 40.9.10". */
+const spaced = (s: string) => s
+  // a location code, such as "2QCC+H3V", is no part of an address
+  .replace(/(?<![\p{L}\d])[23456789CFGHJMPQRVWX]{4}\+[23456789CFGHJMPQRVWX]{2,3}(?![\p{L}\d])/giu, ' ')
+  .replace(/(\d{2})(?=\p{L}{2})(?!(tr|th|k|m2?|x+)(?!\p{L}))/giu, '$1 ')
+  .replace(/(\p{L}{3}|(?<!\p{L})(sn|số|so))(?=\d)/giu, '$1 ')
+  .replace(/\d+(\.\d+){2,}|\b\d{2,}\.\d{2,}\b|(?<=\b(ngõ|ngo|ngách|ngach|hẻm|hem) )\d+\.\d+/giu, (n) => n.replaceAll('.', '/'));
+const tidy = (s: string) => ` ${fold(s)}`.replace(CITY, '').replace(/\/+(?!\d)/g, ' ').replace(/ +/g, ' ').trim();
 
 /** One comma part: the house number and lanes it starts with, and the words after them. */
 function piece(text: string) {
   const t = tidy(text).split(' ').filter(Boolean);
   const lanes: [number, string][] = [];
   let house: string | null = null, i = 0;
+  // "Tầng 3 nhà G7 ngõ 477": what stands before the alley is a building's, or the street written first
+  const lane = t.findIndex((w, n) => w in LEVEL && (NUMBER.test(t[n + 1] ?? '') || CHAIN.test(t[n + 1] ?? '')));
+  const before = lane > 0 && !t.slice(0, lane).every((w) => LEAD.has(w) || NUMBER.test(w) || CHAIN.test(w)) ? t.splice(0, lane) : [];
   while (i < t.length) {
     const w = t[i], next = t[i + 1];
     if (w in LEVEL && next && (NUMBER.test(next) || CHAIN.test(next))) {
       // "ngõ 72/5" is ngõ 72, ngách 5
       next.split('/').forEach((n, at) => lanes.push([LEVEL[w] + at, n])); i += 2;
+    } else if (house && !lanes.length && CHAIN.test(w)) {
+      // "số 3 132/72": the house, then its ngõ and ngách
+      w.split('/').forEach((n, at) => lanes.push([at, n])); i++;
     } else if (!house && CHAIN.test(w)) {
       const all = w.split('/'); house = all.pop()!; all.forEach((n, at) => lanes.push([at, n])); i++;
     } else if (!house && NUMBER.test(w)) { house = w; i++; }
     else if (LEAD.has(w)) i++;
+    else if (w === 'lo' && NUMBER.test(next ?? '')) i += 2;
     else break;
   }
   while (i < t.length && ROAD.has(t[i])) i++;
   const plain = (n: string) => n.replace(/^0+(?=\d)/, '');
-  return { house: house && plain(house), lanes: lanes.sort((a, b) => a[0] - b[0]).map(([, n]) => plain(n)), rest: t.slice(i).join(' ') };
+  const rest = (t.slice(i).join(' ') || before.filter((w) => !LEAD.has(w) && !NUMBER.test(w)).join(' ')).replace(/^ng /, 'ngo ');
+  return { house: house && plain(house), lanes: lanes.sort((a, b) => a[0] - b[0]).map(([, n]) => plain(n)), rest };
 }
 
 export function parse(address: string): Parts {
   // a dash with a space on either side parts two things; \"Đình-Thôn\" does not
-  const parts = address.split(/[,;()|]|\s+[-–—]\s*|\s*[-–—]\s+/).map((s) => s.trim()).filter((s) => tidy(s));
+  const parts = spaced(address.normalize('NFC')).split(/[,;()|]|\s+[-–—]\s*|\s*[-–—]\s+/).map((s) => s.trim()).filter((s) => tidy(s));
   const pieces = parts.map(piece);
   // the part that starts with a number is the address; "Tầng 2" or a building's name may come before it
   let at = pieces.findIndex((p) => p.house || p.lanes.length);

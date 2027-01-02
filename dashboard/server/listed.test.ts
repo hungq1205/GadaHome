@@ -62,3 +62,12 @@ test("DSH-69 A typed search forgives spelling: the closest names are offered, an
   assert.equal(typed("nha thuo ma")[0], "Nhà thuốc Mẫu");                      // half typed
   assert.equal(better(none, "nha thuo ma", null).match, "none");                // not asked in the search box
 });
+
+test("DSH-70 A numbered address is placed by its parts: the ngõ off the street first, and an estimate is not exact", async (t) => {
+  const dir = await made(t);
+  const roads = { "Phố Ví Dụ": [[21.0353, 105.8], [21.05, 105.8]], "Ngõ 132 Phố Ví Dụ": [[21.05, 105.801]] } as Record<string, [number, number][]>;
+  const { better } = listed(dir, () => ({ streets: roads, buildings: {}, places: {} }));
+  const street = { lat: 21.0355, lon: 105.8, match: "street" as const, name: "Phố Ví Dụ" };
+  const s = better(street, "số 3 132/72 phố Ví Dụ", "Ba Đình");
+  assert.deepEqual([s.match, s.name, s.lat], ["street", "Ngõ 132 Phố Ví Dụ", 21.05]);
+});
