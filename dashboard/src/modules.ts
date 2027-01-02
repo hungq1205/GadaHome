@@ -19,7 +19,6 @@ export const MODULES: Module[] = [
   ] },
   { id: "locator", label: "Address to map", versions: [
     { id: "map-names", label: "Map names", ready: true },
-    { id: "list", label: "Your list", ready: true },
     // one program, three choices of the map data it reads
     { id: "map-engine", label: "Both maps", programName: "Local map engine", ready: false, why: "Not checked yet", program: true, state: "unknown" },
     { id: "map-engine-osm", label: "OpenStreetMap", ready: false, why: "Not checked yet", program: true, runs: "map-engine", state: "unknown" },

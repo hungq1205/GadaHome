@@ -41,7 +41,8 @@ function piece(text: string) {
 }
 
 export function parse(address: string): Parts {
-  const parts = address.split(/[,;()|]|\s[-–—]\s/).map((s) => s.trim()).filter((s) => tidy(s));
+  // a dash with a space on either side parts two things; \"Đình-Thôn\" does not
+  const parts = address.split(/[,;()|]|\s+[-–—]\s*|\s*[-–—]\s+/).map((s) => s.trim()).filter((s) => tidy(s));
   const pieces = parts.map(piece);
   // the part that starts with a number is the address; "Tầng 2" or a building's name may come before it
   let at = pieces.findIndex((p) => p.house || p.lanes.length);
