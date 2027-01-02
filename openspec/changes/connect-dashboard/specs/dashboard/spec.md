@@ -423,7 +423,7 @@ The owner SHALL be able to check a marked account, which asks Facebook once with
 - **THEN** the mark stays and says why
 
 ### Requirement: DSH-76 An account can be linked to one machine
-In the accounts panel the owner SHALL be able to link an account to one machine and unlink it, and a machine SHALL have at most one account.
+In the accounts panel and on the Machines page the owner SHALL be able to link an account to one machine and unlink it, and a machine SHALL have at most one account.
 
 #### Scenario: A taken machine
 - **GIVEN** account một is linked to the machine laptop

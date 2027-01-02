@@ -11,7 +11,7 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
 | `jobs.ts` | the kinds of job. A new kind is added here, and workers are updated |
 | `schedule.ts` | when cards and "run now" are open, in Hanoi time |
 | `aws-test.ts` | one AWS machine from creation to shutdown |
-| `dashboard/server/fleet.ts`, `dashboard/src/Machines.tsx` | the Machines page, and this computer's own worker |
+| `dashboard/server/fleet.ts`, `dashboard/src/Machines.tsx`, `MachineSchedule.tsx` | the Machines page, the job schedule on Configuration, and this computer's own worker |
 
 - Each kind says whether it crawls. One that does is never lent to a machine linked to an account (FLT-17), checked
   each time the machine reports. No kind crawls today. A machine that is offline learns of a new link when it reconnects.
@@ -39,6 +39,9 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
   collector and is unchanged. Passed over: one schedule for both.
 - 2027-01-03. The owner asked to see which machine each account belongs to, with crawling blocked. This replaces "no
   account is tied to a machine" above: an account can be linked to one machine, as a label only (`docs/dashboard.md`).
+- 2027-01-03. Schedule cards and "run now" are on Configuration, and the days of a card are folded under
+  "Advanced". This replaces "machines and cards are on a page of their own". The collector's schedule is still
+  separate. The account a machine is linked to can be changed on the Machines page too.
 - 2027-01-02. The design choices and what was passed over are in `openspec/changes/add-crawler-fleet/design.md`.
 
 ## Not tested

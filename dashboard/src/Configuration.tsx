@@ -9,7 +9,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Switch } from "@/components/base/switch/switch";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
-import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, linkMachine, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef, undoable } from "./data";
+import { accountProblem, addFolder, age, between, change, collected, db, type Folder, type Group, type GroupInput, groupProblem, heldBack, linkMachine, liveGroups, lookUp, readLines, removeAccount, saveAccount, saveGroup, slugOf, removeFolder, type RowRef } from "./data";
 import { DetailsButton } from "./ErrorDetail";
 import { showDetail } from "./errors";
 import { Hint } from "./marks";
@@ -18,15 +18,10 @@ import { loadCollected } from "./collected";
 import { Program, useProgramStates } from "./Programs";
 import { problem } from "./problem";
 import { canChoose, choose, chosen, missing, MODULES } from "./modules";
-import { Head, Panel, Seg, Shell } from "./ui";
+import { actWithUndo as act, Head, Panel, Seg, Shell } from "./ui";
+import { MachineSchedule } from "./MachineSchedule";
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-/** Makes the change and offers to take it back. */
-function act(msg: string, f: () => void) {
-  let undo = () => {};
-  change(() => { undo = undoable(f); });
-  toast(msg, { status: "success", actions: [{ label: "Undo", onClick: () => change(undo) }] });
-}
 const accountName = (id: number | null) => db.accounts.find((a) => a.id === id)?.name ?? "No account";
 
 const IconButton = ({ label, icon: Icon, onClick, className }: { label: string; icon: typeof RiAddLine; onClick: () => void; className?: string }) => (
@@ -447,6 +442,7 @@ export function Configuration() {
           <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>
         </Panel></Shell>
       </div>
+      <MachineSchedule />
     </>
   );
 }
