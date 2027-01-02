@@ -19,7 +19,7 @@ flowchart LR
 | `loadPlaces(db, file)`, or `npm run load:places -- <file>` | a places file ([data files](../data-files.md)) | `{ added, updated, rejected }` |
 | `addPlace(db, place)` | `kind`, `name`, `lat`, `lon`, maybe `address`, `district`, `facts` | the new number |
 | `changePlace(db, id, change)` | any of `kind`, `name`, `address`, `district`, `lat` with `lon`, `shown` | `false` when there is no such place |
-| `GET /places` | nothing | the shown places, in the shape of a places file, at most 20,000 |
+| `GET /places` | nothing | the shown places, in the shape of a places file, at most 100,000 (20,000 until the real list passed that on 2 January) |
 
 **Example** (made-up): a file with one school and one entry with no point gives `added: 1` and one rejected. Loading it again gives `updated: 1`.
 
@@ -65,7 +65,7 @@ Passed over: a separate table of changes, as listings have.
 | --- | --- |
 | Date | 2027-01-01 |
 | Situation | Maps hold many kinds of place. |
-| Chosen | `gym`, `school`, `market`, `coffee`, `bus`: the ones the site can draw |
+| Chosen | `gym`, `school`, `market`, `coffee`, `bus`, and `pharmacy` since 2 January: the ones the site can draw |
 | Who | Claude |
 | Look again when | the owner wants another kind on the map |
 

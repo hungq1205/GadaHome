@@ -12,7 +12,10 @@ export const KINDS = {
   coffee: { name: 'Quán cà phê', facts: ['Giờ mở cửa', 'Giá trung bình', 'Đánh giá'], about: 'Quán có chỗ ngồi trong nhà và ngoài hiên, hợp để làm việc buổi sáng hoặc gặp bạn bè cuối tuần.', tags: ['Có Wi-Fi', 'Có chỗ để xe', 'Bán mang đi'],
      svg: icon('<path d="M5 10h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11.5h1a2.5 2.5 0 0 1 0 5h-1.3M8.5 3.5c-1 1.2 1 2.3 0 3.5M13 3.5c-1 1.2 1 2.3 0 3.5"/>') },
   bus: { name: 'Trạm xe buýt', facts: ['Tuyến', 'Giờ chạy', 'Mỗi chuyến'], about: 'Trạm có mái che và bảng giờ chạy. Xe đông nhất vào khoảng 7:00–8:30 và 17:00–18:30.', tags: ['Có mái che', 'Có ghế ngồi'],
-     svg: icon('<rect x="5" y="3.5" width="14" height="14.5" rx="3"/><path d="M5 11.5h14M9.5 6.5h5M7.5 18v2.5M16.5 18v2.5"/>' + dot(8.7, 14.8) + dot(15.3, 14.8)) }
+     svg: icon('<rect x="5" y="3.5" width="14" height="14.5" rx="3"/><path d="M5 11.5h14M9.5 6.5h5M7.5 18v2.5M16.5 18v2.5"/>' + dot(8.7, 14.8) + dot(15.3, 14.8)) },
+  // there is no sample of one, so it needs no words for the samples' window
+  pharmacy: { name: 'Nhà thuốc', facts: ['Giờ mở cửa', 'Đánh giá'], about: '', tags: [],
+     svg: icon('<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/>') }
 };
 // kind, lat, lng, name, district, then the kind's three facts in order
 const ROWS = [

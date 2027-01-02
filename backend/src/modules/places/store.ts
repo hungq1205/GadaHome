@@ -6,7 +6,7 @@ import { plainName, type Place, type PlaceKind } from '../../shared/feed.ts';
 /** What a person may set by hand. It is remembered, so a reload does not undo it. */
 export interface PlaceChange { kind?: PlaceKind; name?: string; address?: string | null; district?: string | null; lat?: number; lon?: number; shown?: boolean }
 const BY_HAND = ['kind', 'name', 'address', 'district', 'shown'] as const;
-const MOST = 20000;
+const MOST = 100000;
 
 /** 13 hex digits, so a browser keeps it exact. */
 export const placeId = (source: string, sourceId: string) => String(parseInt(createHash('sha256').update(`${source}\n${sourceId}`).digest('hex').slice(0, 13), 16));

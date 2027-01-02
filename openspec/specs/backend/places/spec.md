@@ -26,7 +26,7 @@ flowchart LR
 ## Requirements
 
 ### Requirement: PLA-01 What a place is
-A place SHALL have a name, a map point and one of the kinds `gym`, `school`, `market`, `coffee` and `bus`.
+A place SHALL have a name, a map point and one of the kinds `gym`, `school`, `market`, `coffee`, `bus` and `pharmacy`.
 
 #### Scenario: A kind that is not known
 - **WHEN** a file holds a place of kind `casino`
