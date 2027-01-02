@@ -89,6 +89,7 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
     if (!typed) return answer;
     const meant = guess().find(address, near).map((s) => ({
       clean: s.whole && s.starts,
+      hit: s.hit,
       spot: { lat: s.lat, lon: s.lon, match: s.kind === "street" ? "street" as const : "building" as const, name: s.name },
       why: [s.more && short(s.more), s.from].filter(Boolean).join(" · "),
     }));
@@ -97,13 +98,19 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
     const top = meant[0];
     const missed = top && (answer.match === "none" || answer.match === "district" || (top.clean && answer.match !== "building"
       && (!guess().has(answer.name!, address) || (top.spot.match === "street" && !/\d/.test(address) && /^\d/.test(answer.name!)))));
-    if (missed) answer = take(top.spot, "Closest name", top.why);
+    if (missed) {
+      answer = take(top.spot, "Closest name", top.why);
+      mark(candidates?.at(-1), top.hit);
+    }
     for (const m of missed ? meant.slice(1) : meant) {
       if (candidates?.some((c) => fold(c.name) === fold(m.spot.name) && km([c.lat, c.lon], [m.spot.lat, m.spot.lon]) <= 1)) continue;
       candidates?.push({ name: m.spot.name, match: m.spot.match, lat: m.spot.lat, lon: m.spot.lon, taken: false, why: m.why });
+      mark(candidates?.at(-1), m.hit);
     }
     return answer;
   }
   return { better, stamp };
 }
 type Take = (next: Spot, from: string, why: string) => Spot;
+/** The words that were asked for, for the screen to show. */
+const mark = (c: Candidate | undefined, hit: string[]) => { if (c) (c as Candidate & { hit?: string[] }).hit = hit; };

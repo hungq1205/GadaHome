@@ -59,6 +59,13 @@ test('short forms, and words of where a place is, are searched too', () => {
   assert.equal(first('benh vien thu mi'), 'Bệnh viện Thử Mai');
   assert.equal(first('thu mai'), 'Phố Thử Mai');
   assert.equal(first('com ba hai 165 cho thu'), 'Quán Cơm Bà Hai');
+  assert.equal(first('78 giai mau'), 'Bệnh viện Thử Mai');                                   // by its address alone
+  assert.deepEqual(s.find('bv giai mau')[0].hit, ['Bệnh', 'viện', 'Giải', 'Mẫu']);
+  // a street's name stays together: a shop with its two words apart comes after one on the street
+  const apart = suggester([{ name: 'Phố Hàng Thử', lat: 21, lon: 105.8, kind: 'street' as const, from: 'Map' },
+    { name: 'Quán Hàng', more: 'Khu Thử', weight: 90, lat: 21.1, lon: 105.8, kind: 'place' as const, from: 'Your list' },
+    { name: 'Quán Mới', more: '5 P. Hàng Thử', lat: 21, lon: 105.8, kind: 'place' as const, from: 'Your list' }]);
+  assert.equal(apart.find('quan hang thu')[0].name, 'Quán Mới');
   assert.deepEqual([s.find('166 cho thu'), s.find('khong co dau'), s.find('thu mai', { lat: 21.04, lon: 105.82, km: 1 })], [[], [], []]);
   assert.deepEqual([s.has('Phố Thử Mai', 'thu mai'), s.has('Phố Thử Mai', 'bv thu mai')], [true, false]);
   const markets = [['Bún Mẫu Chợ Thử', 500], ['Chợ Thử', 5]] as const;

@@ -556,8 +556,12 @@ An address SHALL be looked up in the map and in the owner's list together: the m
 - **THEN** the answer is the area the map's names share, or nothing, never the pin
 
 ### Requirement: DSH-69 A typed search forgives spelling
-The search box SHALL find names despite wrong, missing or swapped letters, missing accents, joined or half-typed words and short forms, and offer the closest ones in order. Placing a home SHALL stay strict.
+The search box SHALL find names despite wrong, missing or swapped letters, missing accents, joined or half-typed words and short forms, by a place's address as well as its name, offer the closest ones in order and mark the words that matched. Placing a home SHALL stay strict.
 
 #### Scenario: A half-typed name
 - **WHEN** a pharmacy's name is typed with its end left off
 - **THEN** it is offered, and a home with those words is not placed on it
+
+#### Scenario: A kind of place and a street
+- **WHEN** a word of a name and a street are typed together
+- **THEN** places of that name on the street are offered, the street's words marked in their addresses
