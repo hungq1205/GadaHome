@@ -1,0 +1,30 @@
+/** The Machines page's requests, answered by the coordinator in `fleet/`. Behind the same checks as the other requests. */
+import { addresses, type Coordinator, type fleetServer, type Listen } from "../../fleet/index.ts";
+
+export type FleetApi = (path: string, method: string, body: () => Promise<string>) => Promise<[number, unknown]>;
+
+export function fleetApi(fleet: Coordinator, net: Pick<ReturnType<typeof fleetServer>, "open" | "port" | "problem">, mine = addresses): FleetApi {
+  const show = () => ({ ...fleet.view(), listen: fleet.listen(), port: net.port(), addresses: mine(), problem: net.problem() });
+  const done = (why: string | null = null): [number, unknown] => (why ? [400, { why }] : [200, show()]);
+  return async (path, method, body) => {
+    if (path === "/collected/fleet" && method === "GET") return done();
+    if (method !== "POST") return [404, {}];
+    const b = JSON.parse((await body()) || "{}");
+    switch (path.replace("/collected/fleet/", "")) {
+      case "invite": return [200, fleet.invite()];
+      case "pause": fleet.pause(String(b.id), b.paused === true); return done();
+      case "remove": fleet.remove(String(b.id)); return done();
+      case "card": return done(fleet.card(b));
+      case "drop-card": fleet.dropCard(String(b.id)); return done();
+      case "run-now": return done(fleet.runNow(String(b.kind), Number(b.hours)));
+      case "stop-now": fleet.stopNow(String(b.id)); return done();
+      case "listen": {
+        if (!["local", "private", "home"].includes(b.mode)) return done("There is no such choice");
+        fleet.listen(b.mode as Listen);
+        await net.open();
+        return done();
+      }
+      default: return [404, {}];
+    }
+  };
+}

@@ -1,0 +1,41 @@
+# Fleet
+
+Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requirements of
+`openspec/changes/add-crawler-fleet`; how it is used is in `fleet/README.md`.
+
+| Part | What it holds |
+| --- | --- |
+| `coordinator.ts` | machines, join codes, cards, jobs lent and taken back, items kept once |
+| `server.ts` | what workers talk to, and the worker's files for the install scripts |
+| `worker.ts`, `buffer.ts`, `cli.ts` | the worker: ask, run, write to disk, deliver |
+| `jobs.ts` | the kinds of job. A new kind is added here, and workers are updated |
+| `schedule.ts` | when cards and "run now" are open, in Hanoi time |
+| `aws-test.ts` | one AWS machine from creation to shutdown |
+| `dashboard/server/fleet.ts`, `dashboard/src/Machines.tsx` | the Machines page |
+
+- A job's items need an id that is the same when the job runs again, or they are kept twice.
+- The coordinator keeps `fleet.json` and `items/<kind>.jsonl` in `collected/fleet/` (`GADA_FLEET_DIR`). Nothing reads
+  the items yet.
+- A machine is taken for gone after a minute without a report, and reports every 10 seconds.
+- The buffer limit is 500 MB (`--limit-mb` at install), and 500 MB of disk is left free (`--spare-mb`).
+
+## Gaps
+
+- The Windows install script was parsed, not run on Windows.
+- The AWS test was tried with stand-ins for `aws` and `ssh`, not yet on a real account.
+- No button creates AWS machines.
+- Items are held in memory by id to keep each once; that wants a database when there are millions.
+- A worker does not update itself.
+- No independent review against the spec.
+
+## Decisions
+
+- 2027-01-02. The Facebook reader is not a job kind, no account is tied to a machine, and nothing is done to get round
+  a site's limits: Meta has not given permission for that collection. The dashboard's collector is as it was.
+- 2027-01-02. Machines and cards are on a page of their own. The schedule in Configuration belongs to the old
+  collector and is unchanged. Passed over: one schedule for both.
+- 2027-01-02. The design choices and what was passed over are in `openspec/changes/add-crawler-fleet/design.md`.
+
+## Not tested
+
+None.

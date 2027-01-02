@@ -10,7 +10,7 @@ import { TimePick } from "./TimePick";
 import { ANY, byHour, byTime, describe, inTime, nextOrder, type Order, written } from "./when";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiMapLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine, RiHistoryLine, RiDownload2Line } from "@remixicon/react";
+import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArticleLine, RiCheckLine, RiDashboardLine, RiMapLine, RiSettings3Line, RiUserFollowLine, RiInboxArchiveLine, RiFlashlightLine, RiEyeOffLine, RiProhibitedLine, RiFolderFill, RiFolderOpenFill, RiInboxLine, RiHistoryLine, RiDownload2Line, RiServerLine } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import { Counter } from "@/components/base/badges/counter";
 import { Button } from "@/components/base/buttons/button";
@@ -28,6 +28,7 @@ import { Detail } from "./Detail";
 import { ExportPosts } from "./ExportPosts";
 import { ExportTab } from "./ExportTab";
 import { MapTab } from "./MapTab";
+import { Machines } from "./Machines";
 import { asked as filtering, NONE, passes } from "./filter";
 import { PostFilter } from "./PostFilter";
 import { Hint, KindIcon, listingMarks, type Mark, MarkIcon, Marks, MARKS, postMarks } from "./marks";
@@ -40,6 +41,7 @@ const NAV = [
   { id: "log", label: "Log", icon: RiHistoryLine },
   { id: "map", label: "Map", icon: RiMapLine },
   { id: "export", label: "Export", icon: RiDownload2Line },
+  { id: "machines", label: "Machines", icon: RiServerLine },
   { id: "configuration", label: "Configuration", icon: RiSettings3Line },
 ];
 const QUEUES: Queue[] = ["Doubtful", "Reported", "Hidden"];
@@ -454,7 +456,7 @@ export default function App() {
       </aside>
       <main className={cx("mx-auto flex w-full max-w-[1480px] min-w-0 flex-col gap-4 p-4 pb-24 lg:px-6 lg:py-5", page === "review" && "gap-3 sm:h-dvh sm:min-h-[34rem]", page === "playground" && "h-dvh min-h-[34rem] gap-3")}>
         <div className="flex items-center justify-between lg:hidden"><span className="text-title-3-semibold text-text-primary">Gada</span><ThemeToggle appearance="segmented" /></div>
-        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : page === "log" ? <Log /> : page === "map" ? <MapTab /> : page === "export" ? <ExportTab /> : <Configuration />}
+        {page === "overview" ? <Overview /> : page === "posts" ? (at[1] === "Trash" ? <Trash back={() => go("posts")} /> : <Posts />) : page === "review" ? <Review sub={at.slice(1)} /> : page === "playground" ? <Playground sub={at[1] ?? ""} go={(to) => go("playground", to)} /> : page === "log" ? <Log /> : page === "map" ? <MapTab /> : page === "export" ? <ExportTab /> : page === "machines" ? <Machines /> : <Configuration />}
       </main>
       <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 flex gap-0.5 border-t border-border-button-default bg-background-primary-default p-1.5 lg:hidden">{items}</nav>
       <ErrorDetail />

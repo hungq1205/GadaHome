@@ -21,11 +21,20 @@
 !/crawler/
 !/extractor/
 !/geocoder/
+!/fleet/
 
 # geocoder: code only, never a list of addresses
 /geocoder/*
 !/geocoder/*.ts
 !/geocoder/package.json
+
+# fleet: code only; its list of machines and what they send are kept outside the repository
+/fleet/*
+!/fleet/*.ts
+!/fleet/*.sh
+!/fleet/*.ps1
+!/fleet/package.json
+!/fleet/README.md
 
 # crawler: code only
 /crawler/*

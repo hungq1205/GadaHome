@@ -2,6 +2,7 @@
  * The collected posts, read from this computer and given only to the dashboard open on it.
  * They hold names and phone numbers, so they stay outside the repository and never go into the build.
  */
+import type { FleetApi } from "./fleet.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, join, resolve } from "node:path";
@@ -101,10 +102,10 @@ const text = (req: IncomingMessage) => new Promise<string>((done, fail) => {
   let body = "";
   req.setEncoding("utf8").on("data", (d: string) => { body += d; if (body.length > 8e6) { fail(new Error("The change is too large")); req.destroy(); } }).on("end", () => done(body)).on("error", fail);
 });
-type Extra = { state?: ReturnType<typeof stateFile>; programs?: ReturnType<typeof programs>; /** Tries whether a marked account reads again. */ check?: (user: string) => Promise<{ ok: boolean; why: string }>; /** What is being read now. */ status?: () => unknown };
+type Extra = { state?: ReturnType<typeof stateFile>; programs?: ReturnType<typeof programs>; /** Tries whether a marked account reads again. */ check?: (user: string) => Promise<{ ok: boolean; why: string }>; /** What is being read now. */ status?: () => unknown; /** The Machines page's requests. */ fleet?: FleetApi };
 /** Where the collected posts are: GADA_COLLECTED, or the folder `collected` beside the repository. */
 export const COLLECTED = process.env.GADA_COLLECTED ?? resolve(import.meta.dirname, "../../../collected");
-export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine), check, status }: Extra = {}) {
+export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_ENGINE ?? "http://127.0.0.1:8080", /** The caller has checked a password, so any name of this computer is fine. */ checked = false, { state = stateFile(), programs: run = programs(engine), check, status, fleet }: Extra = {}) {
   const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
@@ -140,6 +141,11 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
       if (url.pathname === "/collected/check" && req.method === "POST" && check) return answer(200, JSON.stringify(await check(url.searchParams.get("user") ?? "")));
       if (url.pathname.startsWith("/collected/places")) {
         const [code, body] = await (nearby ??= placesApi(join(dir, "places")))(url.pathname, url.searchParams, req.method ?? "GET", () => text(req));
+        return answer(code, JSON.stringify(body));
+      }
+      if (url.pathname.startsWith("/collected/fleet") && fleet) {
+        Object.assign(detail, { module: "Dashboard", version: "Machines", step: req.method === "POST" ? "Saving a change" : "Reading them", input: {} });
+        const [code, body] = await fleet(url.pathname, req.method ?? "GET", () => text(req));
         return answer(code, JSON.stringify(body));
       }
       if (url.pathname === "/collected/website") {
