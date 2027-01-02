@@ -26,7 +26,7 @@ sequenceDiagram
 | What the owner sees and decides | FLT-05 to FLT-08 |
 | Lending jobs | FLT-09 to FLT-11 |
 | Keeping results | FLT-12 to FLT-14 |
-| Safety | FLT-15, FLT-16 |
+| Safety | FLT-15 to FLT-17 |
 
 ## ADDED Requirements
 
@@ -158,3 +158,11 @@ The AWS test SHALL shut its machine down when it ends, also when a step fails.
 - **GIVEN** a machine just created
 - **WHEN** installing on it fails
 - **THEN** the machine is still shut down, and what is left is listed
+
+### Requirement: FLT-17 A linked machine gets no crawling job
+A machine linked to an account SHALL get no job of a kind that crawls, and SHALL be told to stop one it holds.
+
+#### Scenario: Linked while crawling
+- **GIVEN** a machine running a crawling job
+- **WHEN** an account is linked to it and it reports
+- **THEN** it is told to stop, and the job goes back to the others

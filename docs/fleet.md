@@ -13,6 +13,8 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
 | `aws-test.ts` | one AWS machine from creation to shutdown |
 | `dashboard/server/fleet.ts`, `dashboard/src/Machines.tsx` | the Machines page |
 
+- Each kind says whether it crawls. One that does is never lent to a machine linked to an account (FLT-17), checked
+  each time the machine reports. No kind crawls today. A machine that is offline learns of a new link when it reconnects.
 - A job's items need an id that is the same when the job runs again, or they are kept twice.
 - The coordinator keeps `fleet.json` and `items/<kind>.jsonl` in `collected/fleet/` (`GADA_FLEET_DIR`). Nothing reads
   the items yet.

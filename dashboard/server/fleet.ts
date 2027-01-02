@@ -1,5 +1,10 @@
 /** The Machines page's requests, answered by the coordinator in `fleet/`. Behind the same checks as the other requests. */
+import type { stateFile } from "./state.ts";
 import { addresses, type Coordinator, type fleetServer, type Listen } from "../../fleet/index.ts";
+
+/** Whether a machine is linked to an account, as the Accounts panel has it. A file that cannot be read lends nothing. */
+export const linkedTo = (state: Pick<ReturnType<typeof stateFile>, "read">) => (machine: string) =>
+  ((state.read().data.accounts ?? []) as { machine?: string }[]).some((a) => a.machine === machine);
 
 export type FleetApi = (path: string, method: string, body: () => Promise<string>) => Promise<[number, unknown]>;
 

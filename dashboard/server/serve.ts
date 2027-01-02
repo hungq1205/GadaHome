@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { coordinator, fleetServer } from "../../fleet/index.ts";
 import { collector } from "./collect.ts";
 import { COLLECTED, serveCollected } from "./collected.ts";
-import { fleetApi } from "./fleet.ts";
+import { fleetApi, linkedTo } from "./fleet.ts";
 import { savedPassword, SESSIONS } from "./password.ts";
 import { stateFile } from "./state.ts";
 
@@ -83,7 +83,7 @@ if (import.meta.main) {
   const check = savedPassword(), host = check ? "0.0.0.0" : "127.0.0.1", port = Number(process.env.PORT ?? 3000);
   const collect = collector(COLLECTED, stateFile());
   // the machines that take jobs, on a port of their own
-  const fleet = coordinator(process.env.GADA_FLEET_DIR ?? join(COLLECTED, "fleet")), machines = fleetServer(fleet);
+  const fleet = coordinator(process.env.GADA_FLEET_DIR ?? join(COLLECTED, "fleet"), Date.now, undefined, linkedTo(stateFile())), machines = fleetServer(fleet);
   const collected = serveCollected(undefined, undefined, !!check, { check: (user) => collect.check(user), status: () => collect.status(), fleet: fleetApi(fleet, machines) });
   // again every few seconds: a private network's address appears only once that network is up
   void machines.open();
