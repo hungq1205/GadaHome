@@ -15,7 +15,7 @@ The owner's dashboard is in `dashboard/` and runs on made-up data. The backend a
 
 | Module | Added | Changed | Removed |
 | --- | --- | --- | --- |
-| Configuration (new) | groups, folders, accounts, who reads which group, stop rules, schedule, the main switch, a record of each visit | | |
+| Configuration (new) | groups, folders, accounts, who reads which group, schedule, the main switch, a record of each visit | | |
 | Intake | a list of posts, counts of crawled, new, updated and duplicate posts, the group's number | a known post with changed words is kept as an update; today it is skipped | |
 | Listings | a mark that a person has reviewed a listing | a listing with no price now waits for review | |
 | Moderation | approving without a price, every field can be corrected, the rooms of one post together | the queue is shown in the dashboard | **BREAKING** the old page at `/review` |

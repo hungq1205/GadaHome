@@ -22,7 +22,8 @@ no visit by itself, and the switch in Configuration is off and disabled (DSH-38)
 checking a marked account still works. What follows says how a visit goes. Makeshift: the reader of Facebook is a script outside this
 repository (`rae-ubuntu/result/run_groups.py` beside it), with its logins in its own `config.yaml`.
 
-- Asks for the newest posts first, five seconds between requests, and ends a group at known or old posts.
+- Asks for the newest posts first, five seconds between requests, and ends a group at known or old posts. The page
+  no longer sets when a reading stops (the owner's ask, 2027-01-03); saved values, or the built-in ones, still hold.
 - Any answer but posts turns the switch off. Nothing is retried and no other account takes over.
   A network that is down leaves the switch on for the next visit.
 - An answer that is about the account (a login or identity check, signed out, limited, blocked) also marks it.
