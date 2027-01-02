@@ -108,13 +108,14 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
   const files = ["facebook-posts-merged.json", "extractions-621.json"].map((f) => join(dir, f));
   const list = join(dir, "../groups.json");                    // the names of the groups, when it is there
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
-  let locate: Locate | undefined, made = "", body = "";
-  const locator = () => (locate ??= bestEffort(createLocator(read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap)));
+  let locate: Locate | undefined, named: NameMap | undefined, made = "", body = "";
+  const mapNames = () => (named ??= read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap);
+  const locator = () => (locate ??= bestEffort(createLocator(mapNames())));
   const engines = Object.fromEntries(Object.entries(ENGINE).map(([id, e]) => [id, createEngineLocator(engine, e.source)]));
   // what each choice of map data has answered, until the engine is started or stopped
   const known = Object.fromEntries(Object.keys(ENGINE).map((id) => [id, new Map<string, Promise<Spot>>()]));
   let nearby: ReturnType<typeof placesApi> | undefined;
-  const list_ = listed(join(dir, "places"));
+  const list_ = listed(join(dir, "places"), mapNames);
   const withList = (find: Locate): Locate => (address, district) => list_.better(find(address, district), address, district);
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -124,7 +125,7 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
     const host = req.headers.host ?? "", site = req.headers["sec-fetch-site"];
     if ((!checked && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) || (site && site !== "same-origin" && site !== "none")) return answer(403, "{}");
     const by = url.searchParams.get("by") ?? "map-names";
-    if (by !== "map-names" && by !== "list" && !Object.hasOwn(ENGINE, by)) return answer(400, "{}");
+    if (by !== "map-names" && !Object.hasOwn(ENGINE, by)) return answer(400, "{}");
     const byEngine = engines[by];
     const detail: Detail = { module: "Pipeline", version: "Collected files", step: "Reading the collected posts", input: { folder: dir, files: files.map((f) => basename(f)), "address to map": by }, tried: [], why: "", time: new Date().toISOString() };
     try {
@@ -160,13 +161,12 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
       if (url.pathname === "/collected/status" && status) return answer(200, JSON.stringify(status()));
       if (url.pathname === "/collected/spot") {
         const address = url.searchParams.get("address"), district = url.searchParams.get("district");
-        Object.assign(detail, { module: "Address to map", version: ENGINE[by]?.label ?? (by === "list" ? "Your list" : "Map names"), step: "Finding an address", input: { address, district } });
+        Object.assign(detail, { module: "Address to map", version: ENGINE[by]?.label ?? "Map names", step: "Finding an address", input: { address, district } });
         const candidates: Candidate[] | undefined = url.searchParams.has("all") ? [] : undefined;
         const note = (what: string, result: string) => detail.tried.push({ what, result });
-        // the list alone: the district's centre, unless the list knows better
-        const first = by === "list" ? districtEstimate(address, district) : await (byEngine ?? locator())(address, district, note, candidates);
-        // asked of the list itself, a place's name is found too
-        const spot = list_.better(first, address, district, note, candidates, by === "list");
+        const first = await (byEngine ?? locator())(address, district, note, candidates);
+        // the Playground asks with every candidate: a typed search, so spelling is forgiven there
+        const spot = list_.better(first, address, district, note, candidates, !!candidates);
         detail.why = spot.match === "none" ? (address ? "No name in the address leads to one place" : "There is no address and no district") : `Found as ${spot.match}`;
         return answer(200, JSON.stringify({ ...spot, detail, candidates }));
       }
@@ -177,7 +177,7 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
       const more = join(dir, NEW_POSTS), fresh = existsSync(more) ? (read(more) as Collected[]) : [];
       const labelled = labelFiles(dir);
       const now = [by, gone.size, list_.stamp(), ...[...files, ...(fresh.length ? [more] : []), ...labelled].map((f) => statSync(f).mtimeMs)].join();
-      if (now !== made) { const labels = read(files[1]) as Label[], newer = labelled.flatMap((f) => (read(f) as NewLabel[]).map(expand)), all = joined(read(files[0]), labels, withList(by === "list" ? districtEstimate : byEngine ? await askedFirst([...labels, ...newer], byEngine, known[by]) : locator()), existsSync(list) ? read(list) : [], fresh, newer); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
+      if (now !== made) { const labels = read(files[1]) as Label[], newer = labelled.flatMap((f) => (read(f) as NewLabel[]).map(expand)), all = joined(read(files[0]), labels, withList(byEngine ? await askedFirst([...labels, ...newer], byEngine, known[by]) : locator()), existsSync(list) ? read(list) : [], fresh, newer); body = JSON.stringify({ ...all, posts: all.posts.filter((p) => !gone.has(p.key) && !(p.url && gone.has(p.url))) }); made = now; }
       answer(200, body);
     } catch (e) { console.error("The dashboard's server could not answer:", (e as Error).message); answer(500, JSON.stringify({ detail: { ...detail, why: `It stopped with an error: ${(e as Error).message}`, raw: rawError(e) } })); }
   };

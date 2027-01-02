@@ -261,7 +261,11 @@ The owner SHALL be able to put a changed post back to what was first read from i
 - **THEN** it has its first values and waits as it did before, and undo brings the correction back
 
 ### Requirement: DSH-29 The address search can be tried
-The dashboard SHALL run every version of the address search that can run on one address. The map SHALL fill the view, with one tab beside it for each version the module lists, however many there are, showing that version's candidates in its order with why each was taken or passed over. Changing tabs SHALL keep the place on the map and show faintly what the other versions chose. A version that is a program and is not running SHALL offer to start it. It SHALL change no post.
+The dashboard SHALL run every version of the address search on one address. The map SHALL fill the view, with a tab for each version listing its candidates, the chosen one first and then the others from best to worst, each with why it was chosen or lost. Changing tabs SHALL keep the place on the map and show faintly what the other versions chose. A version that is a program and is not running SHALL offer to start it. It SHALL change no post.
+
+#### Scenario: The order of the results
+- **WHEN** a version gives several candidates
+- **THEN** the chosen one is listed first and every other says why it lost
 
 #### Scenario: Two versions
 - **GIVEN** the map engine runs
@@ -548,9 +552,53 @@ The Map tab SHALL show, from the owner's own list, only gyms, schools, markets, 
 - **WHEN** the list holds an office and a pharmacy
 - **THEN** only the pharmacy is shown
 
-### Requirement: DSH-68 A home with no more than a district gets a point from the list
-A home found no closer than its district SHALL get its point from the addresses of the owner's list and of places added by hand, shown as exact only when the address itself is known.
+### Requirement: DSH-68 The map search and the list answer as one
+An address SHALL be looked up in the map and in the owner's list together: the map's areas and streets, the list's house numbers and named places, shown as exact only when the address itself is known, and each entry keeping its source.
 
-#### Scenario: A house number near a known one
-- **WHEN** the list knows number 20 of a street and a home is at number 24
-- **THEN** the point is at number 20, shown as somewhere on the street
+#### Scenario: A neighbourhood the list does not cover
+- **WHEN** only a neighbourhood's name is asked and the list has one stray pin of that name
+- **THEN** the answer is the area the map's names share, or nothing, never the pin
+
+### Requirement: DSH-69 A typed search forgives spelling
+The search box SHALL find names despite wrong, missing or swapped letters, missing accents, joined or half-typed words and short forms, by a place's address as well as its name, offer the closest ones in order and mark the words that matched. Placing a home SHALL stay strict.
+
+#### Scenario: A half-typed name
+- **WHEN** a pharmacy's name is typed with its end left off
+- **THEN** it is offered, and a home with those words is not placed on it
+
+#### Scenario: A kind of place and a street
+- **WHEN** a word of a name and a street are typed together
+- **THEN** places of that name on the street are offered, the street's words marked in their addresses
+
+### Requirement: DSH-70 A numbered address is placed by its parts
+An address SHALL be split into house, ngõ, ngách and street, and the numbers compared from the street inward, using the map's alleys where the list has no address in one. Anything less than the house itself SHALL not be shown as exact.
+
+#### Scenario: A house with its ngõ and ngách
+- **WHEN** "số 3 132/72" and a street are asked and only ngõ 132 is drawn on the map
+- **THEN** the home is placed on ngõ 132, as an estimate
+
+#### Scenario: A hidden number
+- **WHEN** "ngõ 7x" is asked
+- **THEN** it is placed at the first known number from 70 to 79, as an estimate
+
+#### Scenario: A house number nothing is near
+- **WHEN** no known house number is near the one asked and the map draws an alley of that number
+- **THEN** the home is placed on the alley, as an estimate
+
+### Requirement: DSH-71 An address Google Maps was asked about lands where it answered
+Answers collected from Google Maps SHALL be kept in their own file outside Git and used for the addresses asked, except where an answer leaves out a lane known on that street. Removing the file SHALL remove their effect.
+
+#### Scenario: A looked-up address
+- **WHEN** an address with one Google answer is placed
+- **THEN** it lands on that point, shown as exact only when the answer's name has its numbers
+
+#### Scenario: An answer off the lane
+- **WHEN** the answer for "số 3 132/72" names neither 132 nor its lane and ngõ 132 is known
+- **THEN** the home is placed on ngõ 132
+
+### Requirement: DSH-72 A place's name alone lands on the place
+An address that is only the name of a place on the list SHALL be placed on it when the places of that name are together. One with a house or lane number, or a road word first, SHALL be read as an address.
+
+#### Scenario: A building by its name
+- **WHEN** "chung cư" and a name on the list are asked, with the district after it
+- **THEN** the home is placed on that building

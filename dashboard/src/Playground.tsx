@@ -20,7 +20,9 @@ import { Program, useProgramStates } from "./Programs";
 import { Precision } from "./Precision";
 import { Head, Seg, Shell } from "./ui";
 
-type Run = { version: string; list: Candidate[]; answer: string; detail: Detail };
+type Run = { version: string; list: (Candidate & { hit?: string[] })[]; answer: string; detail: Detail };
+/** The words of a suggestion that were searched for stand out. */
+const marked = (text: string, hit?: string[]) => (hit?.length ? text.split(/([^\p{L}\p{M}\p{N}]+)/u).map((w, i) => (hit.includes(w) ? <mark key={i} className="rounded-sm bg-accent-500/20 text-inherit">{w}</mark> : w)) : text);
 /** A module can have any number of versions: each gets a tab and a colour, in the order of the module list. */
 const COLOURS = ["#2b7fff", "#f97316", "#8b5cf6", "#10b981", "#ec4899", "#14b8a6"];
 const versionsOf = (module: string) => MODULES.find((m) => m.id === module)!.versions;
@@ -117,7 +119,7 @@ function AddressTest() {
           {r?.list.map((c, i) => (
             <button key={i} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)} className={cx("flex w-full cursor-pointer gap-3 px-3 py-2 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring", picked === i && "bg-accent-500/10")}>
               <span className="text-body-medium text-text-secondary tabular-nums">{i + 1}</span>
-              <span className="min-w-0"><span className={cx("block text-body-medium text-text-primary", c.taken && "font-semibold")} lang="vi">{c.taken && "✓ "}{c.name}{c.match !== "none" && <span className="ms-2 inline-block align-text-bottom"><Precision match={c.match} /></span>}</span><span className="block text-body-2-regular text-text-secondary">{c.why}</span></span>
+              <span className="min-w-0"><span className={cx("block text-body-medium text-text-primary", c.taken && "font-semibold")} lang="vi">{c.taken && "✓ "}{marked(c.name, c.hit)}{c.match !== "none" && <span className="ms-2 inline-block align-text-bottom"><Precision match={c.match} /></span>}</span><span className="block text-body-2-regular text-text-secondary">{marked(c.why, c.hit)}</span></span>
             </button>
           ))}
         </div>

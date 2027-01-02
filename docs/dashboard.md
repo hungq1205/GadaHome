@@ -73,9 +73,22 @@ checks its requirements until the specs go live.
 - An address is compared by its parts: house number, ngõ, ngách, street. Numbers must be right; a street's name may lack accents or have a letter or two wrong.
 - It answers how close it got: the house, a number near it, the lane, or the street. Only the first is shown as exact. Two streets of one name with nothing to tell them apart give no answer.
 - It knows every address of the list, of any kind, and what was added or moved on the Map tab.
-- It is used for a home found no closer than its district, and alone as the "Your list" version of Address to map. Only that version also finds a place by its name.
-- With the collected posts of 2027-01-02, homes with no point went from 471 to 231, and homes with only a district from 124 to 55. Where a street was already found, the list's point was 0.3 km away at the middle and over 0.7 km for one in five.
+- The map and the list answer as one, in every version of Address to map (the owner's ask, 2027-01-02). A street or area the map found gives way only to a numbered address of the list. The separate "Your list" version is gone. The list is never written into the map's data.
+- The list is not trusted on its own for a street with fewer than five addresses: stray pins carry any name ("Cổ Nhuế" was one, in Ô Chợ Dừa). A place is found by its name only in the search box, and not by a pin whose address is a location code.
+- The search box is fuzzy (the owner's ask, 2027-01-02): it allows wrong, missing and swapped letters, missing accents, joined, split and half-typed words and short forms (dh, bv, tt, cc, kdt), over the map's names and the list's, and lists the closest first, the better-reviewed first among equals. The closest answers when nothing better than a district was found. It is matching of spelling, not of meaning. A home in a post is never placed this way.
+- A place's address counts with its name (the owner's ask, 2027-01-02), and the words that matched are marked. A name that begins with what was typed still comes first, a street's two words are not taken one from the name and one from the address, and words from far apart in an address count for less. Without accents some searches stay ambiguous: "lang bac" also matches Láng with Bắc.
+- A misspelling must keep how each word starts, but for sounds written for one another (tr/ch, s/x).
+- A neighbourhood no single name stands for is placed where most of the map's names holding its words lie.
+- With the collected posts of 2027-01-02, homes with no point went from 471 to 209, and homes with only a district from 124 to 54.
 - Not checked: the new points against the real places. The list covers central Hanoi only.
+- A numbered address is compared as slots: house, ngõ, ngách, hẻm, street, from the street inward, so "số 3 132/72" is ngõ 132 first (the owner's ask for close enough, 2027-01-02). A ngõ the list has no address in is taken from the map's alleys; where neither has it, the closest number on the street answers, and on a stretch the list does not cover, the drawn alley closest in number. "7x" takes the first known number that fits (the owner's ask).
+- Measured by hiding addresses of the list and asking for them (median distance off, before → after): whole ngõ unknown 155 → 74 m, ngách unknown 137 → 100 m, house unknown 51 → 47 m, street number unknown 44 → 44 m. A stretch of street the list does not cover, with the map lacking the ngõ too: 301 → 203 m. Estimating between two numbers and reading "132/72" as ngõ 72 did no better.
+- These measures are against the list's own points, not checked on the ground.
+- The owner's aim is to match Google Maps (2027-01-02). The owner gave its answers for all 2,307 post addresses as a file; 1,424 have one answer. The file is `google-labels/google-locations-2307.csv` in the collected folder, and the answers in use are `places/google.json`, both outside Git. Deleting `google.json` removes their effect. The 580 looked up earlier agree with it (344 of 345 single points the same).
+- A lane known on the street still wins over an answer that leaves it out (the owner's ask, for an address of the form "số 3 132/72").
+- Chosen on 7 in 10 of the answers and scored on the other 3 (448 addresses, our search without the answers, before → after): all, median 91 → 73 m and within 300 m 75% → 80%; house number asked, median 155 → 88 m; name alone, median 223 → 140 m and within 100 m 28% → 43%. a/b (121 m) and ngõ (40 m) did not move.
+- What gained: a whole street pinned half way between its ends (LOC-23); a name alone placed on its place (DSH-72); a house number with nothing near it placed on the alley of that number. Earlier fixes: numbers said in separate parts ("số 12, ngõ 5") lost the ngõ; "28a/41" is read house first; the closest house number is looked for within 30.
+- Tried and left out: pinning a bare ward name at the middle of its addresses (better on one part of the answers, worse on another), and matching a name by how it starts (worse).
 
 ## Not tested
 
@@ -95,5 +108,4 @@ checks its requirements until the specs go live.
 - DSH-11 A failed save is not hidden: no test yet
 - DSH-12 Post text never runs: no test yet
 - DSH-20 A point is clicked, not typed: seen in the browser
-- DSH-29 The address search can be tried: seen in the browser
 - DSH-30 The extractor can be tried: seen in the browser
