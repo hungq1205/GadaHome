@@ -318,7 +318,7 @@ function MachineSelect({ account, machines }: { account: (typeof db.accounts)[nu
   const taken = new Set(db.accounts.filter((a) => a.id !== account.id).map((a) => a.machine));
   const gone = account.machine && !machines.some((m) => m.id === account.machine);
   return (
-    <div className="flex items-center gap-2 pb-2 ps-10">
+    <div className="flex items-center gap-2 max-md:order-last max-md:w-full max-md:pb-2 max-md:ps-10 md:me-3">
       <Select aria-label={`Machine of ${account.name}`} size="sm" className="w-48 max-w-full" selectedKey={account.machine ?? "none"} onSelectionChange={(k) => act(k === "none" ? `${account.name} unlinked, it can crawl again` : `${account.name} linked, it does not crawl`, () => { linkMachine(account.id, k === "none" ? null : String(k)); })}>
         {[<SelectItem key="none" id="none">No machine</SelectItem>,
           ...(gone ? [<SelectItem key={account.machine} id={account.machine!}>Removed machine</SelectItem>] : []),
@@ -332,22 +332,20 @@ function Accounts() {
   const [edit, setEdit] = useState<number | "new" | null>(null), lit = usePointedAt(), machines = useMachines();
   return (
     <Shell title="Accounts" side={<Button size="small" leadingIcon={RiAddLine} onClick={() => setEdit("new")}>Add</Button>}><Panel className="divide-y divide-border-button-default">
-      {edit === "new" && <div className="p-2"><AccountForm onClose={() => setEdit(null)} /></div>}
+      {edit === "new" && <div className="p-2 md:max-w-lg"><AccountForm onClose={() => setEdit(null)} /></div>}
       {db.accounts.map((a) => {
         const n = db.strategy === "Assigned" ? liveGroups().filter((g) => g.owner === a.id).length : 0;
-        if (edit === a.id) return <div key={a.id} className="p-2"><AccountForm id={a.id} onClose={() => setEdit(null)} /></div>;
+        if (edit === a.id) return <div key={a.id} className="p-2 md:max-w-lg"><AccountForm id={a.id} onClose={() => setEdit(null)} /></div>;
         return (
-          <div key={a.id} data-account={a.id} className={cx("px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
-          <div className="flex min-h-14 items-center gap-1">
+          <div key={a.id} data-account={a.id} className={cx("flex min-h-14 flex-wrap items-center gap-1 px-4 transition-colors duration-500", lit === a.id && "bg-accent-500/15")}>
             <Avatar size="sm" initials={a.name[0].toUpperCase()} />
             <span className={cx("ms-2 min-w-0 truncate text-body-medium", a.on ? "text-text-primary" : "text-text-tertiary")}>{a.name}</span>
             <span className="ms-2 me-auto shrink-0 text-body-2-regular text-text-secondary">{db.strategy === "Assigned" && !db.refused[a.user] && count(n, "group")}</span>
+            {(machines || a.machine) && <MachineSelect account={a} machines={machines ?? []} />}
             {db.refused[a.user] && <Refused name={a.name} user={a.user} />}
             <IconButton label={`Edit ${a.name}`} icon={RiPencilLine} onClick={() => setEdit(a.id)} />
             <IconButton label={`Remove ${a.name}`} icon={RiDeleteBinLine} onClick={() => act(n ? `Account removed, ${count(n, "group")} paused` : "Account removed", () => removeAccount(a.id))} />
             <Switch className="ms-1.5" aria-label={`Enable ${a.name}`} isSelected={a.on} onChange={(v) => act(`${a.name} ${v ? "enabled" : "disabled"}`, () => db.accounts.forEach((x) => { if (x.id === a.id) x.on = v; }))} />
-          </div>
-          {(machines || a.machine) && <MachineSelect account={a} machines={machines ?? []} />}
           </div>
         );
       })}
@@ -417,15 +415,7 @@ export function Configuration() {
       </Head>
       <Groups />
       <Modules />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Accounts />
-        <Shell title="Stop reading after"><Panel className="divide-y divide-border-button-default">
-          {num("Known posts in a row", db.stop.known, (v) => { db.stop.known = v; })}
-          {num("Time", db.stop.minutes, (v) => { db.stop.minutes = v; }, "min")}
-          {num("Posts", db.stop.posts, (v) => { db.stop.posts = v; })}
-          {num("Post age", db.stop.age, (v) => { db.stop.age = v; }, "days")}
-        </Panel></Shell>
-      </div>
+      <Accounts />
       <Schedule>{num("Listings expire after", db.expire, (v) => { db.expire = v; age(); }, "days")}</Schedule>
       <Shell title="Display"><Panel>
         <Line label="Photos in the list"><Switch aria-label="Photos in the list" isSelected={db.thumbs} onChange={(x) => change(() => { db.thumbs = x; })} /></Line>

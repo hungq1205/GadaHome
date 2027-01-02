@@ -483,7 +483,7 @@ When an account or group being read is switched off or removed, the visit SHALL 
 - **THEN** it is asked nothing more within a few seconds
 
 ### Requirement: DSH-55 Reading has no timing to set
-The Schedule section SHALL offer no hours, no minutes between visits and no gap for reading accounts. It SHALL hold the machines' cards, run now, and after how many days listings expire.
+The Schedule section SHALL offer no hours, no minutes between visits and no gap for reading accounts, and Configuration SHALL offer no rules for when a reading stops. It SHALL hold the machines' cards, run now, and after how many days listings expire.
 
 #### Scenario: Configuration is opened
 - **WHEN** the owner opens Configuration

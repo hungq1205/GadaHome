@@ -43,7 +43,7 @@ The map for picking a point comes from OpenStreetMap, which sees the part of the
 | --- | --- |
 | `src/data.ts` | the made-up posts, and the rules: what is doubtful, new, a duplicate or an update |
 | `src/App.tsx` | Overview, Posts, Review and the menu |
-| `src/Configuration.tsx` | groups, folders, accounts, stop rules and schedule |
+| `src/Configuration.tsx` | groups, folders, accounts and the schedule |
 | `src/Detail.tsx`, `src/Photos.tsx` | one post beside what was read from it |
 | `server/collected.ts`, `src/collected.ts` | reading the collected posts from this computer, and putting them in place of the made-up ones |
 | `src/modules.ts` | the versions of each module, and which one is chosen |
