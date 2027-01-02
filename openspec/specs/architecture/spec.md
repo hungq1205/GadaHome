@@ -17,6 +17,7 @@ flowchart TB
         sentence[Sentence search]
         pins[Pin placer]
         saved[Saved]
+        write[Posting screen]
     end
     subgraph backend [Backend]
         intake[Intake]
@@ -24,10 +25,14 @@ flowchart TB
         listings[Listings]
         locator[Locator]
         places[Places]
+        posting[Posting]
     end
     app -.-> home
     app -.-> search
     app -.-> saved
+    app -.-> write
+    write -->|HTTP| posting
+    posting -.-> intake
     home <-.-> search
     home -.-> sentence
     search -.-> sentence

@@ -21,7 +21,7 @@ Install on a local disk, not inside the shared project folder. With Docker, this
 
 ## Parts
 
-`src/modules/` has one folder for each business area: `listings`, `intake`, `locator`, `moderation` and `places`. Other code imports only a module's `index.ts`. `src/shared/` holds the database connection, the migrations, the request limit and the job runner. `src/main.ts` puts them together. What each one does is in [../openspec/specs/backend](../openspec/specs/backend), and tests check that modules and specs match.
+`src/modules/` has one folder for each business area: `listings`, `intake`, `locator`, `moderation`, `places` and `posting`. Other code imports only a module's `index.ts`. `src/shared/` holds the database connection, the migrations, the request limit and the job runner. `src/main.ts` puts them together. What each one does is in [../openspec/specs/backend](../openspec/specs/backend), and tests check that modules and specs match.
 
 ## Result on the collected data
 

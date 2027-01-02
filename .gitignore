@@ -39,6 +39,7 @@
 # extractor: listed code and map names only
 /extractor/*
 !/extractor/README.md
+!/extractor/read-form.mjs
 !/extractor/extract.mjs
 !/extractor/fields.mjs
 !/extractor/kinds.mjs

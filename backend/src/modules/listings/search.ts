@@ -33,7 +33,7 @@ export function createServer(db: pg.Pool, { origins = [] as string[], logger = f
     const origin = request.headers.origin;
     if (origin && origins.includes(origin)) reply.header('access-control-allow-origin', origin).header('vary', 'origin');
     // the browser asks before it sends a report from the site's own address
-    if (request.method === 'OPTIONS') return reply.header('access-control-allow-methods', 'GET, POST').header('access-control-allow-headers', 'content-type').code(204).send();
+    if (request.method === 'OPTIONS') return reply.header('access-control-allow-methods', 'GET, POST, PATCH, DELETE').header('access-control-allow-headers', 'content-type').code(204).send();
     const details = request.routeOptions.url === '/listings/:id';
     const wait = check(`${details ? 'details' : 'rest'} ${request.ip}`, details ? limits.details : limits.rest);
     if (wait) return reply.code(429).header('retry-after', wait).send({ error: 'too_many_requests' });

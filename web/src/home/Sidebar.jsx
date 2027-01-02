@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CSS, Sp, play, popIn, reduce, squish } from '../lib/motion.js';
 import * as I from './icons.jsx';
+import { LOCAL } from '../posting/api.js';
 
 const ITEMS = [
   { k: 'home', label: 'Trang chủ', icon: I.Home },
@@ -80,6 +81,7 @@ export default function Sidebar({ savedCount, onSaved, savedOn = false, page = '
         ))}
       </nav>
       <div className="foot">
+        {LOCAL && <button aria-label="Đăng tin" onClick={() => { location.hash = '#/post'; }}><span className="ic"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></span><span className="htip" aria-hidden="true">Đăng tin</span></button>}
         <button aria-label="Cài đặt (sắp có)" onClick={e => play(e.currentTarget.firstChild, [{ transform: 'none' }, { transform: 'rotate(-24deg)', offset: .25 }, { transform: 'rotate(132deg)', offset: .75 }, { transform: 'rotate(120deg)' }], { duration: 460, easing: CSS.out })}><span className="ic"><I.Gear s={17} /></span><span className="htip" aria-hidden="true">Cài đặt · sắp có</span></button>
         <button aria-label="Tài khoản (sắp có)" className="ava" onClick={e => squish(e.currentTarget.firstChild)}><span className="ic"><I.User s={15} w={2} /></span><span className="htip" aria-hidden="true">Tài khoản · sắp có</span></button>
       </div>

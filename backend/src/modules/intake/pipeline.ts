@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import type pg from 'pg';
 import { createLocator, type NameMap, type Spot } from '../locator/index.ts';
-import { addListing, addPhotos, listingId, publishStatus, RENTAL_KINDS, saveListing, seenAgain, type Photo, type Unit } from '../listings/index.ts';
+import { addListing, addPhotos, forgetCorrections, listingId, publishStatus, removeListing, removePhotos, RENTAL_KINDS, saveListing, seenAgain, type Photo, type Unit } from '../listings/index.ts';
 import { isBlocked } from '../moderation/index.ts';
 
 export interface Post {
@@ -12,10 +12,31 @@ export interface Post {
   kind: string; units: Unit[]; extractor: string;                  // what the extractor read from it
   /** For each unit, when already known: its position in the post and its map point. Else its place in the list, and located here. */
   at?: { unit: number; spot: Spot }[];
+  /** Written by the person on this site: never joined to another post with the same words, and a later version replaces its words, photos and the owner's corrections. */
+  own?: boolean;
+  /** Wait for the owner, even when the publish rule would show it. */
+  hold?: boolean;
 }
 export interface Outcome { skipped: boolean; repost: boolean; updated: boolean; published: number; review: number; blocked: number }
 
 export const textHash = (s: string) => createHash('sha256').update(s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()).digest('hex');
+
+/** Takes a post back: its homes, words and photo links are deleted. */
+export async function withdraw(db: pg.Pool, source: string, sourceId: string) {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const raw = (await client.query('SELECT id FROM raw_posts WHERE source = $1 AND source_post_id = $2', [source, sourceId])).rows[0];
+    if (raw) {
+      for (const s of (await client.query('SELECT listing_id FROM listing_sources WHERE raw_post_id = $1', [raw.id])).rows) await removeListing(client, s.listing_id);
+      await client.query('DELETE FROM raw_posts WHERE id = $1', [raw.id]);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}
 
 export function createPipeline(db: pg.Pool, map: NameMap) {
   const locate = createLocator(map);
@@ -25,7 +46,8 @@ export function createPipeline(db: pg.Pool, map: NameMap) {
     const client = await db.connect();
     try {
       await client.query('BEGIN');
-      const hash = textHash(post.text);
+      // an own post's words are no one else's repost, so its mark comes from where it is from
+      const hash = textHash(post.own ? `${post.source}\n${post.sourceId}` : post.text);
       const first = (await client.query('SELECT id FROM raw_posts WHERE text_hash = $1 AND duplicate_of IS NULL ORDER BY id LIMIT 1', [hash])).rows[0]?.id ?? null;
       const inserted = await client.query(
         `INSERT INTO raw_posts (source, source_post_id, url, group_name, poster, poster_url, body, text_hash, posted_at, duplicate_of)
@@ -41,6 +63,11 @@ export function createPipeline(db: pg.Pool, map: NameMap) {
         // the words stay as they were first collected
         await client.query(`UPDATE raw_posts SET last_seen_at = now(), url = coalesce($2, url), poster_url = coalesce($3, poster_url),
           posted_at = coalesce($4::timestamptz, posted_at) WHERE id = $1`, [rawId, post.url, post.posterUrl, post.postedAt]);
+        if (post.own) {                                                // the writer's new words and photos take the old ones' place
+          await client.query('UPDATE raw_posts SET body = $2 WHERE id = $1', [rawId, post.text]);
+          await removePhotos(client, rawId);
+          for (const s of (await client.query('SELECT listing_id FROM listing_sources WHERE raw_post_id = $1', [rawId])).rows) await forgetCorrections(client, s.listing_id);
+        }
       }
       await client.query(`INSERT INTO extractions (raw_post_id, extractor, kind, output) VALUES ($1,$2,$3,$4)
         ON CONFLICT (raw_post_id, extractor) DO UPDATE SET kind = excluded.kind, output = excluded.output`,
@@ -61,7 +88,7 @@ export function createPipeline(db: pg.Pool, map: NameMap) {
           const spot = post.at?.[i].spot ?? locate((unit.address as string) ?? null, (unit.district as string) ?? null);
           const phones = Array.isArray(unit.phones) ? unit.phones.map(String) : [];
           const blocked = await isBlocked(client, phones);
-          const status = blocked ? 'hidden' : publishStatus({ pinned: spot.lat !== null, phones, posterUrl: post.posterUrl, postUrl: post.url });
+          const status = blocked ? 'hidden' : post.hold ? 'review' : publishStatus({ pinned: spot.lat !== null, phones, posterUrl: post.posterUrl, postUrl: post.url });
           const id: string | undefined = joins
             ? (await client.query('SELECT listing_id FROM listing_sources WHERE raw_post_id = $1 AND unit = $2', [rawId, number])).rows[0]?.listing_id
             : listingId(post.source, post.sourceId, number);
