@@ -189,7 +189,7 @@ test("DSH-59 Log rows can be deleted: a visit goes whole, and can be put back", 
   assert.deepEqual(texts(), ["Switched off", "a", "b"]);
 });
 
-test("DSH-74 A linked account does not crawl: its groups wait, and it is not checked either", async () => {
+test("DSH-77 A linked account does not crawl: its groups wait, and it is not checked either", async () => {
   const accounts = [{ id: 1, name: "một", on: true, user: "100000000000001", machine: "m1" }, { id: 2, name: "hai", on: true, user: "100000000000002" }];
   const groups = [group(0, "123456789"), group(1, "223456789", { owner: 2 })];
   const got = plan({ accounts, setup: { groups, folders: [] } }, []);

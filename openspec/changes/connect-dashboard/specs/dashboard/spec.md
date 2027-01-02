@@ -422,6 +422,22 @@ The owner SHALL be able to check a marked account, which asks Facebook once with
 - **WHEN** the check is refused
 - **THEN** the mark stays and says why
 
+### Requirement: DSH-76 An account can be linked to one machine
+In the accounts panel the owner SHALL be able to link an account to one machine and unlink it, and a machine SHALL have at most one account.
+
+#### Scenario: A taken machine
+- **GIVEN** account một is linked to the machine laptop
+- **WHEN** the owner picks a machine for account hai
+- **THEN** laptop is not offered
+
+### Requirement: DSH-77 A linked account does not crawl
+An account linked to a machine SHALL read nothing, no other account SHALL take its groups, and nothing about it SHALL be sent to the machine.
+
+#### Scenario: Collecting is on
+- **GIVEN** a linked account with a group
+- **WHEN** a visit is due
+- **THEN** the group is held as linked to a machine
+
 ### Requirement: DSH-49 The listings chart goes by day or by hour
 The listings chart SHALL show the last 24 hours or, when the owner chooses days, the last 14 days, by when the posts were collected.
 
@@ -602,19 +618,3 @@ An address that is only the name of a place on the list SHALL be placed on it wh
 #### Scenario: A building by its name
 - **WHEN** "chung cư" and a name on the list are asked, with the district after it
 - **THEN** the home is placed on that building
-
-### Requirement: DSH-73 An account can be linked to one machine
-In the accounts panel the owner SHALL be able to link an account to one machine and unlink it, and a machine SHALL have at most one account.
-
-#### Scenario: A taken machine
-- **GIVEN** account một is linked to the machine laptop
-- **WHEN** the owner picks a machine for account hai
-- **THEN** laptop is not offered
-
-### Requirement: DSH-74 A linked account does not crawl
-An account linked to a machine SHALL read nothing, no other account SHALL take its groups, and nothing about it SHALL be sent to the machine.
-
-#### Scenario: Collecting is on
-- **GIVEN** a linked account with a group
-- **WHEN** a visit is due
-- **THEN** the group is held as linked to a machine

@@ -67,7 +67,7 @@ test("DSH-33 Deleted posts wait a week in the trash: the day is this computer's,
   } finally { rmSync(dir, { recursive: true }); }
 });
 
-test("DSH-73 An account can be linked to one machine: a second account cannot take it", () => {
+test("DSH-76 An account can be linked to one machine: a second account cannot take it", () => {
   const a = { id: 1, name: "một", machine: "m1" }, b = { id: 2, name: "hai" };
   const got = merge({ accounts: [b, a] }, { set: { accounts: [{ ...b, machine: "m1" }, a] } });
   assert.deepEqual(got.accounts, [b, a]);
