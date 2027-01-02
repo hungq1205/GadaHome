@@ -108,5 +108,4 @@ checks its requirements until the specs go live.
 - DSH-11 A failed save is not hidden: no test yet
 - DSH-12 Post text never runs: no test yet
 - DSH-20 A point is clicked, not typed: seen in the browser
-- DSH-29 The address search can be tried: seen in the browser
 - DSH-30 The extractor can be tried: seen in the browser

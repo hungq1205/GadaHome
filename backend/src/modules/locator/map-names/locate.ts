@@ -100,9 +100,10 @@ export function createLocator(map: NameMap) {
       const taken = !passed && !chosen;
       if (taken) chosen = { lat: pin[0], lon: pin[1], match: c.match, name: c.name };
       if (!chosen || taken) note?.(passed ? `${c.name} (${c.match})` : c.name, passed ? `passed over: ${passed}` : `taken: ${pin[0]}, ${pin[1]}`);
-      all?.push({ name: c.name, match: c.match, lat: pin[0], lon: pin[1], taken, why: [c.rank_why, passed || (taken ? 'first that leads to one place' : 'ranked lower')].filter(Boolean).join('. ') });
+      all?.push({ name: c.name, match: c.match, lat: pin[0], lon: pin[1], taken, why: [c.rank_why, passed || (taken ? 'first that leads to one place' : `${chosen!.name} comes first in the order tried`)].filter(Boolean).join('. ') });
       if (chosen && !all) return chosen;
     }
+    all?.sort((a, b) => Number(b.taken) - Number(a.taken));     // the answer is read first
     if (chosen) return chosen;
     if (area) note?.('Fallback', `the centre of ${district}`);
     return area ? { lat: area.lat, lon: area.lon, match: 'district', name: district } : { lat: null, lon: null, match: 'none', name: null };
