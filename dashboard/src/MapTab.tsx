@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { RiAddLine, RiBusLine, RiCloseLine, RiCupLine, RiDownloadCloud2Line, RiEyeLine, RiEyeOffLine, RiGitMergeLine, RiRunLine, RiSchoolLine, RiStore2Line } from "@remixicon/react";
+import { RiAddLine, RiBusLine, RiCapsuleLine, RiRefreshLine, RiCloseLine, RiCupLine, RiDownloadCloud2Line, RiEyeLine, RiEyeOffLine, RiGitMergeLine, RiRunLine, RiSchoolLine, RiStore2Line } from "@remixicon/react";
 import { ToggleButton, ToggleButtonGroup, type Key } from "react-aria-components";
 import { Button } from "@/components/base/buttons/button";
 import { Select, SelectItem } from "@/components/base/select/select";
@@ -18,16 +18,18 @@ import { problem } from "./problem";
 import { Head, Panel, Shell } from "./ui";
 import { ago } from "./when";
 
-type Sources = Record<"osm" | "overture", { at: number | null; busy: boolean; failed?: Detail }>;
+type From = "osm" | "overture" | "crawl";
+type Sources = Record<From, { at: number | null; busy: boolean; failed?: Detail }>;
 const KIND: Record<PlaceKind, { label: string; icon: typeof RiBusLine; colour: string }> = {
   gym: { label: "Gym", icon: RiRunLine, colour: "#e5484d" },
   school: { label: "School", icon: RiSchoolLine, colour: "#3b63fb" },
   market: { label: "Market", icon: RiStore2Line, colour: "#e08a00" },
   coffee: { label: "Coffee", icon: RiCupLine, colour: "#8b5a2b" },
   bus: { label: "Bus", icon: RiBusLine, colour: "#12a150" },
+  pharmacy: { label: "Pharmacy", icon: RiCapsuleLine, colour: "#0e9aa7" },
 };
 const FACT: Record<string, string> = { hours: "Hours", monthly_fee: "Monthly fee", area: "Area", level: "Level", students: "Students", parking: "Parking", delivery: "Delivery", price: "Price", rating: "Rating", routes: "Routes", every: "Every" };
-const SOURCE = { osm: "OpenStreetMap", overture: "Overture" } as const;
+const SOURCE: Record<From, string> = { osm: "OpenStreetMap", overture: "Overture", crawl: "Your list" };
 /** How a dot looks at a zoom: thousands are in sight from far away. */
 const size = (zoom: number) => ({ radius: zoom >= 17 ? 7 : Math.max(1.5, zoom - 10.5), stroke: zoom >= 15 });
 const what = (step: string) => detail("Map data", "Places", step, "");
@@ -69,14 +71,14 @@ export function MapTab() {
     if (r.ok) { setList(r.ok.places); setSources(r.ok.sources); } else problem("The places could not be read", r.detail);
   };
   useEffect(() => { void read(); }, []);
-  const busy = !!sources && (sources.osm.busy || sources.overture.busy);
+  const busy = !!sources && Object.values(sources).some((s) => s.busy);
   // a map takes minutes to read: asked after until it is done
   useEffect(() => {
     if (!busy) return;
     const t = setInterval(async () => {
       const r = await ask<{ sources: Sources }>("/collected/places/sources", what("Reading a map"));
       if (!r.ok) return;
-      if (!r.ok.sources.osm.busy && !r.ok.sources.overture.busy) void read(); else setSources(r.ok.sources);
+      if (Object.values(r.ok.sources).some((s) => s.busy)) setSources(r.ok.sources); else void read();
     }, 3000);
     return () => clearInterval(t);
   }, [busy]);
@@ -149,7 +151,7 @@ export function MapTab() {
   useEffect(() => { map.current!.getContainer().style.cursor = mode ? "crosshair" : ""; }, [mode]);
 
   const fly = (p: Row) => { map.current!.setView([p.lat, p.lon], 17); pick.current(p); setQ(""); };
-  const load = async (from: "osm" | "overture") => {
+  const load = async (from: From) => {
     const r = await send<{ sources: Sources }>(`/collected/places/load?source=${from}${sources?.[from].at ? "&fresh=1" : ""}`, "Reading a map");
     if (r) setSources(r.sources);
   };
@@ -193,7 +195,7 @@ export function MapTab() {
           {chosen && (
             <Shell><Panel className="flex flex-col gap-2 p-3">
               <div className="flex items-center gap-2">
-                <span className="me-auto truncate text-body-2-regular text-text-secondary">{chosen.source === "owner" ? "Added by you" : SOURCE[chosen.source as "osm"]}{chosen.edited && chosen.source !== "owner" ? ", changed" : ""}</span>
+                <span className="me-auto truncate text-body-2-regular text-text-secondary">{chosen.source === "owner" ? "Added by you" : SOURCE[chosen.source as From]}{chosen.edited && chosen.source !== "owner" ? ", changed" : ""}</span>
                 <Hint label={chosen.into ? "Take it back out" : mode === "merge" ? "Click the place to merge into" : "Merge into another place"}><Button size="small" variant="secondary" iconOnly aria-label={chosen.into ? "Unmerge" : "Merge"} aria-pressed={mode === "merge"} leadingIcon={RiGitMergeLine} onClick={() => { if (chosen.into) void change(chosen, { into: null }); else setMode(mode === "merge" ? null : "merge"); }} /></Hint>
                 <Hint label={chosen.shown ? "Hide" : "Show"}><Button size="small" variant="secondary" iconOnly aria-label={chosen.shown ? "Hide" : "Show"} leadingIcon={chosen.shown ? RiEyeOffLine : RiEyeLine} onClick={() => { void change(chosen, { shown: !chosen.shown }); }} /></Hint>
                 <Hint label="Close"><Button size="small" variant="secondary" iconOnly aria-label="Close" leadingIcon={RiCloseLine} onClick={() => { setOn(null); setMode(null); }} /></Hint>
@@ -211,7 +213,7 @@ export function MapTab() {
             </Panel></Shell>
           )}
           <Shell className="mt-auto shrink-0"><Panel className="divide-y divide-border-button-default">
-            {(["osm", "overture"] as const).map((s) => {
+            {(["crawl", "osm", "overture"] as const).map((s) => {
               const src = sources?.[s];
               return (
                 <div key={s} className="flex items-center gap-2 px-3 py-2">
@@ -219,7 +221,7 @@ export function MapTab() {
                   {src?.failed && <DetailsButton onPress={() => showDetail(src.failed!)} />}
                   {src?.at && <span className="text-body-2-regular text-text-secondary tabular-nums">{ago(src.at, Date.now())}</span>}
                   {src?.busy ? <Spinner size="sm" aria-label="Reading the map" /> : (
-                    <Hint label={src?.at ? "Download the newest map and read it" : "Read the map on this computer"}><Button size="small" variant="secondary" leadingIcon={src?.at ? RiDownloadCloud2Line : undefined} iconOnly={!!src?.at} aria-label={`${src?.at ? "Update" : "Load"} ${SOURCE[s]}`} onClick={() => { void load(s); }}>{src?.at ? undefined : "Load"}</Button></Hint>
+                    <Hint label={!src?.at ? "Read the file on this computer" : s === "crawl" ? "Read your file again" : "Download the newest map and read it"}><Button size="small" variant="secondary" leadingIcon={!src?.at ? undefined : s === "crawl" ? RiRefreshLine : RiDownloadCloud2Line} iconOnly={!!src?.at} aria-label={`${src?.at ? "Update" : "Load"} ${SOURCE[s]}`} onClick={() => { void load(s); }}>{src?.at ? undefined : "Load"}</Button></Hint>
                   )}
                 </div>
               );

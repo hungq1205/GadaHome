@@ -11,7 +11,8 @@ import { checkPlaces, type Place, PLACES_FORMAT, VERSION } from "../../backend/s
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import { keyOf, type Row } from "../src/places.ts";
 
-export const SOURCES = ["osm", "overture"] as const;
+/** `crawl` is the owner's own list of places, a CSV file put beside the repository. */
+export const SOURCES = ["osm", "overture", "crawl"] as const;
 export type From = (typeof SOURCES)[number];
 /** `into`: the key of the place it was merged into. */
 export type Change = Partial<Pick<Place, "name" | "kind" | "lat" | "lon" | "address" | "district" | "shown" | "facts">> & { into?: string | null };
@@ -25,26 +26,49 @@ const imported = (folder: string, from: From) => readJSON<Place[]>(join(folder, 
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const metres = (a: Place, b: Place) => Math.hypot((a.lat - b.lat) * 111_000, (a.lon - b.lon) * 104_000);
-/** The same name and kind this close is one place listed twice. */
-const SAME = 60;
+/** One place listed twice: the same kind and name within 60 m, or within 30 m with one name inside the other. */
+function twins() {
+  const cells = new Map<string, { name: string; at: Place }[]>(), cell = (v: number) => Math.floor(v / 0.0006);
+  return {
+    of(p: Place) {
+      const name = plain(p.name);
+      for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+        const hit = cells.get(`${p.kind}:${cell(p.lat) + y}:${cell(p.lon) + x}`)?.find(({ name: n, at }) => {
+          const far = metres(p, at);
+          return (n === name && far < 60) || (far < 30 && Math.min(n.length, name.length) >= 6 && (n.includes(name) || name.includes(n)));
+        });
+        if (hit) return hit.at;
+      }
+    },
+    add(p: Place) { const k = `${p.kind}:${cell(p.lat)}:${cell(p.lon)}`; cells.set(k, [...(cells.get(k) ?? []), { name: plain(p.name), at: p }]); },
+  };
+}
+
+/** What the owner added or corrected by hand, for the address search. */
+export function corrected(folder: string) {
+  const { changes, added } = editsOf(folder);
+  return [...added, ...Object.values(changes).map(({ was, into: _, ...c }) => ({ ...was, ...c }))].map((p) => ({ id: keyOf(p), name: p.name, address: p.address ?? "", lat: p.lat, lon: p.lon }));
+}
 
 /** Every place, with the hand changes laid over what was read. A place listed twice is taken once, OpenStreetMap's first. */
 export function places(folder: string): Row[] {
-  const edits = editsOf(folder), seen = new Map<string, Place[]>(), out: Row[] = [], keys = new Set<string>();
+  const edits = editsOf(folder), seen = twins(), out: Row[] = [], keys = new Set<string>();
   const add = (p: Place) => {
     const key = keyOf(p), change = edits.changes[key];
     if (keys.has(key)) return;
     keys.add(key);
-    if (!change) return void out.push({ ...p, shown: p.shown !== false });
+    if (!change) { p.shown = p.shown !== false; return void out.push(p); }
     const { was: _, into, ...rest } = change;
     out.push({ ...p, shown: p.shown !== false, ...rest, ...(into && { into }), edited: true });
   };
-  for (const p of [...imported(folder, "osm"), ...imported(folder, "overture")]) {
-    const same = `${p.kind}:${plain(p.name)}`, near = seen.get(same) ?? [];
+  for (const p of SOURCES.flatMap((s) => imported(folder, s))) {
     // one the owner has touched is never dropped
-    if (!edits.changes[keyOf(p)] && near.some((q) => metres(p, q) < SAME)) continue;
-    seen.set(same, [...near, p]);
-    add(p);
+    const kept = edits.changes[keyOf(p)] ? undefined : seen.of(p);
+    // the one kept takes what only the other knew
+    if (kept) { kept.address ??= p.address; kept.facts = { ...p.facts, ...kept.facts }; continue; }
+    const mine = { ...p };
+    seen.add(mine);
+    add(mine);
   }
   for (const p of edits.added) add(p);
   for (const [key, c] of Object.entries(edits.changes)) if (!keys.has(key)) add(c.was);
@@ -116,27 +140,32 @@ const run: Run = (command, args) => new Promise((done, fail) => execFile(command
 const ENGINE = resolve(import.meta.dirname, "../../../map-engine-local");
 const OSM = "https://download.geofabrik.de/asia/vietnam-latest.osm.pbf";
 const BOX = "105.55,20.8,106.05,21.3";
-const FILE: Record<From, string> = { osm: "vietnam-latest.osm.pbf", overture: "places.parquet" };
+const FILE: Record<From, string> = { osm: "vietnam-latest.osm.pbf", overture: "places.parquet", crawl: "hanoi_places.csv" };
+/** Every address of the owner's list, of any kind, for the address search. */
+export const ADDRESSES = "addresses.json";
 
 /** Reads the places out of a map file, after fetching a new one when `fresh`. */
 export async function load(folder: string, from: From, fresh: boolean, engine = process.env.GADA_MAP_ENGINE_DIR ?? ENGINE, exec: Run = run) {
   mkdirSync(folder, { recursive: true });
   const mine = join(folder, FILE[from]);
-  if (fresh) {
+  // the owner's list is theirs to replace: there is nowhere to fetch a newer one from
+  if (fresh && from !== "crawl") {
     const next = `${mine}.new`;
     if (from === "osm") await exec("curl", ["-fL", "--retry", "3", "-o", next, OSM]);
     else await exec(join(engine, "overture-venv/bin/overturemaps"), ["download", `--bbox=${BOX}`, "-f", "geoparquet", "--type=place", "-o", next]);
     renameSync(next, mine);
   }
   // until something was fetched here, the file the map engine already has
-  const theirs = join(engine, from === "osm" ? "code/map-engine/data/osm" : "overture-data", FILE[from]);
+  const theirs = from === "crawl" ? resolve(folder, "../../hanoi-places/hanoi_places_full.csv") : join(engine, from === "osm" ? "code/map-engine/data/osm" : "overture-data", FILE[from]);
   const file = existsSync(mine) ? mine : theirs;
   if (!existsSync(file)) throw new Error(`There is no map file yet. Looked for ${mine} and ${theirs}`);
   const out = join(folder, `${from}.json`), next = `${out}.new`;
-  await exec(join(engine, from === "osm" ? "venv/bin/python" : "overture-venv/bin/python"), ["-I", join(import.meta.dirname, "places.py"), from, file, next]);
+  const python = from === "crawl" ? "python3" : join(engine, from === "osm" ? "venv/bin/python" : "overture-venv/bin/python"), known = join(folder, ADDRESSES);
+  await exec(python, ["-I", join(import.meta.dirname, "places.py"), from, file, next, ...(from === "crawl" ? [`${known}.new`] : [])]);
   // an empty answer is a broken file, not a city without places
   if (!(JSON.parse(readFileSync(next, "utf8")) as unknown[]).length) throw new Error("No place was read from the map file, so the earlier ones are kept");
   renameSync(next, out);
+  if (from === "crawl") renameSync(`${known}.new`, known);
 }
 
 /** The requests of the Map tab. Reading a map takes minutes, so it is started and then asked after. */
@@ -154,7 +183,7 @@ export function placesApi(folder: string, reader: typeof load = load) {
       if (!busy[from]) {
         busy[from] = true; delete failed[from];
         void reader(folder, from, fresh)
-          .catch((e) => { failed[from] = { module: "Map data", version: from === "osm" ? "OpenStreetMap" : "Overture", step: fresh ? "Fetching and reading the map" : "Reading the map", input: { folder }, tried: [], why: (e as Error).message.split("\n")[0].slice(0, 300), raw: rawError(e), time: new Date().toISOString() }; })
+          .catch((e) => { failed[from] = { module: "Map data", version: { osm: "OpenStreetMap", overture: "Overture", crawl: "Your list" }[from], step: fresh ? "Fetching and reading the map" : "Reading the map", input: { folder }, tried: [], why: (e as Error).message.split("\n")[0].slice(0, 300), raw: rawError(e), time: new Date().toISOString() }; })
           .finally(() => { busy[from] = false; });
       }
       return [200, { sources: state() }];
