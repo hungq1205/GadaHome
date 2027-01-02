@@ -97,3 +97,26 @@ test('two streets of one name need to be told apart', () => {
   assert.equal(g.find('Thử Nghiệm'), null);
   assert.equal(g.find('Thử Nghiệm, Phía Nam')?.lat.toFixed(3), '20.970');
 });
+
+test('a number with its ngõ and ngách is split, and compared from the street inward', () => {
+  assert.deepEqual(parse('số 3 132/72 đường Ví Dụ'), { house: '3', lanes: ['132', '72'], street: 'vi du', areas: [] });
+  assert.deepEqual(parse('168ViDu'), { house: '168', lanes: [], street: 'vidu', areas: [] });
+  assert.equal(parse('Tầng 3 nhà G7 ngõ 477 Ví Dụ').street, 'vi du');
+  assert.deepEqual(parse('ngõ 40.9.10 Ví Dụ').lanes, ['40', '9', '10']);
+});
+
+test('the map\'s alleys answer what the list does not know, and "7x" takes the first number that fits', () => {
+  const list = [140, 142, 144, 146, 148].map((n) => ({ address: `${n} Ví Dụ`, lat: 21.04 + n / 1e6, lon: 105.765 }));
+  const roads: [string, [number, number][]][] = [
+    ['Đường Ví Dụ', [[21.04, 105.765], [21.048, 105.747], [21.052, 105.74]]],
+    ['Ngõ 132 Đường Ví Dụ', [[21.052, 105.7403]]],
+    ['Ngõ 74 Đường Ví Dụ', [[21.0478, 105.7476]]],
+    ['Ngõ 70 Đường Ví Dụ', [[21.0468, 105.749]]],
+  ];
+  const map = geocoder(list, roads);
+  assert.equal(map.find('số 3 132/72 đường Ví Dụ')?.matched, 'Ngõ 132 Đường Ví Dụ');
+  assert.equal(map.find('số 3 132/72 đường Ví Dụ')?.from, 'map');
+  assert.equal(map.find('ngõ 7x Ví Dụ')?.matched, 'Ngõ 70 Đường Ví Dụ');
+  assert.equal(map.find('ngõ 72 Ví Dụ')?.matched, 'Ngõ 74 Đường Ví Dụ');     // same side, closest number
+  assert.equal(geocoder(list).find('ngõ 72 Ví Dụ')?.precision, 'street');
+});

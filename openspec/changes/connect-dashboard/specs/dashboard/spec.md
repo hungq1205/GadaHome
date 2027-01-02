@@ -565,3 +565,14 @@ The search box SHALL find names despite wrong, missing or swapped letters, missi
 #### Scenario: A kind of place and a street
 - **WHEN** a word of a name and a street are typed together
 - **THEN** places of that name on the street are offered, the street's words marked in their addresses
+
+### Requirement: DSH-70 A numbered address is placed by its parts
+An address SHALL be split into house, ngõ, ngách and street, and the numbers compared from the street inward, using the map's alleys where the list has no address in one. Anything less than the house itself SHALL not be shown as exact.
+
+#### Scenario: A house with its ngõ and ngách
+- **WHEN** "số 3 132/72" and a street are asked and only ngõ 132 is drawn on the map
+- **THEN** the home is placed on ngõ 132, as an estimate
+
+#### Scenario: A hidden number
+- **WHEN** "ngõ 7x" is asked
+- **THEN** it is placed at the first known number from 70 to 79, as an estimate

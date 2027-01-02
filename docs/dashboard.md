@@ -81,6 +81,9 @@ checks its requirements until the specs go live.
 - A neighbourhood no single name stands for is placed where most of the map's names holding its words lie.
 - With the collected posts of 2027-01-02, homes with no point went from 471 to 209, and homes with only a district from 124 to 54.
 - Not checked: the new points against the real places. The list covers central Hanoi only.
+- A numbered address is compared as slots: house, ngõ, ngách, hẻm, street, from the street inward, so "số 3 132/72" is ngõ 132 first (the owner's ask for close enough, 2027-01-02). A ngõ the list has no address in is taken from the map's alleys; where neither has it, the closest number on the street answers, and on a stretch the list does not cover, the drawn alley closest in number. "7x" takes the first known number that fits (the owner's ask).
+- Measured by hiding addresses of the list and asking for them (median distance off, before → after): whole ngõ unknown 155 → 74 m, ngách unknown 137 → 100 m, house unknown 51 → 47 m, street number unknown 44 → 44 m. A stretch of street the list does not cover, with the map lacking the ngõ too: 301 → 203 m. Estimating between two numbers and reading "132/72" as ngõ 72 did no better.
+- These measures are against the list's own points, not checked on the ground.
 
 ## Not tested
 

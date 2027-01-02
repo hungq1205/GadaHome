@@ -9,7 +9,7 @@ import { type Candidate, DISTRICTS, km, type NameMap, type Spot } from "../../ba
 import type { Note } from "../../backend/src/shared/detail.ts";
 import { ADDRESSES, corrected } from "./places.ts";
 
-const WHY: Record<Precision, string> = { house: "This address is on your list", near: "Estimate from a house number near it", lane: "Somewhere in the lane", street: "Somewhere on the street" };
+const WHY: Record<Precision, string> = { house: "This address is on your list", near: "Estimate from a number near it", lane: "Somewhere in the lane", street: "Somewhere on the street" };
 const NUMBERED = new Set<Precision>(["house", "near", "lane"]);
 
 /** `names`: what the map calls things, for a neighbourhood that no single name stands for. */
@@ -36,7 +36,7 @@ function mapped(map: NameMap): Suggestable[] {
 
 /** `names`: what the map calls things, for a neighbourhood that no single name stands for. */
 export function listed(folder: string, names: () => NameMap | null = () => null) {
-  let built = "", all: Own[] = [], found: ReturnType<typeof geocoder> | null = null, guesses: ReturnType<typeof suggester> | null = null;
+  let built = "", all: Own[] = [], found: ReturnType<typeof geocoder> | null = null, drawnFrom: NameMap | null = null, guesses: ReturnType<typeof suggester> | null = null;
   /** Changes when the list or a hand change does. */
   const stamp = () => [ADDRESSES, "edits.json"].map((f) => (existsSync(join(folder, f)) ? statSync(join(folder, f)).mtimeMs : 0)).join();
   function read() {
@@ -49,7 +49,9 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
   }
   const search = () => {
     read();
-    return (found ??= all.length ? geocoder(all.map((k) => ({ ...k, address: k.address ?? "" }))) : null);
+    const map = names();
+    if (map !== drawnFrom) { found = null; drawnFrom = map; }
+    return (found ??= all.length ? geocoder(all.map((k) => ({ ...k, address: k.address ?? "" })), map ? Object.entries(map.streets) as [string, [number, number][]][] : []) : null);
   };
   /** For a search box only: what the typed words may have meant. */
   const guess = () => {
@@ -69,7 +71,7 @@ export function listed(folder: string, names: () => NameMap | null = () => null)
       const fits = spot.match === "street"
         ? NUMBERED.has(at.precision) && (` ${fold(spot.name ?? "")} `.includes(` ${at.street} `) || km([at.lat, at.lon], [spot.lat!, spot.lon!]) <= 1)
         : spot.match !== "area" || NUMBERED.has(at.precision);
-      if (fits) return take({ lat: at.lat, lon: at.lon, match: at.precision === "house" ? "building" : "street", name: at.matched }, "Your list", WHY[at.precision]);
+      if (fits) return take({ lat: at.lat, lon: at.lon, match: at.precision === "house" ? "building" : "street", name: at.matched }, at.from === "map" ? "Map" : "Your list", WHY[at.precision]);
     }
     if (spot.match !== "none" && spot.match !== "district") return spot;
     const map = names(), whole = map && area(Object.entries({ ...map.streets, ...map.buildings, ...map.places }) as [string, [number, number][]][], address, near);
