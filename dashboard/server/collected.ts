@@ -6,7 +6,7 @@ import type { FleetApi } from "./fleet.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, dirname, join, resolve } from "node:path";
-import { type Candidate, createLocator, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
+import { type Candidate, createNameLocator, estimated, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import { NEW_POSTS } from "./collect.ts";
 import { programs } from "./programs.ts";
 import { type Source as WebSource, website, writeWebsite, written } from "./website.ts";
@@ -14,7 +14,6 @@ import { placesApi, writePlaces, writtenPlaces } from "./places.ts";
 import { listed } from "./listed.ts";
 import type { WebHome } from "../src/export.ts";
 import { stateFile } from "./state.ts";
-import { districtEstimate, onlyDistrict } from "./map-engine.ts";
 import { createEngineLocator, engineProblem, type Source } from "./map-engine.ts";
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import type { Given, GivenPost } from "../src/collected.ts";
@@ -51,15 +50,8 @@ const known = (s?: string | null) => (s && !Number.isNaN(Date.parse(s)) ? s : nu
 
 /** One post for each label. The day it was collected is in the name of its source when the post itself does not say. */
 /** The most exact point map names can give, and otherwise the district's centre, also for a district only written in the address. */
-export const bestEffort = (find: ReturnType<typeof createLocator>): ReturnType<typeof createLocator> => (address, district, note, all) => {
-  const spot = find(address, district, note, all);
-  if (spot.match !== "none" && !onlyDistrict(spot.name, address)) return spot;
-  const estimate = districtEstimate(address, district);
-  if (!estimate.name) return spot;
-  note?.("Estimate", `nothing more exact, so the centre of ${estimate.name}`);
-  for (const c of all ?? []) if (c.taken && onlyDistrict(c.name, address)) Object.assign(c, { taken: false, why: `${c.why}. Only the district, shown as an estimate` });
-  return estimate;
-};
+const byName = (find: ReturnType<typeof createNameLocator>): ReturnType<typeof createNameLocator> => (address, district, note, all) =>
+  estimated(find(address, district, note, all), address, district, note, all);
 /** A collected link is somebody else's text: a page is only ever pointed at Facebook's picture servers. */
 const photoLink = (link: unknown): link is string => { try { const u = new URL(String(link)); return u.protocol === "https:" && u.hostname.endsWith(".fbcdn.net"); } catch { return false; } };
 /** `fresh`: collected from the dashboard. Those with no label in `newer` wait to be read. */
@@ -117,7 +109,7 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
   const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
   let locate: Locate | undefined, named: NameMap | undefined, made = "", body = "";
   const mapNames = () => (named ??= read(resolve(import.meta.dirname, "../../extractor/address-rules/geo.json")) as NameMap);
-  const locator = () => (locate ??= bestEffort(createLocator(mapNames())));
+  const locator = () => (locate ??= byName(createNameLocator(mapNames())));
   const engines = Object.fromEntries(Object.entries(ENGINE).map(([id, e]) => [id, createEngineLocator(engine, e.source)]));
   // what each choice of map data has answered, until the engine is started or stopped
   const known = Object.fromEntries(Object.keys(ENGINE).map((id) => [id, new Map<string, Promise<Spot>>()]));

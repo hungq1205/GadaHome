@@ -87,6 +87,24 @@ test('LOC-25 Nothing sent out: No network', async () => {
   }
 });
 
+// made-up addresses, on a made-up street
+const known = createLocator({
+  streets: { 'Phố Hoa Sữa': [[21.040, 105.775]] }, buildings: {}, places: {},
+  addresses: [...[2, 4, 6, 8, 10].map(n => ({ address: `${n} Phố Hoa Sữa, Hà Nội`, lat: 21.040 + n / 10000, lon: 105.775 })), { name: 'Chung cư Mẫu', address: '1 Phố Mới, Hà Nội', lat: 21.030, lon: 105.800 }],
+});
+test('LOC-26 Known addresses give closer points: A house on the list', () => {
+  const { lat, match } = known('10 phố Hoa Sữa', null);
+  assert.deepEqual([lat, match], [21.041, 'building']);
+});
+test('LOC-27 A number with no street is no address: An alley with no street', () =>
+  assert.deepEqual(known('ngõ 72', 'Hoàng Mai'), { lat: 20.975, lon: 105.855, match: 'district', name: 'Hoàng Mai' }));
+test('LOC-28 A place known by name: A building on the list', () => {
+  const { lat, match } = known('cc Mẫu', null);
+  assert.deepEqual([lat, match], [21.03, 'building']);
+});
+test('LOC-29 A district named only in the address: Only the words say the district', () =>
+  assert.deepEqual(locate('ngõ nhỏ, Hoàng Mai', null), { lat: 20.975, lon: 105.855, match: 'district', name: 'Hoàng Mai' }));
+
 test('ARC-04 Requirements have tests: every Locator scenario has one, and every test here a scenario', async () => {
   const spec = await readFile(new URL('openspec/specs/backend/locator/spec.md', root), 'utf8');
   const scenarios: string[] = [];

@@ -7,7 +7,8 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { alleyOnly } from "../../geocoder/index.ts";
+import { alleyOnly } from "../../backend/src/modules/locator/index.ts";
+import { KNOWN_FILES } from "../../backend/src/shared/known.ts";
 import { checkPlaces, type Place, PLACES_FORMAT, VERSION } from "../../backend/src/shared/feed.ts";
 import { type Detail, rawError } from "../../backend/src/shared/detail.ts";
 import { keyOf, type Row } from "../src/places.ts";
@@ -43,12 +44,6 @@ function twins() {
     },
     add(p: Place) { const k = `${p.kind}:${cell(p.lat)}:${cell(p.lon)}`; cells.set(k, [...(cells.get(k) ?? []), { name: plain(p.name), at: p }]); },
   };
-}
-
-/** What the owner added or corrected by hand, for the address search. */
-export function corrected(folder: string) {
-  const { changes, added } = editsOf(folder);
-  return [...added, ...Object.values(changes).map(({ was, into: _, ...c }) => ({ ...was, ...c }))].map((p) => ({ id: keyOf(p), name: p.name, address: p.address ?? "", lat: p.lat, lon: p.lon }));
 }
 
 /** Every place, with the hand changes laid over what was read. A place listed twice is taken once, OpenStreetMap's first. */
@@ -147,7 +142,7 @@ const OSM = "https://download.geofabrik.de/asia/vietnam-latest.osm.pbf";
 const BOX = "105.55,20.8,106.05,21.3";
 const FILE: Record<From, string> = { osm: "vietnam-latest.osm.pbf", overture: "places.parquet", crawl: "hanoi_places.csv" };
 /** Every address of the owner's list, of any kind, for the address search. */
-export const ADDRESSES = "addresses.json";
+export const ADDRESSES = KNOWN_FILES.addresses;
 
 /** Reads the places out of a map file, after fetching a new one when `fresh`. */
 export async function load(folder: string, from: From, fresh: boolean, engine = process.env.GADA_MAP_ENGINE_DIR ?? ENGINE, exec: Run = run) {

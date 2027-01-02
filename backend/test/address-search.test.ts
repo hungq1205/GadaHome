@@ -1,7 +1,7 @@
 /** On made-up addresses. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { alleyOnly, area, geocoder, nameless, parse, suggester } from './index.ts';
+import { alleyOnly, area, geocoder, nameless, parse, suggester } from '../src/modules/locator/index.ts';
 
 const at = (address: string, lat: number, lon = 105.8) => ({ address, lat, lon });
 const g = geocoder([
@@ -12,13 +12,13 @@ const g = geocoder([
   at('XR9H+69H, Phường Mẫu, Hà Nội', 21.02),
 ]);
 
-test('an address is taken apart, lanes from the outermost', () => {
+test('LOC-26 Known addresses give closer points: an address is taken apart, lanes from the outermost', () => {
   assert.deepEqual(parse('Số 1 ngách 20 ngõ 82 phố Ví Dụ, Phường Mẫu, Hà Nội'), { house: '1', lanes: ['82', '20'], street: 'vi du', areas: ['phuong mau'] });
   assert.deepEqual(parse('82/20/1 Ví Dụ').lanes, ['82', '20']);
   assert.deepEqual([parse('Tầng 2, 08 P. Ví Dụ').house, parse('12 ngõ 5, Ví Dụ').street], ['8', 'vi du']);
 });
 
-test('the house, a house near it, the lane and the street are told apart', () => {
+test('LOC-26 Known addresses give closer points: the house, a house near it, the lane and the street are told apart', () => {
   const got = (a: string) => { const f = g.find(a); return f && [f.precision, f.lat]; };
   assert.deepEqual(got('10 Ví Dụ'), ['house', 21.0001]);
   assert.deepEqual(got('số 12 phố ví dụ'), ['near', 21.0001]);
@@ -30,7 +30,7 @@ test('the house, a house near it, the lane and the street are told apart', () =>
   assert.equal(got('150 Ví Dụ')![0], 'street');
 });
 
-test('a name without accents or misspelt is still found, and an unknown one is not', () => {
+test('LOC-26 Known addresses give closer points: a name without accents or misspelt is still found, and an unknown one is not', () => {
   assert.equal(g.find('10 vi du gan truong hoc')?.precision, 'house');
   assert.equal(g.find('8 thu nghiem', { lat: 21.05, lon: 105.8, km: 3 })?.precision, 'house');
   assert.equal(g.find('8 thu nghiwm', { lat: 21.05, lon: 105.8, km: 3 })?.precision, 'house');
@@ -48,13 +48,13 @@ const known = [
 const s = suggester(known);
 const first = (q: string) => s.find(q)[0]?.name;
 
-test('a typed search forgives wrong, missing, swapped and joined letters, and half a word', () => {
+test('LOC-26 Known addresses give closer points: a typed search forgives wrong, missing, swapped and joined letters, and half a word', () => {
   for (const q of ['nguyen mau', 'nguyn mau', 'ngyuen mau', 'nguyenmau', 'nguyen ma', 'nguy en mau', 'đg nguyễn mẫu']) assert.equal(first(q), 'Đường Nguyễn Mẫu', q);
   assert.equal(first('chuong chinh'), 'Trường Chinh');
   assert.deepEqual(s.find('nguyen mam').map((f) => f.name), ['Đường Nguyễn Mẫm', 'Đường Nguyễn Mẫu']);   // what was typed comes first
 });
 
-test('short forms, and words of where a place is, are searched too', () => {
+test('LOC-26 Known addresses give closer points: short forms, and words of where a place is, are searched too', () => {
   assert.equal(first('bv thu mai'), 'Bệnh viện Thử Mai');
   assert.equal(first('benh vien thu mi'), 'Bệnh viện Thử Mai');
   assert.equal(first('thu mai'), 'Phố Thử Mai');
@@ -72,7 +72,7 @@ test('short forms, and words of where a place is, are searched too', () => {
   assert.equal(suggester(markets.map(([name, weight]) => ({ name, weight, lat: 21, lon: 105.8, kind: 'place' as const, from: 'Your list' }))).find('cho thu')[0].name, 'Chợ Thử');
 });
 
-test('a longer name is not a shorter street, and a district is not a street', () => {
+test('LOC-26 Known addresses give closer points: a longer name is not a shorter street, and a district is not a street', () => {
   const five = (a: string, lat: number) => [2, 4, 6, 8, 10].map((n) => at(`${n} ${a}, Hà Nội`, lat));
   const strayed = geocoder([...five('Phố Cổ', 21.03), at('12 Phố Cổ, Hà Nội', 21.09)]);
   assert.equal(strayed.find('12 Phố Cổ')?.lat, 21.03);                          // the pin far from the rest is not believed
@@ -81,31 +81,31 @@ test('a longer name is not a shorter street, and a district is not a street', ()
   assert.deepEqual([s.find('162 Cổ Nhuế'), s.find('Cầu Giấy'), s.find('6 Cầu Giấy')?.precision, s.find('phố Cầu Giấy')?.precision, s.find('130 Vạn Xuân'), s.find('6 VănQuán')?.precision], [null, null, 'house', 'street', null, 'house']);
 });
 
-test('a street is not placed by a stray pin, unless the owner put it there', () => {
+test('LOC-26 Known addresses give closer points: a street is not placed by a stray pin, unless the owner put it there', () => {
   assert.equal(geocoder([at('45 Đường Xa, Hà Nội', 21.01)]).find('45 Đường Xa'), null);
   assert.equal(geocoder([{ ...at('45 Đường Xa, Hà Nội', 21.01), sure: true }]).find('45 Đường Xa')?.precision, 'house');
 });
 
-test('a name most of a map\'s names share in one area stands for that area', () => {
+test('LOC-26 Known addresses give closer points: a name most of a map\'s names share in one area stands for that area', () => {
   const names = Array.from({ length: 12 }, (_, i): [string, [number, number][]] => [`Ngõ ${i} Đường Làng Mẫu`, [[21.06 + i / 10000, 105.78]]]);
   assert.equal(area(names, 'Làng_Mẫu')?.lat.toFixed(2), '21.06');
   assert.equal(area([...names, ...names.map(([n]): [string, [number, number][]] => [n, [[21.2, 105.9]]])], 'Làng Mẫu'), null);   // in two places
   assert.equal(area(names, 'Mẫu'), null);
 });
 
-test('two streets of one name need to be told apart', () => {
+test('LOC-26 Known addresses give closer points: two streets of one name need to be told apart', () => {
   assert.equal(g.find('Thử Nghiệm'), null);
   assert.equal(g.find('Thử Nghiệm, Phía Nam')?.lat.toFixed(3), '20.970');
 });
 
-test('a number with its ngõ and ngách is split, and compared from the street inward', () => {
+test('LOC-26 Known addresses give closer points: a number with its ngõ and ngách is split, and compared from the street inward', () => {
   assert.deepEqual(parse('số 3 132/72 đường Ví Dụ'), { house: '3', lanes: ['132', '72'], street: 'vi du', areas: [] });
   assert.deepEqual(parse('168ViDu'), { house: '168', lanes: [], street: 'vidu', areas: [] });
   assert.equal(parse('Tầng 3 nhà G7 ngõ 477 Ví Dụ').street, 'vi du');
   assert.deepEqual(parse('ngõ 40.9.10 Ví Dụ').lanes, ['40', '9', '10']);
 });
 
-test('the map\'s alleys answer what the list does not know, and "7x" takes the first number that fits', () => {
+test('LOC-26 Known addresses give closer points: the map\'s alleys answer what the list does not know, and "7x" takes the first number that fits', () => {
   const list = [140, 142, 144, 146, 148].map((n) => ({ address: `${n} Ví Dụ`, lat: 21.04 + n / 1e6, lon: 105.765 }));
   const roads: [string, [number, number][]][] = [
     ['Đường Ví Dụ', [[21.04, 105.765], [21.048, 105.747], [21.052, 105.74]]],
@@ -121,7 +121,7 @@ test('the map\'s alleys answer what the list does not know, and "7x" takes the f
   assert.equal(geocoder(list).find('ngõ 72 Ví Dụ')?.precision, 'street');
 });
 
-test('a ngách the map does not draw is placed by the closest one it does, in the same ngõ', () => {
+test('LOC-26 Known addresses give closer points: a ngách the map does not draw is placed by the closest one it does, in the same ngõ', () => {
   const roads: [string, [number, number][]][] = [
     ['Ngõ 132 Đường Ví Dụ', [[21.052, 105.74]]], ['Ngách 132/12 Đường Ví Dụ', [[21.051, 105.741]]], ['Ngách 132/78 Đường Ví Dụ', [[21.0536, 105.7388]]],
   ];
@@ -129,21 +129,21 @@ test('a ngách the map does not draw is placed by the closest one it does, in th
   assert.deepEqual([found?.matched, found?.precision, found?.lanes], ['Ngách 132/78 Đường Ví Dụ', 'lane', 1]);
 });
 
-test('numbers said in separate parts, smallest first, are one address, and a house with a letter comes before its ngách', () => {
+test('LOC-26 Known addresses give closer points: numbers said in separate parts, smallest first, are one address, and a house with a letter comes before its ngách', () => {
   assert.deepEqual(parse('hẻm 15, ngách 99, ngõ 43 Ví Dụ').lanes, ['43', '99', '15']);
   assert.deepEqual([parse('nhà 6B, ngõ 31 Ví Dụ').house, parse('nhà 6B, ngõ 31 Ví Dụ').lanes], ['6b', ['31']]);
   assert.deepEqual([parse('số 3, 132/72 Ví Dụ').house, parse('số 3, 132/72 Ví Dụ').lanes], ['3', ['132', '72']]);
   assert.deepEqual([parse('28a/41 Ví Dụ').house, parse('28a/41 Ví Dụ').lanes], ['28a', ['41']]);
 });
 
-test('a house with no number near it is taken to mean the alley of that number', () => {
+test('LOC-26 Known addresses give closer points: a house with no number near it is taken to mean the alley of that number', () => {
   const drawn = geocoder([2, 4, 6, 8, 10].map((n) => at(`${n} P. Ví Dụ, Hà Nội`, 21 + n / 100000)), [['Ngõ 200 Ví Dụ', [[21.003, 105.8]]]]);
   const f = drawn.find('200 Ví Dụ')!;
   assert.deepEqual([f.precision, f.lat, f.lanes], ['near', 21.003, 0]);
   assert.equal(drawn.find('400 Ví Dụ')!.precision, 'street');
 });
 
-test('a number with no street is no address, in a question or on the list', () => {
+test('LOC-26 Known addresses give closer points: a number with no street is no address, in a question or on the list', () => {
   for (const a of ['Ngõ 204', '347', 'Số 75', 'Ngõ 20/15', 'tổ 5', 'Ngõ 80 Quận Ba Đình', 'ngõ 68, Cầu Giấy', '18 Ngõ 95, Ba Đình, Hà Nội']) assert.equal(nameless(a), true, a);
   // a street named after a district, a road called by a number, an alley or a place with a name, a building
   for (const a of ['Ngõ 68 Cầu Giấy', 'Ngõ 5 Đường 800A', '12 QL6', '25 Ng. Huyện', 'Ngõ 33, Làng Mẫu', 'Ngõ 78 Phương Mẫu', 'CT2', 'Nhà B1', 'Cầu Giấy']) assert.equal(nameless(a), false, a);

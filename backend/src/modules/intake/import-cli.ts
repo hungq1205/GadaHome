@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { connect } from '../../shared/db.ts';
+import { readKnown } from '../../shared/known.ts';
 import { KEEP_DAYS, sweep } from '../listings/index.ts';
 import { importPosts } from './import.ts';
 
@@ -14,7 +15,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const count = await importPosts(db,
     await read(a ?? here('../../../../extractor/labels/extractions-621.json')),
     await read(b ?? here('../../../../crawler/merged/facebook-posts-merged.json')),
-    await read(c ?? here('../../../../extractor/address-rules/geo.json')));
+    { ...await read(c ?? here('../../../../extractor/address-rules/geo.json')), ...readKnown() });
   console.log(count);
   console.log(`hidden as older than ${KEEP_DAYS} days: ${await sweep(db)}`);
   await db.end();

@@ -1,7 +1,7 @@
 # Locator Specification
 
 ## Purpose
-Turns the address words of one home into a map point, and says how exact that point is. It is used for new listings and for addresses the owner corrects. It does not draw pins, decide what is shown or store anything. A wrong point is worse than no point.
+Turns the address words of one home into a map point, and says how exact that point is. Map names answer first; known addresses and named places, when they are given, win where they are closer (26 to 29). It is used for new listings and for addresses the owner corrects. It does not draw pins, decide what is shown or store anything. A wrong point is worse than no point.
 
 This section is the big picture. The numbers, such as 17, point to the requirements below, which hold the detail.
 
@@ -45,6 +45,7 @@ stateDiagram-v2
 | Put the names in order | [LOC-11](#requirement-loc-11-a-road-wins) A road wins<br>[LOC-12](#requirement-loc-12-otherwise-the-first-name-wins) Otherwise the first name wins<br>[LOC-13](#requirement-loc-13-nearby-names-come-last) Nearby names come last<br>[LOC-14](#requirement-loc-14-district-names-come-last) District names come last<br>[LOC-15](#requirement-loc-15-kinds-with-the-same-words) Kinds with the same words |
 | Choose the point, district known | [LOC-16](#requirement-loc-16-known-districts) Known districts<br>[LOC-17](#requirement-loc-17-a-point-stays-in-its-district) A point stays in its district<br>[LOC-18](#requirement-loc-18-district-as-a-fallback) District as a fallback |
 | Choose the point, no district | [LOC-20](#requirement-loc-20-no-district-and-several-places) No district and several places<br>[LOC-21](#requirement-loc-21-a-far-village-does-not-stand-in) A far village does not stand in |
+| Use what is known | [LOC-26](#requirement-loc-26-known-addresses-give-closer-points) Known addresses give closer points<br>[LOC-27](#requirement-loc-27-a-number-with-no-street-is-no-address) A number with no street is no address<br>[LOC-28](#requirement-loc-28-a-place-known-by-name) A place known by name<br>[LOC-29](#requirement-loc-29-a-district-named-only-in-the-address) A district named only in the address |
 | Every answer | [LOC-22](#requirement-loc-22-no-invented-points) No invented points<br>[LOC-23](#requirement-loc-23-the-middle-point-of-a-name) The middle point of a name<br>[LOC-24](#requirement-loc-24-points-are-in-hanoi) Points are in Hanoi<br>[LOC-25](#requirement-loc-25-nothing-sent-out) Nothing sent out |
 
 **On the map**
@@ -290,7 +291,7 @@ For a street name spread that widely, an area of the same name SHALL count only 
 - **THEN** `match` is `area`
 
 ### Requirement: LOC-22 No invented points
-Every point SHALL be one the map data holds, or a district centre.
+Every point SHALL be one the map data holds, one of a known address or place, or a district centre.
 
 #### Scenario: A point from the map
 - **GIVEN** a street drawn by several points
@@ -318,3 +319,34 @@ The Locator MUST NOT send an address anywhere, because it may hold a phone numbe
 #### Scenario: No network
 - **WHEN** an address is located
 - **THEN** no other service is contacted
+
+### Requirement: LOC-26 Known addresses give closer points
+When known addresses are given, a numbered address SHALL be placed by them, closer than the map's street.
+
+#### Scenario: A house on the list
+- **GIVEN** a map with the street `Phố Hoa Sữa` and known addresses on it
+- **WHEN** one of those addresses is located
+- **THEN** the point is that address's and `match` is `building`
+
+### Requirement: LOC-27 A number with no street is no address
+A house or alley number with no street said MUST NOT be placed, beyond the centre of a district.
+
+#### Scenario: An alley with no street
+- **WHEN** the address is `ngõ 72` in `Hoàng Mai`
+- **THEN** the point is the centre of Hoàng Mai and `match` is `district`
+
+### Requirement: LOC-28 A place known by name
+An address that is exactly a known place's name SHALL be placed there, when the places of that name are together.
+
+#### Scenario: A building on the list
+- **GIVEN** a known place called `Chung cư Mẫu`
+- **WHEN** the address is `cc Mẫu`
+- **THEN** the point is that place's and `match` is `building`
+
+### Requirement: LOC-29 A district named only in the address
+With no district given and nothing more exact found, a district the address names SHALL give its centre.
+
+#### Scenario: Only the words say the district
+- **WHEN** the address is `ngõ nhỏ, Hoàng Mai` with no district
+- **THEN** the point is the centre of Hoàng Mai and `match` is `district`
+
