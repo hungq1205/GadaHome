@@ -68,10 +68,10 @@ flowchart LR
 
 No test names these requirements yet.
 
-- Migrations run in name order
-- Daily jobs
-- Jobs know nothing of listings
-- Handlers are safe to repeat
+- SHA-02 Migrations run in name order
+- SHA-11 Daily jobs
+- SHA-13 Jobs know nothing of listings
+- SHA-14 Handlers are safe to repeat
 
 ## What it is made of
 

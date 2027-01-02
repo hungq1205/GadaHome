@@ -35,10 +35,10 @@ flowchart LR
 
 No test names these requirements yet.
 
-- Other tabs
-- Unmarking can be undone
-- Gone listings are not counted
-- Marks outlast their listings
+- SAV-04 Other tabs
+- SAV-05 Unmarking can be undone
+- SAV-06 Gone listings are not counted
+- SAV-07 Marks outlast their listings
 
 ## What it is made of
 

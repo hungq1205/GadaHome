@@ -35,9 +35,9 @@ function describe() {
   before(async () => { await fresh(db); await take(post('1', 'phong mot')); });
   after(async () => { await app.close(); await db.end(); });
 
-  // also: Failed jobs are retried
-  // also: Jobs give up after five tries
-  test('One job for a key: a job asked for twice runs once, and a failing one waits and is tried again', async () => {
+  // also: SHA-08 Failed jobs are retried
+  // also: SHA-09 Jobs give up after five tries
+  test('SHA-07 One job for a key: a job asked for twice runs once, and a failing one waits and is tried again', async () => {
     let runs = 0;
     const handlers = { hello: async () => { runs++; }, broken: async () => { throw new Error('no'); } };
     await enqueue(db, 'hello', 'a'); await enqueue(db, 'hello', 'a'); await enqueue(db, 'broken', 'b');
@@ -54,16 +54,16 @@ function describe() {
     }
   });
 
-  test('Limit on listing details: the details limit holds however the address is written', async () => {
+  test('LIS-37 Limit on listing details: the details limit holds however the address is written', async () => {
     const strict = createServer(db, { limits: { details: { minute: 1, day: 9 }, rest: { minute: 100, day: 100 } } });
     assert.equal((await strict.inject('/listings/' + first)).statusCode, 200);
     assert.equal((await strict.inject('/%6Cistings/' + first)).statusCode, 429);
     await strict.close();
   });
 
-  // also: Reposts renew
-  // also: Undated posts age from storing
-  test('Old listings expire: a listing not seen for 30 days expires, and the same words posted again bring it back', async () => {
+  // also: LIS-14 Reposts renew
+  // also: LIS-17 Undated posts age from storing
+  test('LIS-16 Old listings expire: a listing not seen for 30 days expires, and the same words posted again bring it back', async () => {
     await take(post('old', 'phong cu', { phones: ['0900000002'] }, new Date(Date.now() - 40 * 86400_000).toISOString()));
     const old = listingId('test', 'old', 0);
     assert.equal(await sweep(db), 1);
@@ -79,10 +79,10 @@ function describe() {
     assert.equal(await sweep(db), 1);
   });
 
-  // also: Report request
-  // also: Unknown report reason
-  // also: Only shown listings can be reported
-  test('Reports change nothing: a report changes nothing by itself', async () => {
+  // also: MOD-01 Report request
+  // also: MOD-03 Unknown report reason
+  // also: MOD-04 Only shown listings can be reported
+  test('MOD-05 Reports change nothing: a report changes nothing by itself', async () => {
     const res = await app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason: 'rented' } });
     assert.equal(res.statusCode, 202);
     assert.ok((await shown()).includes(first));
@@ -95,7 +95,7 @@ function describe() {
     assert.equal((await app.inject({ method: 'POST', url: `/listings/${gone}/report`, payload: { reason: 'rented' } })).statusCode, 404);
   });
 
-  test('Removal requests are not crowded out: many reports of one kind do not crowd out a removal request', async () => {
+  test('MOD-07 Removal requests are not crowded out: many reports of one kind do not crowd out a removal request', async () => {
     const send = (reason: string) => app.inject({ method: 'POST', url: `/listings/${first}/report`, payload: { reason } });
     for (let i = 0; i < 25; i++) await send('rented');
     await send('remove');
@@ -103,7 +103,7 @@ function describe() {
     assert.deepEqual(n, [{ reason: 'remove', n: 1 }, { reason: 'rented', n: 20 }]);
   });
 
-  test('Allowed browser origins: the site may send a report from its own address, and nobody else is told they may', async () => {
+  test('LIS-42 Allowed browser origins: the site may send a report from its own address, and nobody else is told they may', async () => {
     const ask = (origin: string) => app.inject({ method: 'OPTIONS', url: `/listings/${first}/report`, headers: { origin } });
     const ours = await ask('http://site.test');
     assert.equal(ours.statusCode, 204);
@@ -111,9 +111,9 @@ function describe() {
     assert.equal((await ask('http://other.test')).headers['access-control-allow-origin'], undefined);
   });
 
-  // also: Wrong tokens wait
-  // also: Nothing without the token
-  test('Review page needs a token: the review queue needs the token, and is absent without one', async () => {
+  // also: MOD-10 Wrong tokens wait
+  // also: MOD-09 Nothing without the token
+  test('MOD-08 Review page needs a token: the review queue needs the token, and is absent without one', async () => {
     assert.equal((await app.inject('/review/queue')).statusCode, 401);
     assert.equal((await app.inject({ url: '/review/queue', headers: { authorization: 'Bearer wrong' } })).statusCode, 401);
     assert.equal((await app.inject({ method: 'POST', url: '/review/listings/' + first, payload: { action: 'reject' } })).statusCode, 401);
@@ -128,10 +128,10 @@ function describe() {
     assert.match((await app.inject('/review')).headers['content-security-policy'] as string, /default-src 'none'/);
   });
 
-  // also: Typed points are in Hanoi
-  // also: Changes by hand stick
-  // also: A refused approval says why
-  test('Approve only what may be shown: a held listing is approved only once it has a point, and the correction survives a rebuild', async () => {
+  // also: MOD-23 Typed points are in Hanoi
+  // also: LIS-07 Changes by hand stick
+  // also: MOD-22 A refused approval says why
+  test('MOD-21 Approve only what may be shown: a held listing is approved only once it has a point, and the correction survives a rebuild', async () => {
     await take(post('nowhere', 'phong khong dia chi', { address: null, phones: ['0900000003'] }));
     const id = listingId('test', 'nowhere', 0);
     assert.equal(await status(id), 'review');
@@ -148,10 +148,10 @@ function describe() {
     assert.deepEqual(again, { status: 'published', price_from: 3500000, lat: 21.03 });
   });
 
-  // also: No phone numbers in card text
-  // also: Removal requests come first
-  // also: A refused approval says why
-  test('Review queue: a listing with nobody to reach is not approved, a removal request is listed first, and typed numbers are removed', async () => {
+  // also: LIS-05 No phone numbers in card text
+  // also: MOD-12 Removal requests come first
+  // also: MOD-22 A refused approval says why
+  test('MOD-11 Review queue: a listing with nobody to reach is not approved, a removal request is listed first, and typed numbers are removed', async () => {
     await take(post('silent', 'phong khong lien he', { phones: [] }));
     const id = listingId('test', 'silent', 0);
     assert.equal(await status(id), 'review');
@@ -166,10 +166,10 @@ function describe() {
     await act(other, { action: 'keep' });
   });
 
-  // also: A typed point wins
-  // also: An address that cannot be placed loses its pin
-  // also: A shown listing without a pin is held
-  test('A corrected address moves the pin: a corrected address that cannot be found takes the old pin off and holds the listing', async () => {
+  // also: MOD-25 A typed point wins
+  // also: MOD-26 An address that cannot be placed loses its pin
+  // also: MOD-27 A shown listing without a pin is held
+  test('MOD-24 A corrected address moves the pin: a corrected address that cannot be found takes the old pin off and holds the listing', async () => {
     await take(post('moved', 'phong chuyen cho', { phones: ['0900000007'] }));
     const id = listingId('test', 'moved', 0);
     const lost = createServer(db);
@@ -193,11 +193,11 @@ function describe() {
     await lost.close();
   });
 
-  // also: Blocked numbers stay hidden
-  // also: One number however written
-  // also: Putting back lifts the block
-  // also: Answering closes reports
-  test('Blocking a number: blocking takes down every listing with the number and hides later ones, and can be undone', async () => {
+  // also: INT-11 Blocked numbers stay hidden
+  // also: MOD-18 One number however written
+  // also: MOD-19 Putting back lifts the block
+  // also: MOD-16 Answering closes reports
+  test('MOD-17 Blocking a number: blocking takes down every listing with the number and hides later ones, and can be undone', async () => {
     await take(post('2', 'phong hai', { phones: ['+84 900 000 001'] }));
     const second = listingId('test', '2', 0);
     assert.deepEqual((await act(first, { action: 'block' })).json(), { result: 'settled', hidden: 2 });

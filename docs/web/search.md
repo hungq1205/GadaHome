@@ -26,36 +26,34 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 
 No test names these requirements yet.
 
-- Contact is asked for on open
-- Samples never mix with real listings
-- Loading failure
-- The map never holds the search up
-- Cards are drawn in steps
-- Price slider ends
-- Homes with no price
-- Starting view
-- Clearing the filters
-- Kind filter
-- Bedroom filter
-- Shared beds are not shown
-- Amenity filters
-- A balcony counts as a yard
-- Text box
-- A place in the text narrows
-- Text that is not understood narrows
-- Nothing matches
-- A way out of no matches
-- Search page address
-- Listing address
-- Ways to reach
-- Zalo on the listing page
-- Report buttons
-- Thanks at once
-- A failed report can be sent again
-- Samples have no report buttons
-- Grouped pins open
-- Rough pins look rough
-- Unknown is not no
+- SEA-01 Samples never mix with real listings
+- SEA-02 Loading failure
+- SEA-03 The map never holds the search up
+- SEA-04 Contact is asked for on open
+- SEA-06 Starting view
+- SEA-07 Kind filter
+- SEA-08 Bedroom filter
+- SEA-09 Shared beds are not shown
+- SEA-10 Price slider ends
+- SEA-11 Homes with no price
+- SEA-12 Amenity filters
+- SEA-13 A balcony counts as a yard
+- SEA-14 Clearing the filters
+- SEA-15 Text box
+- SEA-18 Cards are drawn in steps
+- SEA-19 Nothing matches
+- SEA-20 A way out of no matches
+- SEA-21 Grouped pins open
+- SEA-22 Rough pins look rough
+- SEA-23 Search page address
+- SEA-24 Listing address
+- SEA-25 Ways to reach
+- SEA-26 Zalo on the listing page
+- SEA-27 Unknown is not no
+- SEA-28 Report buttons
+- SEA-29 Thanks at once
+- SEA-30 A failed report can be sent again
+- SEA-31 Samples have no report buttons
 
 ## What it is made of
 
