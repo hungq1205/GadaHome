@@ -11,7 +11,7 @@ Jobs on several computers, in `fleet/`. What it must do is in the `fleet` requir
 | `jobs.ts` | the kinds of job. A new kind is added here, and workers are updated |
 | `schedule.ts` | when cards and "run now" are open, in Hanoi time |
 | `aws-test.ts` | one AWS machine from creation to shutdown |
-| `dashboard/server/fleet.ts`, `dashboard/src/Machines.tsx` | the Machines page |
+| `dashboard/server/fleet.ts`, `dashboard/src/Machines.tsx` | the Machines page, and this computer's own worker |
 
 - Each kind says whether it crawls. One that does is never lent to a machine linked to an account (FLT-17), checked
   each time the machine reports. No kind crawls today. A machine that is offline learns of a new link when it reconnects.

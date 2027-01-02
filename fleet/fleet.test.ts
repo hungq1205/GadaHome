@@ -425,3 +425,22 @@ test("FLT-17 A linked machine gets no crawling job: others do, and it still gets
   tied.delete(b);
   assert.equal(s.fleet.sync(b, empty).job?.kind, "crawl");
 });
+
+test("FLT-18 The coordinator's computer is a machine: off until switched on, never removed, the same after a restart", async () => {
+  const s = await setup();
+  const first = s.fleet.self("desk", "linux");
+  s.fleet.runNow("quick", 1);
+  const a = worker(folder(), { url: s.url, ...first, limitMb: 1, spareMb: 0 }, { kinds, log: () => {} });
+  await a.tick();
+  assert.equal(a.current(), null, "off at first");
+  s.fleet.pause(first.id, false);
+  await a.tick();
+  assert.ok(a.current());
+  await a.current()!.done;
+  s.fleet.remove(first.id);
+  s.down(); await s.restart();
+  const again = s.fleet.self("desk", "linux");
+  assert.equal(again.id, first.id);
+  assert.equal(s.fleet.who(first.key), undefined, "the old key is no more");
+  assert.deepEqual(s.fleet.view().machines.map((m) => [m.self, m.paused]), [[true, false]]);
+});

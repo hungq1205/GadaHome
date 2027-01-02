@@ -23,7 +23,7 @@ sequenceDiagram
 | Step | Requirements |
 | --- | --- |
 | Who may connect | FLT-01 to FLT-04 |
-| What the owner sees and decides | FLT-05 to FLT-08 |
+| What the owner sees and decides | FLT-05 to FLT-08, FLT-18 |
 | Lending jobs | FLT-09 to FLT-11 |
 | Keeping results | FLT-12 to FLT-14 |
 | Safety | FLT-15 to FLT-17 |
@@ -166,3 +166,11 @@ A machine linked to an account SHALL get no job of a kind that crawls, and SHALL
 - **GIVEN** a machine running a crawling job
 - **WHEN** an account is linked to it and it reports
 - **THEN** it is told to stop, and the job goes back to the others
+
+### Requirement: FLT-18 The coordinator's computer is a machine
+The computer that runs the coordinator SHALL be on the list of machines, switched off until the owner switches it on, and SHALL not be removable.
+
+#### Scenario: Switched on
+- **GIVEN** a waiting job and the coordinator's computer switched off
+- **WHEN** the owner switches it on
+- **THEN** it takes the job

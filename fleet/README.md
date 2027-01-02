@@ -5,6 +5,11 @@ coordinator is the dashboard; workers are Ubuntu, Windows or AWS machines. Needs
 
 The only job today is `sample`, which makes up records. It is there to try the whole path.
 
+## This computer
+
+The computer that runs the dashboard is on the Machines page too, as "This computer". Switch it on to have it take
+jobs. It needs no install and works while the dashboard runs.
+
 ## Add a machine
 
 1. Start the dashboard (`npm start` in `dashboard/`) and open **Machines**.

@@ -116,6 +116,18 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
       save();
       return { id: m.id, key };
     },
+    /**
+     * The coordinator's own computer as a machine: switched off until the owner switches it on, and always on the list.
+     * It gets a new key at each start, so none is kept.
+     */
+    self(name: string, os: string) {
+      const key = randomBytes(32).toString("base64url");
+      let m = state.machines.find((x) => x.self);
+      if (!m) { m = { id: id(), name: "", os: "", keyHash: "", joined: now(), seen: now(), paused: true, job: null, self: true }; state.machines.unshift(m); }
+      Object.assign(m, { name: name.slice(0, 60) || "Unnamed", os: os.slice(0, 60), keyHash: hash(key) });
+      save();
+      return { id: m.id, key };
+    },
     /** The machine a key belongs to, or nothing. */
     who: (key: string) => state.machines.find((m) => m.keyHash === hash(key))?.id,
 
@@ -169,6 +181,7 @@ export function coordinator(dir: string, now: () => number = Date.now, kinds: Ki
 
     pause(machineId: string, paused: boolean) { const m = machine(machineId); if (m) { m.paused = paused; save(); } },
     remove(machineId: string) {
+      if (machine(machineId)?.self) return;
       for (const job of state.jobs) if (job.state === "lent" && job.machine === machineId) { free(job); job.state = "waiting"; }
       state.machines = state.machines.filter((m) => m.id !== machineId);
       save();
