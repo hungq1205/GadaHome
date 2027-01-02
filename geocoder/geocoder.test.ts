@@ -1,7 +1,7 @@
 /** On made-up addresses. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { area, geocoder, parse } from './index.ts';
+import { area, geocoder, parse, suggester } from './index.ts';
 
 const at = (address: string, lat: number, lon = 105.8) => ({ address, lat, lon });
 const g = geocoder([
@@ -37,13 +37,32 @@ test('a name without accents or misspelt is still found, and an unknown one is n
   assert.equal(g.find('5 Không Có Đâu'), null);
 });
 
-test('a place is found by its whole name', () => {
-  const named = geocoder([
-    { address: '3 Ví Dụ, Hà Nội', name: 'Quán Mẫu', lat: 21.01, lon: 105.8 },
-    { address: '2RHM+4M3, Chợ Mẫu, Hà Nội', name: 'Xóm Thử', lat: 21.02, lon: 105.8 },
-  ]);
-  const by = (a: string) => named.find(a, undefined, true);
-  assert.deepEqual([by('quan mau')?.precision, by('gần Quán Mẫu')?.lat, by('quan'), named.find('quan mau'), by('Xóm Thử'), by('phố Quán Mẫu')], ['place', 21.01, null, null, null, null]);
+const known = [
+  { name: 'Đường Nguyễn Mẫu', lat: 21.01, lon: 105.8, kind: 'street' as const, weight: 90, from: 'Map' },
+  { name: 'Đường Nguyễn Mẫm', lat: 21.02, lon: 105.8, kind: 'street' as const, weight: 2, from: 'Map' },
+  { name: 'Bệnh viện Thử Mai', more: '78 Đ. Giải Mẫu', lat: 21.0, lon: 105.84, kind: 'place' as const, weight: 900, from: 'Your list' },
+  { name: 'Phố Thử Mai', lat: 21.002, lon: 105.85, kind: 'street' as const, weight: 40, from: 'Map' },
+  { name: 'Quán Cơm Bà Hai', more: '5 Ngõ 165 Chợ Thử, Hà Nội 100000', lat: 21.03, lon: 105.83, kind: 'place' as const, from: 'Your list' },
+  { name: 'Trường Chinh', lat: 21.04, lon: 105.82, kind: 'street' as const, from: 'Map' },
+];
+const s = suggester(known);
+const first = (q: string) => s.find(q)[0]?.name;
+
+test('a typed search forgives wrong, missing, swapped and joined letters, and half a word', () => {
+  for (const q of ['nguyen mau', 'nguyn mau', 'ngyuen mau', 'nguyenmau', 'nguyen ma', 'nguy en mau', 'đg nguyễn mẫu']) assert.equal(first(q), 'Đường Nguyễn Mẫu', q);
+  assert.equal(first('chuong chinh'), 'Trường Chinh');
+  assert.deepEqual(s.find('nguyen mam').map((f) => f.name), ['Đường Nguyễn Mẫm', 'Đường Nguyễn Mẫu']);   // what was typed comes first
+});
+
+test('short forms, and words of where a place is, are searched too', () => {
+  assert.equal(first('bv thu mai'), 'Bệnh viện Thử Mai');
+  assert.equal(first('benh vien thu mi'), 'Bệnh viện Thử Mai');
+  assert.equal(first('thu mai'), 'Phố Thử Mai');
+  assert.equal(first('com ba hai 165 cho thu'), 'Quán Cơm Bà Hai');
+  assert.deepEqual([s.find('166 cho thu'), s.find('khong co dau'), s.find('thu mai', { lat: 21.04, lon: 105.82, km: 1 })], [[], [], []]);
+  assert.deepEqual([s.has('Phố Thử Mai', 'thu mai'), s.has('Phố Thử Mai', 'bv thu mai')], [true, false]);
+  const markets = [['Bún Mẫu Chợ Thử', 500], ['Chợ Thử', 5]] as const;
+  assert.equal(suggester(markets.map(([name, weight]) => ({ name, weight, lat: 21, lon: 105.8, kind: 'place' as const, from: 'Your list' }))).find('cho thu')[0].name, 'Chợ Thử');
 });
 
 test('a longer name is not a shorter street, and a district is not a street', () => {

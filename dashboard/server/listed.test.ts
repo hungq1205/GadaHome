@@ -47,3 +47,18 @@ test("DSH-68 The map search and the list answer as one: the list's numbers, the 
   addPlace(dir, { kind: "gym", name: "Phòng tập Mẫu", address: "9 phố Mới", lat: 21.032, lon: 105.82 });
   assert.deepEqual(got("9 phố Mới"), ["building", 21.032]);                     // what was added by hand is searched at once
 });
+
+test("DSH-69 A typed search forgives spelling: the closest names are offered, and a home is not placed by a guess", async (t) => {
+  const dir = await made(t);
+  const { better } = listed(dir, () => ({ streets: { "Phố Ví Dụ": [[21.0355, 105.8]] }, buildings: {}, places: {} }));
+  const none = { lat: null, lon: null, match: "none" as const, name: null };
+  const typed = (address: string) => {
+    const all: { name: string; taken: boolean }[] = [];
+    const s = better(none, address, null, undefined, all as Parameters<typeof better>[4], true);
+    return [s.name, all.filter((c) => !c.taken).map((c) => c.name)];
+  };
+  assert.equal(typed("pho vii du")[0], "Phố Ví Dụ");                           // a letter too many
+  assert.equal(typed("phovidu")[0], "Phố Ví Dụ");                              // run together
+  assert.equal(typed("nha thuo ma")[0], "Nhà thuốc Mẫu");                      // half typed
+  assert.equal(better(none, "nha thuo ma", null).match, "none");                // not asked in the search box
+});

@@ -165,7 +165,7 @@ export function serveCollected(dir = COLLECTED, engine = process.env.GADA_MAP_EN
         const candidates: Candidate[] | undefined = url.searchParams.has("all") ? [] : undefined;
         const note = (what: string, result: string) => detail.tried.push({ what, result });
         const first = await (byEngine ?? locator())(address, district, note, candidates);
-        // the Playground asks with every candidate: there a place's name is searched for too
+        // the Playground asks with every candidate: a typed search, so spelling is forgiven there
         const spot = list_.better(first, address, district, note, candidates, !!candidates);
         detail.why = spot.match === "none" ? (address ? "No name in the address leads to one place" : "There is no address and no district") : `Found as ${spot.match}`;
         return answer(200, JSON.stringify({ ...spot, detail, candidates }));
