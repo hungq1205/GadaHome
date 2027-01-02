@@ -3,12 +3,14 @@
  * it got, so an estimate is never taken for the place: the house, a house near it, the lane, or only the street.
  */
 import { fold, parse, type Parts } from './address.ts';
+import { distance, ONSET, SWAPPED } from './spell.ts';
 
 export { area } from './area.ts';
+export { suggester, type Entry as Suggestable, type Suggestion } from './suggest.ts';
 export { fold, parse, type Parts };
 /** `name`: what the place at it is called. `sure`: put there or corrected by the owner. */
 export interface Known { address: string; lat: number; lon: number; name?: string; sure?: boolean }
-export type Precision = 'place' | 'house' | 'near' | 'lane' | 'street';
+export type Precision = 'house' | 'near' | 'lane' | 'street';
 /** `matched`: the known address the point was taken from. */
 export interface Found { lat: number; lon: number; precision: Precision; matched: string; street: string }
 /** Only addresses this close to the point are looked at: a district, when two streets share a name. */
@@ -20,28 +22,10 @@ const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
 const number = (s: string) => parseInt(s, 10);
 const digits = (s: string) => s.replace(/\D+/g, ' ').trim();
 
-/** Letters added, dropped, changed or swapped to turn one into the other, given up past `most`. */
-function distance(a: string, b: string, most: number): number {
-  if (Math.abs(a.length - b.length) > most) return most + 1;
-  let two: number[] = [], one = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = Math.min(row[j - 1] + 1, one[j] + 1, one[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], two[j - 2] + 1);
-    }
-    if (Math.min(...row) > most) return most + 1;
-    two = one; one = row;
-  }
-  return one[b.length];
-}
 const allowed = (name: string) => (name.length <= 5 ? 0 : name.length <= 9 ? 1 : 2);
 
 /** Fewer known addresses than this are too little to place a street by: one stray pin may carry any name. */
 const LEAST = 5;
-const ONSET = /^(ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdghklmnpqrstvx])?/;
-/** First sounds that are written for one another. */
-const SWAPPED = new Set(['tr ch', 's x', 'l n', 'd gi', 'd r', 'gi r', 'ng ngh', 'g gh', 'c k', 'n ng'].flatMap((p) => [p, p.split(' ').reverse().join(' ')]));
 /** A misspelling keeps how each word starts: "Vạn Xuân" is not "Văn Quán". */
 function misspelt(a: string, b: string) {
   const x = a.split(' '), y = b.split(' ');
@@ -65,10 +49,9 @@ const AFTER = new Set(['gan', 'canh', 'doi', 'phuong', 'quan', 'q', 'p', 'ngay',
 const OFTEN = 20;
 
 export function geocoder(known: Iterable<Known>) {
-  const streets = new Map<string, Entry[]>(), names = new Map<string, Known[]>();
+  const streets = new Map<string, Entry[]>();
   for (const k of known) {
-    const p = parse(k.address), called = fold(k.name ?? '');
-    if (called) names.set(called, [...(names.get(called) ?? []), k]);
+    const p = parse(k.address);
     // a street is words; a code such as "XR9H+69H" is not one
     if (!p.street || /\d[a-z]|[a-z]\d/.test(p.street.split(' ')[0])) continue;
     const list = streets.get(p.street) ?? [];
@@ -117,20 +100,8 @@ export function geocoder(known: Iterable<Known>) {
   /** "Cầu Giấy" with no number is the district, unless it is called a road. */
   const onlyDistrict = (q: Parts, name: string, text: string) => !q.house && !q.lanes.length && DISTRICT.has(name) && !new RegExp(`(duong|pho) ${name}`).test(fold(text));
 
-  /** A pin whose address is a location code, such as "2RHM+4M3", was often dropped by anyone, under any name. */
-  const real = (k: Known) => k.sure || (k.address !== '' && !/\d[a-z]|[a-z]\d/.test(parse(k.address).street.split(' ')[0]) && !k.address.includes('+'));
-
-  /** A place asked for by its whole name, when that name is in one spot and is not a street's. */
-  function called(q: Parts, text: string, near?: Near): Found | null {
-    if (q.house || q.lanes.length || streets.has(q.street) || /\b(duong|pho|ngo|ngach|hem)\b/.test(fold(text))) return null;
-    const all = (names.get(fold(text)) ?? names.get(q.street) ?? []).filter((k) => real(k) && (!near || km(k, near) <= near.km));
-    return all.length && all.every((k) => km(k, all[0]) <= 0.3) ? { lat: all[0].lat, lon: all[0].lon, precision: 'place', matched: [all[0].name, all[0].address].filter(Boolean).join(', '), street: '' } : null;
-  }
-
-  /** `byName`: also answer with a place that is called so, for a search box. An address in a post is not asked that way. */
-  function find(address: string, near?: Near, byName = false): Found | null {
-    const q = parse(address), place = byName ? called(q, address, near) : null;
-    if (place) return place;
+  function find(address: string, near?: Near): Found | null {
+    const q = parse(address);
     const name = street(q.street);
     if (!name || onlyDistrict(q, name, address)) return null;
     let list = streets.get(name)!;

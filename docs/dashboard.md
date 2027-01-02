@@ -75,6 +75,7 @@ checks its requirements until the specs go live.
 - It knows every address of the list, of any kind, and what was added or moved on the Map tab.
 - The map and the list answer as one, in every version of Address to map (the owner's ask, 2027-01-02). A street or area the map found gives way only to a numbered address of the list. The separate "Your list" version is gone. The list is never written into the map's data.
 - The list is not trusted on its own for a street with fewer than five addresses: stray pins carry any name ("Cổ Nhuế" was one, in Ô Chợ Dừa). A place is found by its name only in the search box, and not by a pin whose address is a location code.
+- The search box is fuzzy (the owner's ask, 2027-01-02): it allows wrong, missing and swapped letters, missing accents, joined, split and half-typed words and short forms (dh, bv, tt, cc, kdt), over the map's names and the list's, and lists the closest first, the better-reviewed first among equals. The closest answers when nothing better than a district was found. It is matching of spelling, not of meaning. A home in a post is never placed this way.
 - A misspelling must keep how each word starts, but for sounds written for one another (tr/ch, s/x).
 - A neighbourhood no single name stands for is placed where most of the map's names holding its words lie.
 - With the collected posts of 2027-01-02, homes with no point went from 471 to 209, and homes with only a district from 124 to 54.

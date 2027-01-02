@@ -4,50 +4,106 @@
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { area, fold, geocoder, type Precision } from "../../geocoder/index.ts";
+import { area, fold, geocoder, type Precision, suggester, type Suggestable } from "../../geocoder/index.ts";
 import { type Candidate, DISTRICTS, km, type NameMap, type Spot } from "../../backend/src/modules/locator/index.ts";
 import type { Note } from "../../backend/src/shared/detail.ts";
 import { ADDRESSES, corrected } from "./places.ts";
 
-const WHY: Record<Precision, string> = { place: "A place of this name", house: "This address is on your list", near: "Estimate from a house number near it", lane: "Somewhere in the lane", street: "Somewhere on the street" };
+const WHY: Record<Precision, string> = { house: "This address is on your list", near: "Estimate from a house number near it", lane: "Somewhere in the lane", street: "Somewhere on the street" };
 const NUMBERED = new Set<Precision>(["house", "near", "lane"]);
 
 /** `names`: what the map calls things, for a neighbourhood that no single name stands for. */
+/** A pin whose address is a location code, such as "2RHM+4M3", was often dropped by anyone, under any name. */
+const coded = (address: string) => /^\s*[0-9A-Z]{4}\+[0-9A-Z]{2}/.test(address);
+const short = (address: string) => address.replace(/,?\s*(Hà Nội|Hanoi)\s*$/, "");
+type Own = { id?: string; name?: string; address: string | null; lat: number; lon: number; reviews?: number; sure?: boolean };
+
+/** What the map calls things, each once for every part of the city it is in. */
+function mapped(map: NameMap): Suggestable[] {
+  return Object.entries({ ...map.places, ...map.buildings, ...map.streets }).flatMap(([name, points]) => {
+    const groups: [number, number][][] = [];
+    // points a short step from one another are one street, however long
+    for (const p of points as [number, number][]) {
+      const joined = groups.filter((g) => g.some((q) => km(q, p) <= 1.2));
+      const g = joined.shift() ?? groups[groups.push([]) - 1];
+      for (const other of joined) g.push(...groups.splice(groups.indexOf(other), 1)[0]);
+      g.push(p);
+    }
+    const street = Object.hasOwn(map.streets, name);
+    return groups.map((g) => ({ name, lat: g[g.length >> 1][0], lon: g[g.length >> 1][1], kind: street ? "street" as const : "place" as const, weight: street ? g.length * 3 : 0, from: "Map" }));
+  });
+}
+
+/** `names`: what the map calls things, for a neighbourhood that no single name stands for. */
 export function listed(folder: string, names: () => NameMap | null = () => null) {
-  let built = "", found: ReturnType<typeof geocoder> | null = null;
+  let built = "", all: Own[] = [], found: ReturnType<typeof geocoder> | null = null, guesses: ReturnType<typeof suggester> | null = null;
   /** Changes when the list or a hand change does. */
   const stamp = () => [ADDRESSES, "edits.json"].map((f) => (existsSync(join(folder, f)) ? statSync(join(folder, f)).mtimeMs : 0)).join();
-  function search() {
+  function read() {
     const now = stamp();
-    if (now !== built) {
-      const mine = corrected(folder).map((p) => ({ ...p, sure: true })), changed = new Set(mine.map((p) => p.id));
-      const file = join(folder, ADDRESSES), all = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as (typeof mine)) : [];
-      found = all.length || mine.length ? geocoder([...all.filter((k) => !changed.has(k.id)), ...mine]) : null;
-      built = now;
-    }
-    return found;
+    if (now === built) return;
+    const mine: Own[] = corrected(folder).map((p) => ({ ...p, sure: true })), changed = new Set(mine.map((p) => p.id));
+    const file = join(folder, ADDRESSES), theirs = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Own[]) : [];
+    all = [...theirs.filter((k) => !changed.has(k.id)), ...mine];
+    found = null; guesses = null; built = now;
   }
-  /** The map's answer with the list's and the neighbourhood's, whichever is closest. `byName`: a search box, where a place's name counts. */
-  function better(spot: Spot, address: string | null, district: string | null, note?: Note, all?: Candidate[], byName = false): Spot {
-    if (!address?.trim() || spot.match === "building") return spot;
-    const near = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
-    const take = (next: Spot, from: string, why: string): Spot => {
-      note?.(from, `${why}: ${next.name}`);
-      for (const c of all ?? []) c.taken = false;
-      all?.push({ name: next.name!, match: next.match, lat: next.lat!, lon: next.lon!, taken: true, why });
-      return next;
-    };
-    const at = search()?.find(address, near, byName);
+  const search = () => {
+    read();
+    return (found ??= all.length ? geocoder(all.map((k) => ({ ...k, address: k.address ?? "" }))) : null);
+  };
+  /** For a search box only: what the typed words may have meant. */
+  const guess = () => {
+    read();
+    const map = names();
+    return (guesses ??= suggester([
+      ...all.filter((k) => k.name && (k.sure || !coded(k.address ?? ""))).map((k) => ({ name: k.name!, more: k.address ?? "", lat: k.lat, lon: k.lon, kind: "place" as const, weight: k.reviews, from: "Your list" })),
+      ...(map ? mapped(map) : []),
+    ]));
+  };
+  /** The map's answer with the list's and the neighbourhood's, whichever is closest. */
+  function closest(spot: Spot, address: string, near: (typeof DISTRICTS)[string] | undefined, take: Take): Spot {
+    if (spot.match === "building") return spot;
+    const at = search()?.find(address, near);
     if (at) {
       // a street or an area the map found gives way only to a numbered address of it
       const fits = spot.match === "street"
         ? NUMBERED.has(at.precision) && (` ${fold(spot.name ?? "")} `.includes(` ${at.street} `) || km([at.lat, at.lon], [spot.lat!, spot.lon!]) <= 1)
         : spot.match !== "area" || NUMBERED.has(at.precision);
-      if (fits) return take({ lat: at.lat, lon: at.lon, match: at.precision === "house" || at.precision === "place" ? "building" : "street", name: at.matched }, "Your list", WHY[at.precision]);
+      if (fits) return take({ lat: at.lat, lon: at.lon, match: at.precision === "house" ? "building" : "street", name: at.matched }, "Your list", WHY[at.precision]);
     }
     if (spot.match !== "none" && spot.match !== "district") return spot;
     const map = names(), whole = map && area(Object.entries({ ...map.streets, ...map.buildings, ...map.places }) as [string, [number, number][]][], address, near);
     return whole ? take({ lat: whole.lat, lon: whole.lon, match: "area", name: whole.name }, "Map names", "Most names with these words are here") : spot;
   }
+  /** `typed`: a search box, which forgives spelling and offers what else may be meant. A home is placed strictly. */
+  function better(spot: Spot, address: string | null, district: string | null, note?: Note, candidates?: Candidate[], typed = false): Spot {
+    if (!address?.trim()) return spot;
+    const near = district && Object.hasOwn(DISTRICTS, district) ? DISTRICTS[district] : undefined;
+    const take: Take = (next, from, why) => {
+      note?.(from, `${why}: ${next.name}`);
+      for (const c of candidates ?? []) c.taken = false;
+      candidates?.push({ name: next.name!, match: next.match, lat: next.lat!, lon: next.lon!, taken: true, why });
+      return next;
+    };
+    let answer = closest(spot, address, near, take);
+    if (!typed) return answer;
+    const meant = guess().find(address, near).map((s) => ({
+      clean: s.whole && s.starts,
+      spot: { lat: s.lat, lon: s.lon, match: s.kind === "street" ? "street" as const : "building" as const, name: s.name },
+      why: [s.more && short(s.more), s.from].filter(Boolean).join(" · "),
+    }));
+    // the best guess answers when nothing closer than a district was found, when the answer leaves out words its name
+    // has, or when a street was asked for and the answer is only one of its numbers
+    const top = meant[0];
+    const missed = top && (answer.match === "none" || answer.match === "district" || (top.clean && answer.match !== "building"
+      && (!guess().has(answer.name!, address) || (top.spot.match === "street" && !/\d/.test(address) && /^\d/.test(answer.name!)))));
+    if (missed) answer = take(top.spot, "Closest name", top.why);
+    for (const m of missed ? meant.slice(1) : meant) {
+      if (candidates?.some((c) => fold(c.name) === fold(m.spot.name) && km([c.lat, c.lon], [m.spot.lat, m.spot.lon]) <= 1)) continue;
+      candidates?.push({ name: m.spot.name, match: m.spot.match, lat: m.spot.lat, lon: m.spot.lon, taken: false, why: m.why });
+    }
+    return answer;
+  }
   return { better, stamp };
 }
+type Take = (next: Spot, from: string, why: string) => Spot;

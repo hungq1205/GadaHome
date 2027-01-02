@@ -47,6 +47,7 @@
 - [x] 0.43 Posts has a Filter button with the website's filters and the new label fields; tests for DSH-64 pass; checked in the running app
 - [x] 0.44 The Map tab reads, shows and corrects nearby places, and Export writes places.json; tests for DSH-65 and DSH-66 pass; checked in the running app
 - [x] 0.45 The owner's list is a source of the Map tab, with pharmacies, and finds points for homes (`geocoder/`); tests for DSH-67 and DSH-68 pass; checked in the running app
+- [x] 0.46 The typed search forgives spelling and offers ranked suggestions (DSH-69)
 
 Groups 1 to 5 are paused until the owner asks for them. 1.1, 1.2 and 2.1 to 2.3 are written on the branch `claude/connect-posts`; its specs and notes are not updated yet.
 
