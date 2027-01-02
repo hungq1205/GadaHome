@@ -64,7 +64,18 @@ checks its requirements until the specs go live.
 - What was read and the hand changes (`edits.json`) are in `collected/places/`. Changes are laid over each reading by `source` and `source_id`, so they survive it.
 - Unnamed places are left out, and Overture ones it is under 70 % sure of. The same name and kind within 60 m is taken once. Nearby duplicates with different names are merged by hand.
 - Every place is its own dot, never grouped (the owner's ask, 2027-01-02): one canvas, smaller dots from farther away.
+- The owner's own list (`hanoi-places/hanoi_places_full.csv` beside the repository, or `collected/places/hanoi_places.csv`) is a third source, `crawl`. The first category of a row says its kind; other kinds are left out of the map. One kind within 60 m under one name, or within 30 m with one name inside the other, is one place.
 - Not checked: Update (the download), and whether the places are really there.
+
+## Address search
+
+- `geocoder/` is a module of its own, for the dashboard now and the site's search later. It asks nothing outside the computer.
+- An address is compared by its parts: house number, ngõ, ngách, street. Numbers must be right; a street's name may lack accents or have a letter or two wrong.
+- It answers how close it got: the house, a number near it, the lane, or the street. Only the first is shown as exact. Two streets of one name with nothing to tell them apart give no answer.
+- It knows every address of the list, of any kind, and what was added or moved on the Map tab.
+- It is used for a home found no closer than its district, and alone as the "Your list" version of Address to map. Only that version also finds a place by its name.
+- With the collected posts of 2027-01-02, homes with no point went from 471 to 231, and homes with only a district from 124 to 55. Where a street was already found, the list's point was 0.3 km away at the middle and over 0.7 km for one in five.
+- Not checked: the new points against the real places. The list covers central Hanoi only.
 
 ## Not tested
 
