@@ -20,7 +20,7 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 
 ## Known gaps and limits
 
-**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names has an automated test; the rest was tried in a test browser. Place names are cleaned of `<>"` when they are read, because the map builds its markers from text.
+**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names, the number on a group pin and which places are drawn have automated tests; the rest was tried in a test browser. Place names are cleaned of `<>"` when they are read, because the map builds its markers from text.
 
 **Limits:** a homes file holds every phone number and post text, so a site built with one must not be published. Homes from a file do not expire, and a number blocked in the database is not checked against it: whoever writes the file leaves those out.
 
@@ -83,6 +83,18 @@ It needs [Listings search](../backend/listings.md), [Reports and removal](../bac
 | Look again when | the owner wants places seen from further out |
 
 Passed over: drawing on a canvas, which would redo the pins' look; a clustering library, whose count bubbles look like home groups.
+
+### Each place has its own marker, from close up when there are many
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-02 |
+| Situation | The owner said place markers should not be grouped. This replaces the thinning in the decision above. |
+| Chosen | Every place in view has its own marker; with over 300 places, from zoom 16 |
+| Who | the owner (no grouping), Claude (the zoom) |
+| Look again when | the owner wants places seen from further out |
+
+Passed over: every place in view from zoom 12, which took seconds and hid the map in a dense area.
 
 ### Data files until the site reads the database
 
@@ -243,3 +255,20 @@ Passed over: showing the sample descriptions, which would claim things nobody ch
 | --- | --- | --- |
 | Real only, thank at once | the samples have no server; nobody should wait on a tap | a failed send shows after the thanks |
 | Buttons on the sample site; wait for the server before thanking | not recorded | not recorded |
+
+### A group pin shows only its number
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | A pin for several homes wore the icon of one of them, with the count in a small badge. |
+| Chosen | The number where the icon was: a group is not one kind of home |
+| Evidence | the owner asked for it |
+| Cost to us | a group does not say which kinds it holds |
+| Who | Owner |
+| Look again when | visitors need to tell rooms from houses before opening a group |
+
+| Option | For | Against |
+| --- | --- | --- |
+| The number in the pin head | one thing to read | the kinds are hidden until opened |
+| Keep the icon and the badge | shows one kind | reads as one home of that kind |

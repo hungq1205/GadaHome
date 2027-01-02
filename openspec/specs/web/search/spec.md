@@ -31,7 +31,7 @@ sequenceDiagram
 | Load | [SEA-01](#requirement-sea-01-samples-never-mix-with-real-listings) Samples never mix with real listings<br>[SEA-02](#requirement-sea-02-loading-failure) Loading failure<br>[SEA-03](#requirement-sea-03-the-map-never-holds-the-search-up) The map never holds the search up<br>[SEA-04](#requirement-sea-04-contact-is-asked-for-on-open) Contact is asked for on open<br>[SEA-05](#requirement-sea-05-names-cannot-become-markup) Names cannot become markup |
 | Filter | [SEA-06](#requirement-sea-06-starting-view) Starting view<br>[SEA-07](#requirement-sea-07-kind-filter) Kind filter<br>[SEA-08](#requirement-sea-08-bedroom-filter) Bedroom filter<br>[SEA-09](#requirement-sea-09-shared-beds-are-not-shown) Shared beds are not shown<br>[SEA-10](#requirement-sea-10-price-slider-ends) Price slider ends<br>[SEA-11](#requirement-sea-11-homes-with-no-price) Homes with no price<br>[SEA-12](#requirement-sea-12-amenity-filters) Amenity filters<br>[SEA-13](#requirement-sea-13-a-balcony-counts-as-a-yard) A balcony counts as a yard<br>[SEA-14](#requirement-sea-14-clearing-the-filters) Clearing the filters |
 | Type | [SEA-15](#requirement-sea-15-text-box) Text box<br>[SEA-16](#requirement-sea-16-a-place-in-the-text-narrows) A place in the text narrows<br>[SEA-17](#requirement-sea-17-text-that-is-not-understood-narrows) Text that is not understood narrows |
-| List and map | [SEA-18](#requirement-sea-18-cards-are-drawn-in-steps) Cards are drawn in steps<br>[SEA-19](#requirement-sea-19-nothing-matches) Nothing matches<br>[SEA-20](#requirement-sea-20-a-way-out-of-no-matches) A way out of no matches<br>[SEA-21](#requirement-sea-21-grouped-pins-open) Grouped pins open<br>[SEA-22](#requirement-sea-22-rough-pins-look-rough) Rough pins look rough |
+| List and map | [SEA-18](#requirement-sea-18-cards-are-drawn-in-steps) Cards are drawn in steps<br>[SEA-19](#requirement-sea-19-nothing-matches) Nothing matches<br>[SEA-20](#requirement-sea-20-a-way-out-of-no-matches) A way out of no matches<br>[SEA-21](#requirement-sea-21-grouped-pins-open) Grouped pins open<br>[SEA-22](#requirement-sea-22-rough-pins-look-rough) Rough pins look rough<br>[SEA-32](#requirement-sea-32-grouped-pins-show-their-number) Grouped pins show their number |
 | One listing | [SEA-23](#requirement-sea-23-search-page-address) Search page address<br>[SEA-24](#requirement-sea-24-listing-address) Listing address<br>[SEA-25](#requirement-sea-25-ways-to-reach) Ways to reach<br>[SEA-26](#requirement-sea-26-zalo-on-the-listing-page) Zalo on the listing page<br>[SEA-27](#requirement-sea-27-unknown-is-not-no) Unknown is not no |
 | Report | [SEA-28](#requirement-sea-28-report-buttons) Report buttons<br>[SEA-29](#requirement-sea-29-thanks-at-once) Thanks at once<br>[SEA-30](#requirement-sea-30-a-failed-report-can-be-sent-again) A failed report can be sent again<br>[SEA-31](#requirement-sea-31-samples-have-no-report-buttons) Samples have no report buttons |
 | Data files | [SEA-33](#requirement-sea-33-data-files-replace-samples) Data files replace samples<br>[SEA-34](#requirement-sea-34-a-home-from-a-file-must-be-reachable) A home from a file must be reachable<br>[SEA-35](#requirement-sea-35-a-broken-file-is-said) A broken file is said<br>[SEA-36](#requirement-sea-36-a-real-place-shows-only-what-is-known) A real place shows only what is known<br>[SEA-37](#requirement-sea-37-terms-of-the-rent-are-shown) Terms of the rent are shown |
@@ -304,6 +304,19 @@ Sample listings MUST NOT have report buttons.
 - **GIVEN** a site with no backend
 - **WHEN** the visitor opens a listing
 - **THEN** there are no report buttons
+
+### Requirement: SEA-32 Grouped pins show their number
+A pin that stands for several homes SHALL show how many they are in place of a home icon.
+
+#### Scenario: A house and two rooms
+- **GIVEN** a house and two rooms close enough to share one pin
+- **WHEN** the map is drawn
+- **THEN** the pin shows `3` and no house or room icon
+
+#### Scenario: Apart again
+- **GIVEN** that pin
+- **WHEN** the visitor zooms in until each home has its own pin
+- **THEN** each pin shows the icon of its home
 
 ### Requirement: SEA-33 Data files replace samples
 When a homes or places file is beside the site, the site SHALL show what it holds instead of the matching samples.

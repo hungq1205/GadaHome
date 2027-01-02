@@ -29,6 +29,13 @@ export const km = (a: Point, b: Point) => Math.hypot((a[0] - b[0]) * 111, (a[1] 
 const middle = (points: Point[]) =>
   points.reduce((best, p) => (points.reduce((s, q) => s + km(p, q), 0) < points.reduce((s, q) => s + km(best, q), 0) ? p : best), points[0]);
 
+/** Half way between the ends of a street, north to south and east to west: where an address service pins a whole street. */
+const halfway = (points: Point[]) => {
+  const ends = (i: 0 | 1) => { const all = points.map(p => p[i]); return (Math.min(...all) + Math.max(...all)) / 2; };
+  const at: Point = [ends(0), ends(1)];
+  return points.reduce((best, p) => (km(p, at) < km(best, at) ? p : best), points[0]);
+};
+
 export function createLocator(map: NameMap) {
   const index = new Map<string, Entry[]>();
   for (const [group, match, rank] of GROUPS) {
@@ -77,7 +84,9 @@ export function createLocator(map: NameMap) {
     let chosen: Spot | undefined;
     for (const c of names) {
       const inside = area ? c.points.filter(p => km(p, [area.lat, area.lon]) <= area.km) : c.points;
-      const [lat, lon] = middle(inside.length ? inside : c.points);
+      const among = inside.length ? inside : c.points;
+      const [lat, lon] = middle(among);                          // what is near or far is judged from here
+      const pin = c.match === 'street' ? halfway(among) : [lat, lon];
       let passed = '';
       if (area) {
         if (c.district) passed = 'only the district again';                        // adds nothing to the district
@@ -89,11 +98,12 @@ export function createLocator(map: NameMap) {
         unsure.add(c.key);
       }
       const taken = !passed && !chosen;
-      if (taken) chosen = { lat, lon, match: c.match, name: c.name };
-      if (!chosen || taken) note?.(passed ? `${c.name} (${c.match})` : c.name, passed ? `passed over: ${passed}` : `taken: ${lat}, ${lon}`);
-      all?.push({ name: c.name, match: c.match, lat, lon, taken, why: [c.rank_why, passed || (taken ? 'first that leads to one place' : 'ranked lower')].filter(Boolean).join('. ') });
+      if (taken) chosen = { lat: pin[0], lon: pin[1], match: c.match, name: c.name };
+      if (!chosen || taken) note?.(passed ? `${c.name} (${c.match})` : c.name, passed ? `passed over: ${passed}` : `taken: ${pin[0]}, ${pin[1]}`);
+      all?.push({ name: c.name, match: c.match, lat: pin[0], lon: pin[1], taken, why: [c.rank_why, passed || (taken ? 'first that leads to one place' : `${chosen!.name} comes first in the order tried`)].filter(Boolean).join('. ') });
       if (chosen && !all) return chosen;
     }
+    all?.sort((a, b) => Number(b.taken) - Number(a.taken));     // the answer is read first
     if (chosen) return chosen;
     if (area) note?.('Fallback', `the centre of ${district}`);
     return area ? { lat: area.lat, lon: area.lon, match: 'district', name: district } : { lat: null, lon: null, match: 'none', name: null };

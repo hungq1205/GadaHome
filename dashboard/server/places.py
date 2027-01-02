@@ -147,7 +147,9 @@ def crawl(path, addresses):
             if not name or not ident or not inside(lat, lon):
                 continue
             if address:
-                known.append({"id": f"crawl:{ident}", "name": name, "address": address, "lat": round(lat, 6), "lon": round(lon, 6)})
+                reviews = row["reviews"].strip()
+                # the reviews say how well a place is known, which ranks a search
+                known.append({"id": f"crawl:{ident}", "name": name, "address": address, "lat": round(lat, 6), "lon": round(lon, 6), **({"reviews": int(reviews)} if reviews.isdigit() else {})})
             kind = kind_of.get((row["categories"] or "").split(";")[0].strip())
             if not kind:
                 continue

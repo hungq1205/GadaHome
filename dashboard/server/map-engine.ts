@@ -18,9 +18,11 @@ const TOGETHER = 0.8;
 const DISTRICT_NAMES = new Set(Object.keys(DISTRICTS).map((d) => words(d).join(" ")));
 const CENTRE: [number, number] = [21.028, 105.852], CITY_KM = 18;
 const NOWHERE: Spot = { lat: null, lon: null, match: "none", name: null };
+/** "đường" and "phố" as written, with or without their marks: "Đuống" and "phở" are other words. */
+const ROAD_WORD = /(?<![\p{L}\p{M}])(đường|phố|duong|pho)(?![\p{L}\p{M}])/giu;
 /** A name or an address as plain words, without "đường", "phố" and the "trường" before "đại học": the map and a post differ in them. */
 export function bare(s: string) {
-  const t: string[] = words(s).filter((w: string) => !ROADS.has(w));
+  const t: string[] = words(s.normalize("NFC").replace(ROAD_WORD, " "));
   return (t[0] === "truong" && t[1] === "dai" ? t.slice(1) : t).join(" ");
 }
 const kindOf = (type: string): Match => (type === "street" ? "street" : AREAS.has(type) || type === "lake" || type === "park" ? "area" : "building");
@@ -50,6 +52,11 @@ const photon = (base: string, source: Source = "both", wait = 30_000): Ask => as
   return ((await r.json()) as { features: Feature[] }).features;
 };
 
+/** Why a usable place comes after the chosen one: the first thing they are compared by where they differ. */
+const lost = (mine: number[], best: number[], name: string) => [
+  `${name} matches the address better`, "The address only says it is near this", `Farther from the city centre than ${name}`,
+  "The address calls this name a road, and this is not one", `${name} says more of the address`,
+][mine.findIndex((v, i) => v !== best[i])] ?? `As good as ${name}, which the map gave first`;
 const said = (f: Feature) => `${f.properties.name ?? "no name"} (${f.properties.type ?? "?"})`;
 export function createEngineLocator(base: string, source: Source = "both", ask: Ask = photon(base, source)) {
   return async function locate(address: string | null, district: string | null, note?: Note, all?: Candidate[]): Promise<Spot> {
@@ -74,8 +81,8 @@ export function createEngineLocator(base: string, source: Source = "both", ask: 
         const how = house || name === text.trim() ? 0 : near ? 1 : name && !number && text.includes(` ${name} `) && (name.includes(" ") || [...ROADS].some((r) => written.includes(` ${r} ${name} `))) ? 1 : ` ${name} `.includes(text) && LANDMARKS.has(p.type ?? "") ? 2 : 3;
         let passed = "";
         if (area && far > area.km) passed = `${far.toFixed(1)} km from the centre of ${district}`;          // same name, other part of the city
-        else if (onlyDistrict(p.name ?? null, address)) passed = "only the district, so something more exact comes first";
-        else if (how === 3) passed = "its name is not in the address";
+        else if (onlyDistrict(p.name ?? null, address)) passed = "Only the district, so something more exact comes first";
+        else if (how === 3) passed = "Its name is not in the address";
         const nearby = ["gan", "doi dien", "canh"].some((w) => written.includes(` ${w} `) && written.split(` ${w} `)[1].includes(name)) ? 1 : 0;
         const road = [...ROADS].some((r) => written.includes(` ${r} ${name} `)) && p.type !== "street" ? 1 : 0;
         const outside = km([lat, lon], CENTRE) > CITY_KM ? 1 : 0;
@@ -86,12 +93,14 @@ export function createEngineLocator(base: string, source: Source = "both", ask: 
       // a part of a name: only when there is one place it can be
       if (best?.how === 2 && !usable.every((x) => km([x.lat, x.lon], [best.lat, best.lon]) <= TOGETHER)) {
         note?.(address, `not chosen: ${usable.length} places hold these words, more than ${TOGETHER} km apart. Pick one by hand`);
-        for (const x of usable) x.passed = "one of several places that hold these words";
+        for (const x of usable) x.passed = "One of several places that hold these words";
         best = undefined!;
       }
       if (best) chosen = { lat: best.lat, lon: best.lon, match: best.house ? "building" : (best.f.properties as { near?: boolean }).near ? "street" : kindOf(best.f.properties.type ?? ""), name: best.f.properties.name ?? null };
-      for (const x of judged) {
-        const taken = x === best, why = x.passed || (taken ? ["The whole address is this name", "Its name is written in the address", "Its name holds the address"][x.how] : "Ranked lower");
+      // the chosen one, then the rest from best to worst, then those that were ruled out
+      const listedAs = [...judged].sort((a, b) => Number(!!a.passed) - Number(!!b.passed) || a.rank.reduce((d, v, i) => d || v - b.rank[i], 0));
+      for (const x of listedAs) {
+        const taken = x === best, why = x.passed || (taken ? ["The whole address is this name", "Its name is written in the address", "Its name holds the address"][x.how] : lost(x.rank, best!.rank, best!.f.properties.name!));
         note?.(said(x.f), taken ? `taken: ${x.lat}, ${x.lon}` : `passed over: ${why}`);
         all?.push({ name: x.f.properties.name ?? "no name", match: x.how === 3 ? "none" : x.house ? "building" : kindOf(x.f.properties.type ?? ""), lat: x.lat, lon: x.lon, taken, why });
       }
