@@ -1,6 +1,6 @@
 /** The computers that take jobs, the account each is linked to, and what came back. The coordinator in `fleet/` decides; this shows and asks. */
 import { useState } from "react";
-import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiFileCopyLine } from "@remixicon/react";
+import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiFileCopyLine, RiForbidLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Switch } from "@/components/base/switch/switch";
@@ -47,7 +47,7 @@ function Invite({ fleet, code, until, onClose }: { fleet: Fleet; code: string; u
   );
 }
 
-/** The one account a machine is tied to, changed from the machine's side. */
+/** The one account a machine is tied to, changed from the machine's side. A tied account does not crawl. */
 function AccountOfMachine({ machine, name, machines }: { machine: string; name: string; machines: Fleet["machines"] }) {
   const mine = db.accounts.find((a) => a.machine === machine);
   // an account whose machine was removed can be moved here
@@ -55,7 +55,7 @@ function AccountOfMachine({ machine, name, machines }: { machine: string; name: 
   const pick = (id: number | null) => {
     if (id === (mine?.id ?? null)) return;
     const next = db.accounts.find((a) => a.id === id);
-    const said = [next && `${next.name} linked`, mine && `${mine.name} unlinked`].filter(Boolean).join(". ");
+    const said = [next && `${next.name} linked, it does not crawl`, mine && `${mine.name} unlinked, it can crawl again`].filter(Boolean).join(". ");
     actWithUndo(said, () => { if (mine) linkMachine(mine.id, null); if (next) linkMachine(next.id, machine); });
   };
   return (
@@ -63,6 +63,7 @@ function AccountOfMachine({ machine, name, machines }: { machine: string; name: 
       <Select aria-label={`Account of ${name}`} size="sm" className="w-44 max-w-full" selectedKey={mine ? String(mine.id) : "none"} onSelectionChange={(k) => { if (k !== null) pick(k === "none" ? null : Number(k)); }}>
         {[<SelectItem key="none" id="none">No account</SelectItem>, ...offered.map((a) => <SelectItem key={a.id} id={String(a.id)}>{a.name}</SelectItem>)]}
       </Select>
+      {mine && <span className="flex items-center gap-1 text-body-2-regular whitespace-nowrap text-text-secondary"><RiForbidLine className="size-4 shrink-0" aria-hidden />No crawling</span>}
     </span>
   );
 }

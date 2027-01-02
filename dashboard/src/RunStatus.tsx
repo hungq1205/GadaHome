@@ -76,6 +76,7 @@ function Accounts({ s, onPick }: { s: Status; onPick: (id: number) => void }) {
     const blocked = db.refused[a.user], reading = s.running?.user === a.user, run = s.runs[a.user];
     const [Mark, colour, say] = reading ? [RiLoader4Line, "animate-spin text-accent-500", `Reading ${s.running!.group}`] as const
       : blocked ? [RiForbidLine, "text-red-500", blocked.why] as const
+      : a.machine ? [RiForbidLine, "text-foreground-icon-tertiary", "Linked to a machine, so it does not crawl"] as const
       : [RiStopCircleLine, "text-foreground-icon-tertiary", "Stopped"] as const;
     return (
       <button key={a.id} type="button" onClick={() => onPick(a.id)} className={cx(bare, "flex min-h-12 w-full items-center gap-3 px-2 text-start", !a.on && "opacity-45 grayscale")}>

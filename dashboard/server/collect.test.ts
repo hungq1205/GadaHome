@@ -195,3 +195,19 @@ test("DSH-59 Log rows can be deleted: a visit goes whole, and can be put back", 
   x.state.patch({ relog: [log[2], log[1], log[1], { at: "no" }] });
   assert.deepEqual(texts(), ["Switched off", "a", "b"]);
 });
+
+test("DSH-77 A linked account does not crawl: its groups wait, and it is not checked either", async () => {
+  const accounts = [{ id: 1, name: "một", on: true, user: "100000000000001", machine: "m1" }, { id: 2, name: "hai", on: true, user: "100000000000002" }];
+  const groups = [group(0, "123456789"), group(1, "223456789", { owner: 2 })];
+  const got = plan({ accounts, setup: { groups, folders: [] } }, []);
+  assert.deepEqual(got.accounts.map((a) => a.name), ["hai"]);
+  assert.match(got.held[0], /linked to a machine/);
+  const turns = plan({ accounts, strategy: "Round robin", setup: { groups, folders: [] } }, []);
+  assert.deepEqual(turns.accounts.flatMap((a) => a.groups.map((g) => g.name)), ["Nhóm mẫu 1"], "no other account takes its groups");
+  let asked = 0;
+  const { it: collect, state } = made(async () => { asked++; return { code: 0, log: "" }; });
+  state.patch({ set: { accounts: [accounts[0]], setup: { groups: [groups[0]], folders: [] }, collecting: true } });
+  assert.match((await collect.check("100000000000001")).why, /does not crawl/);
+  await collect.tick();
+  assert.equal(asked, 0, "the reader is not run");
+});

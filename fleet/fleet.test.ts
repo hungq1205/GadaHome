@@ -21,22 +21,25 @@ after(() => { for (const s of servers) { s.closeAllConnections(); s.close(); } f
 /** Two jobs of three items, made at once. */
 const kinds: Kinds = {
   quick: {
-    label: "Quick", split: () => [{ n: 0 }, { n: 1 }],
+    label: "Quick", crawls: false, split: () => [{ n: 0 }, { n: 1 }],
     async *run({ n }, job, signal) { for (let i = 0; i < 3; i++) { await wait(5, undefined, { signal }); yield { id: `quick:${job}:${i}`, n }; } },
   },
   endless: {
-    label: "Endless", split: () => [{}],
+    label: "Endless", crawls: false, split: () => [{}],
     async *run(_, job, signal) { for (let i = 0; ; i++) { await wait(10, undefined, { signal }); yield { id: `endless:${job}:${i}` }; } },
   },
 };
 
+/** As `endless`, but it counts as crawling. It still only makes up records. */
+kinds.crawl = { ...kinds.endless, label: "Crawl", crawls: true };
+
 /** A Monday in Hanoi, at the given time. */
 const monday = (time: string) => Date.parse(`2027-01-04T${time}:00+07:00`);
 
-async function setup(at = monday("10:00")) {
+async function setup(at = monday("10:00"), linked: (machine: string) => boolean = () => false) {
   let time = at;
   const dir = folder(), clock = { now: () => time, pass: (ms: number) => { time += ms; }, set: (t: number) => { time = t; } };
-  let fleet = coordinator(dir, clock.now, kinds), server: Server, port = 0;
+  let fleet = coordinator(dir, clock.now, kinds, linked), server: Server, port = 0;
   const up = async () => {
     server = createServer(handler(fleet, clock.now));
     servers.push(server);
@@ -53,7 +56,7 @@ async function setup(at = monday("10:00")) {
     clock, url, dir, join: join_,
     get fleet() { return fleet; },
     down() { server.closeAllConnections(); server.close(); },
-    async restart() { fleet = coordinator(dir, clock.now, kinds); await up(); },
+    async restart() { fleet = coordinator(dir, clock.now, kinds, linked); await up(); },
   };
 }
 const kept = (dir: string, kind = "quick") => { try { return readFileSync(join(dir, "items", `${kind}.jsonl`), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { id: string }); } catch { return []; } };
@@ -401,6 +404,26 @@ test("files with Windows line endings are handed out with Unix ones", async () =
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   for (const path of ["/install.sh", "/files/cli.ts"]) assert.doesNotMatch(await (await fetch(url + path)).text(), /\r/);
+});
+
+test("FLT-17 A linked machine gets no crawling job: others do, and it still gets other work", async () => {
+  const tied = new Set<string>(), s = await setup(monday("10:00"), (m) => tied.has(m));
+  for (const name of ["a", "b"]) s.fleet.join(s.fleet.invite().code, name, "x");
+  const [a, b] = s.fleet.view().machines.map((m) => m.id);
+  tied.add(a);
+  s.fleet.runNow("crawl", 1);
+  assert.equal(s.fleet.sync(a, empty).job, undefined);
+  const job = s.fleet.sync(b, empty).job!;
+  assert.equal(job.kind, "crawl");
+  // linked while it crawls: told to stop, and the job goes back
+  tied.add(b);
+  assert.equal(s.fleet.sync(b, { ...empty, job: job.id }).stop, true);
+  assert.equal(s.fleet.view().jobs[0].state, "waiting");
+  assert.equal(s.fleet.sync(b, empty).job, undefined);
+  s.fleet.runNow("quick", 1);
+  assert.equal(s.fleet.sync(a, empty).job?.kind, "quick");
+  tied.delete(b);
+  assert.equal(s.fleet.sync(b, empty).job?.kind, "crawl");
 });
 
 test("FLT-18 The coordinator's computer is a machine: off until switched on, never removed, the same after a restart", async () => {
