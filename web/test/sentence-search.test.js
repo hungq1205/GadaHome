@@ -46,3 +46,8 @@ test('Amenities: a yard is read with or without accents, and an airport is not o
   assert.equal(read('nha gan san bay').am.yard, undefined);
   assert.deepEqual(read('đủ đồ, có chỗ để xe').am, { furn: true, park: true });
 });
+
+test('District from the sentence: a district is read from whole words only', () => {
+  for (const [sentence, area] of [['nhà ở phố Tây Hoà', null], ['nha o tay hoang mai', 'Hoàng Mai'], ['tay hoa, tay ho', 'Tây Hồ'], ['phong tro tay ho', 'Tây Hồ']])
+    assert.equal(read(sentence).area, area, sentence);
+});
