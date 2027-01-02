@@ -19,7 +19,7 @@ let lastFirst = null;   // the picture the previous search began with, so two in
 
 /**
  * The front page. A search turns the text box into a Finding picture and then into a marker on the map:
- *   onSearch({ q, text, filters }, { x, y })  the first picture is up: put the map underneath, the marker lands at (x, y).
+ *   onSearch({ text, filters }, { x, y })  the first picture is up: put the map underneath, the marker lands at (x, y).
  *                                       Returns false when nothing matches.
  *   mapReady                            the map has drawn; the pictures keep changing until then
  *   onDone()                            the page has opened up and only the marker is left
@@ -92,7 +92,7 @@ export default function Home({ savedCount = 0, onSaved, onSearch, onDone, onOpen
   const submit = (short = false) => {
     if (busy) return;
     setBusy(true); gone.current = true; calm.current(); document.activeElement?.blur?.();
-    const what = { q: [parsed.street, parsed.area].filter(Boolean).join(' '), text, filters: { types, room: f.room, am: f.am, lo: f.lo, hi: f.hi } };
+    const what = { text, filters: { types, room: f.room, am: f.am, lo: f.lo, hi: f.hi, places: [parsed.street, parsed.area].filter(Boolean) } };
     if (reduce) return leave(() => { onSearch(what); onDone(); });
 
     const home = el.current, r = home.getBoundingClientRect(), at = { x: r.width / 2, y: r.height / 2 + 20 };

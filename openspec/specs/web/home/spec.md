@@ -3,16 +3,24 @@
 ## Purpose
 The first page: a box where a visitor writes what they are looking for, a few filters and a row of homes. It hands the wish to the search page.
 
+This section is the big picture. The numbers, such as HOM-01, point to the requirements below, which hold the detail.
+
+| Step | Requirements |
+| --- | --- |
+| Write or click | [HOM-01](#requirement-hom-01-the-wish-fills-the-filters) The wish fills the filters<br>[HOM-02](#requirement-hom-02-a-click-wins-over-the-text) A click wins over the text |
+| Send it | [HOM-03](#requirement-hom-03-search-from-the-front-page) Search from the front page |
+| Browse | [HOM-04](#requirement-hom-04-picture-row) Picture row<br>[HOM-05](#requirement-hom-05-no-empty-picture-row) No empty picture row |
+
 ## Requirements
 
-### Requirement: The wish fills the filters
+### Requirement: HOM-01 The wish fills the filters
 What a visitor writes SHALL set the matching filters as they type.
 
 #### Scenario: Typing a price
 - **WHEN** the visitor writes `phòng trọ dưới 4tr`
 - **THEN** the price filter shows up to 4 million
 
-### Requirement: A click wins over the text
+### Requirement: HOM-02 A click wins over the text
 A filter the visitor clicked SHALL hold until the text says something new about it.
 
 #### Scenario: Typing on
@@ -25,7 +33,7 @@ A filter the visitor clicked SHALL hold until the text says something new about 
 - **WHEN** they then write `3 phòng ngủ`
 - **THEN** 3 bedrooms is chosen
 
-### Requirement: Search from the front page
+### Requirement: HOM-03 Search from the front page
 Submitting SHALL open the search page with the typed text and the chosen filters.
 
 #### Scenario: Submit
@@ -33,7 +41,7 @@ Submitting SHALL open the search page with the typed text and the chosen filters
 - **WHEN** the visitor submits
 - **THEN** the search page opens filtered to Tây Hồ up to 20 million
 
-### Requirement: Picture row
+### Requirement: HOM-04 Picture row
 With real listings, the row of homes SHALL show only houses that have a photo, at most 12.
 
 #### Scenario: Many houses and rooms
@@ -41,7 +49,7 @@ With real listings, the row of homes SHALL show only houses that have a photo, a
 - **WHEN** the front page opens
 - **THEN** the row shows 12 houses and no room
 
-### Requirement: No empty picture row
+### Requirement: HOM-05 No empty picture row
 With real listings, the row SHALL be hidden when no house has a photo.
 
 #### Scenario: No photos
