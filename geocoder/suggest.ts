@@ -7,8 +7,8 @@ import { distance, SWAPPED, ONSET } from './spell.ts';
 
 /** `more`: where it is, searched too but counted for less. `weight`: how much it is known, such as its reviews. */
 export interface Entry { name: string; more?: string; lat: number; lon: number; kind: 'street' | 'place'; weight?: number; from: string }
-/** `whole`: every word asked is in its name. `starts`: its name begins with one of them. */
-export type Suggestion = Entry & { whole: boolean; starts: boolean };
+/** `whole`: every word asked is in its name. `starts`: its name begins with one of them. `hit`: the words of its name and address that were asked, as written. */
+export type Suggestion = Entry & { whole: boolean; starts: boolean; hit: string[] };
 type Near = { lat: number; lon: number; km: number };
 
 const SHORT: Record<string, string> = {
@@ -36,10 +36,11 @@ function cost(typed: string, known: string, last: boolean): number | null {
 }
 
 export function suggester(entries: Entry[]) {
-  const holds = new Map<string, number[]>(), split: { all: string[]; name: number }[] = [];
+  const holds = new Map<string, number[]>(), split: { all: string[]; name: number }[] = [], streets = new Set<string>();
   entries.forEach((e, i) => {
     const name = words(e.name), all = [...name, ...words(e.more ?? '')];
     split.push({ all, name: name.length });
+    if (e.kind === 'street') for (let n = 1; n < name.length; n++) streets.add(`${name[n - 1]} ${name[n]}`);
     for (const w of new Set(all)) { const list = holds.get(w); if (list) list.push(i); else holds.set(w, [i]); }
   });
   const count = (w: string) => holds.get(w)?.length ?? 0;
@@ -85,31 +86,48 @@ export function suggester(entries: Entry[]) {
   /** How well one entry answers, less being better, or null when a word asked is not in it. */
   function score(asked: ReturnType<typeof read>, i: number) {
     const { all, name } = split[i], e = entries[i], used = new Set<number>();
-    let total = 0, edits = 0, whole = true, before = -1;
-    for (const { word, could } of asked) {
+    let total = 0, edits = 0, whole = true, named = false, before = -1;
+    for (const [j, { word, could }] of asked.entries()) {
+      // the two words of a street's name are not to be taken one from the name and one from the address
+      const bound = j > 0 && streets.has(`${asked[j - 1].word} ${word}`);
       let best = Infinity, off = 0, at = -1;
       all.forEach((w, n) => {
         const c = could.get(w);
         if (c === undefined || used.has(n)) return;
-        // in the name rather than where it is, and next to the word before it, else at least after it
-        const v = c + (n < name ? 0 : 0.25) + (before < 0 || n === before + 1 ? 0 : n > before ? 0.15 : 0.3);
+        // next to the word before it, else at least after it. From the name on to the address is how a place is asked
+        // for, such as "gym" and then its street. Words from far apart in an address are together by chance
+        const gap = before < 0 || n === before + 1 ? 0 : before < name && n >= name ? 0.1 : n < before ? 0.4 : before >= name ? 0.6 : 0.3;
+        const v = c + (n < name ? 0 : 0.05) + gap;
         if (v < best) { best = v; off = c; at = n; }
       });
       if (at < 0) { if (!OPTIONAL.has(word)) return null; total += 0.3; continue; }
+      if (bound && before >= 0 && before < name && at >= name) total += 0.7;
       used.add(at); before = at; total += best; edits += off;
-      if (at >= name) whole = false;
+      if (at >= name) whole = false; else named = true;
     }
     if (!used.size || edits > 0.5 + asked.length * 0.6) return null;
     let extra = 0;
     for (let n = 0; n < name; n++) if (!used.has(n) && !OPTIONAL.has(all[n])) extra++;
+    // asked by its address alone, it stands level with a name that only mentions the words, whatever it is called
+    if (!named) { extra = 1; total += 0.35; }
     // a name that starts with what was typed is more likely the one meant than a name that only mentions it
     const starts = used.has(all.findIndex((w) => !OPTIONAL.has(w)));
-    if (!starts) total += 0.35;
+    if (named && !starts) total += 0.35;
     total += Math.min(1.5, extra * 0.15) - Math.min(0.7, Math.log10(1 + (e.weight ?? 0)) * 0.18) - (e.kind === 'street' ? 0.25 : 0);
     return { total, whole, starts };
   }
 
-  function find(text: string, near?: Near, most = 6): Suggestion[] {
+  /** The words of a name and an address that answer each word asked best, as written. */
+  function marked(asked: ReturnType<typeof read>, e: Entry) {
+    const written = `${e.name} ${e.more ?? ''}`.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean), parts = written.map(words), hit = new Set<string>();
+    for (const { could } of asked) {
+      const best = Math.min(...parts.flat().map((p) => could.get(p) ?? Infinity));
+      written.forEach((w, i) => { if (parts[i].some((p) => could.get(p) === best)) hit.add(w); });
+    }
+    return [...hit];
+  }
+
+  function find(text: string, near?: Near, most = 10): Suggestion[] {
     const asked = read(text);
     // look only where the rarest needed word is
     const rare = asked.filter((a) => !OPTIONAL.has(a.word)).map((a) => ({ a, size: [...a.could.keys()].reduce((n, w) => n + count(w), 0) })).sort((x, y) => x.size - y.size)[0];
@@ -129,7 +147,7 @@ export function suggester(entries: Entry[]) {
       const e = entries[i], same = fold(e.name);
       // one row of a name in one spot
       if (out.some((o) => fold(o.name) === same && Math.hypot((o.lat - e.lat) * 111, (o.lon - e.lon) * 104) < (e.kind === 'street' ? 1.5 : 0.3))) continue;
-      out.push({ ...e, whole, starts });
+      out.push({ ...e, whole, starts, hit: marked(asked, e) });
       if (out.length === most) break;
     }
     return out;
