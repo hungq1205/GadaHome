@@ -197,7 +197,7 @@ export default function Search({ start = {}, how = 'fresh', handoff, leaving = f
       {peeked && <div className="peek" key={peeked.id} ref={setPeekHost} style={{ left: peeked.x, top: peeked.y }} onPointerEnter={stay} onPointerLeave={leave} />}
       {peeked && peekHost?.isConnected && <Tag key={'peek' + peeked.id} d={byId(peeked.id)} host={peekHost} photo onOpen={open}
         room={() => [Math.min(sheet.current.getBoundingClientRect().right + 10, innerWidth - 12 - peekHost.firstElementChild.offsetWidth), innerWidth - 12]} />}
-      {spot !== null && !waiting && !leaving && <PlaceCard key={'p' + spot} place={PLACES[spot]} host={map.current.spot(spot)} onOpen={() => openPlace(spot)}
+      {spot !== null && !waiting && !leaving && map.current.spot(spot) && <PlaceCard key={'p' + spot} place={PLACES[spot]} host={map.current.spot(spot)} onOpen={() => openPlace(spot)}
         room={() => [(sel && sheet.current ? sheet.current : list.current).getBoundingClientRect().right + 10, innerWidth - 12]} />}
       {win !== null && !leaving && <PlaceWindow key={win} place={PLACES[win]} from={map.current.spot(win)} homes={ids.map(byId)} onHome={open} onClose={() => setWin(null)} />}
       <RoomPage room={page && !waiting && !leaving ? byId(page) : null} from={sheet} onBack={closePage} onHome={onHome} />

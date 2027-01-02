@@ -59,6 +59,12 @@ flowchart LR
 
 **Example** (made-up): a new post with one room at a known street and a phone number gives `published: 1`. The same post again gives `skipped: true`.
 
+### Loading a homes file
+
+`loadHomes(db, file)`, or `npm run load:homes -- <file>`, takes a [homes file](../data-files.md). The homes of one post go through the Pipeline together, with the position and map point the file gives, so nothing is located again. A post already taken is written again (`update`): its listings take the new values, and changes made by hand stay.
+
+**Comes out:** `{ added, updated, skipped, reposts, published, review, blocked, failed, rejected }`, then how many were hidden as older than 30 days.
+
 ## How it works inside
 
 - Build the Pipeline post from the label and the collected post; the poster link from `poster_id`
@@ -70,6 +76,8 @@ flowchart LR
 - For each home: locate, ask if a number is blocked, apply the publish rule, store, link to the post
 
 ## Known gaps and limits
+
+**Limits:** a home that a newer homes file leaves out stays until it expires. A repost in a homes file writes its values onto the homes it joined, by their positions in the post. The words of a post stay as first collected.
 
 **Limits:** two identical posts handled at the same moment could both become listings. The extractor is not called: its output arrives with the post.
 
@@ -91,12 +99,25 @@ No test names these requirements yet.
 | `pipeline.ts` | the order of the steps for one post | PIPE |
 | `import.ts` | joining the two files and reshaping a post | IMP |
 | `import-cli.ts` | the command line run, ending with the expiry sweep | IMP |
+| `load.ts`, `load-cli.ts` | a homes file into the Pipeline | LOAD |
 
 `raw_posts`, `extractions` and `listing_sources` are written only by `pipeline.ts`. The Importer is makeshift, the only way in until the Scanner sends posts, and its data is not in Git because it holds names and phone numbers.
 
 It needs Locator, Listings, and Moderation (for blocked numbers).
 
 ## Decisions
+
+### A homes file updates what it loaded before
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | The owner corrects homes in the dashboard and exports again. |
+| Chosen | Write the homes again, keeping changes made on the review page and hidden or expired ones |
+| Who | Claude |
+| Look again when | the dashboard writes to the database itself |
+
+Passed over: skipping a known post, as the import does, which would lose every correction.
 
 ### The order of the steps is a module of its own
 

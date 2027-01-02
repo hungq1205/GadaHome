@@ -6,13 +6,13 @@ What it must do is in [the spec](../../openspec/specs/web/search/spec.md). This 
 
 ```mermaid
 flowchart LR
-  l[/samples, or cards from Listings search/] --> f[front page and search page] --> d[/list, map, listing page/]
+  l[/samples, data files, or the backend/] --> f[front page and search page] --> d[/list, map, listing page/]
   d -- open a listing --> c[/contact and post text/]
   l -. cannot load .-> e[/says so, offers retry/]:::fail
   classDef fail fill:#fdecea,stroke:#c0392b,color:#7a1f16
 ```
 
-**Goes in:** cards from [Listings search](../backend/listings.md) when `VITE_API_URL` is set (`--mode real`), else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../backend/moderation.md).
+**Goes in:** cards from [Listings search](../backend/listings.md) and places from [Places](../backend/places.md) when `VITE_API_URL` is set (`--mode real`). Else `data/homes.json` and `data/places.json` beside the site, when they are there ([data files](../data-files.md), makeshift). Else the samples. What the visitor types, taps and drags. **Comes out:** what the visitor sees; a report to [Reports and removal](../backend/moderation.md).
 
 Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/search/room/<id>` for one listing's page. The first view shows houses up to 25 million only, so rooms appear after choosing them.
 
@@ -20,13 +20,16 @@ Addresses: `#/` the front page, `#/search`, `#/search/room` or `/house`, and `#/
 
 ## Known gaps and limits
 
-**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names has an automated test; the rest was tried in a test browser. Place names on the map are not escaped; they are sample data today and must be escaped before real place data arrives.
+**Limits:** no agreed speed limit, not measured on a real phone. Only the escaping of names, the number on a group pin and which places are drawn have automated tests; the rest was tried in a test browser. Place names are cleaned of `<>"` when they are read, because the map builds its markers from text.
+
+**Limits:** a homes file holds every phone number and post text, so a site built with one must not be published. Homes from a file do not expire, and a number blocked in the database is not checked against it: whoever writes the file leaves those out.
+
+**Measured** on 1 January 2027 with made-up data of the export's size (2,349 homes, 21,551 places), in a test browser: the page showed in about 1 second, and each zoom step and opening a place took under half a second. Before places were drawn only where looked at, it took 8 seconds, and a zoom up to 28. With the processor slowed 4 times: 6 seconds to show, 1.2 to change the kind of home; every home still has its own marker. Not tried on a real phone.
 
 ## Not tested
 
 No test names these requirements yet.
 
-- SEA-01 Samples never mix with real listings
 - SEA-02 Loading failure
 - SEA-03 The map never holds the search up
 - SEA-04 Contact is asked for on open
@@ -61,13 +64,61 @@ No test names these requirements yet.
 | --- | --- |
 | Front page | `home/` |
 | Search page, list, filters | `search/Search.jsx`, `Results.jsx`, `Filters.jsx` |
-| Map and pins | `search/map.js`, `search/pin-html.js` |
+| Map and pins | `search/map.js`, `search/pin-html.js`, `search/place-pins.js` |
 | Listing sheet and page | `search/Room.jsx`, `Detail.jsx` |
-| Loading real listings | `search/api.js`, `main.jsx` |
+| Loading real listings | `search/api.js`, `search/feed.js`, `main.jsx` |
 
-It needs [Listings search](../backend/listings.md), [Reports and removal](../backend/moderation.md), [Pin placer](pin-placer.md), [Sentence search](sentence-search.md), [Saved](saved.md).
+It needs [Listings search](../backend/listings.md), [Reports and removal](../backend/moderation.md), [Places](../backend/places.md), the file check in [Shared code](../backend/shared.md), [Pin placer](pin-placer.md), [Sentence search](sentence-search.md), [Saved](saved.md).
 
 ## Decisions
+
+### Draw only the places in view, thinned when there are many
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | 21,551 places made the page freeze. |
+| Chosen | Markers only in view; with over 300 places, from zoom 14 and one to each 100 pixel square until zoom 17 |
+| Who | Claude |
+| Look again when | the owner wants places seen from further out |
+
+Passed over: drawing on a canvas, which would redo the pins' look; a clustering library, whose count bubbles look like home groups.
+
+### Each place has its own marker, from close up when there are many
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-02 |
+| Situation | The owner said place markers should not be grouped. This replaces the thinning in the decision above. |
+| Chosen | Every place in view has its own marker; with over 300 places, from zoom 16 |
+| Who | the owner (no grouping), Claude (the zoom) |
+| Look again when | the owner wants places seen from further out |
+
+Passed over: every place in view from zoom 12, which took seconds and hid the map in a dense area.
+
+### Data files until the site reads the database
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | The owner wants collected homes on the site now, and the database connection later. |
+| Chosen | Read two JSON files beside the site: a makeshift first version |
+| Who | the owner |
+| Look again when | the site reads the database, or goes online |
+
+Passed over: making the site depend on the backend now.
+
+### Real places replace the samples, and show only what is known
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | Places can now be real. This replaces hiding all places next to real listings. |
+| Chosen | Show real places with their known facts; the sample descriptions of a kind stay with the samples |
+| Who | Claude |
+| Look again when | places carry their own descriptions |
+
+Passed over: showing the sample descriptions, which would claim things nobody checked.
 
 ### Draw 30 cards at a time
 
@@ -204,3 +255,20 @@ It needs [Listings search](../backend/listings.md), [Reports and removal](../bac
 | --- | --- | --- |
 | Real only, thank at once | the samples have no server; nobody should wait on a tap | a failed send shows after the thanks |
 | Buttons on the sample site; wait for the server before thanking | not recorded | not recorded |
+
+### A group pin shows only its number
+
+|  |  |
+| --- | --- |
+| Date | 2027-01-01 |
+| Situation | A pin for several homes wore the icon of one of them, with the count in a small badge. |
+| Chosen | The number where the icon was: a group is not one kind of home |
+| Evidence | the owner asked for it |
+| Cost to us | a group does not say which kinds it holds |
+| Who | Owner |
+| Look again when | visitors need to tell rooms from houses before opening a group |
+
+| Option | For | Against |
+| --- | --- | --- |
+| The number in the pin head | one thing to read | the kinds are hidden until opened |
+| Keep the icon and the badge | shows one kind | reads as one home of that kind |

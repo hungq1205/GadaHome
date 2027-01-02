@@ -33,6 +33,7 @@ stateDiagram-v2
 | Search | [LIS-28](#requirement-lis-28-search-filters) Search filters<br>[LIS-29](#requirement-lis-29-price-filters-skip-unpriced-listings) Price filters skip unpriced listings<br>[LIS-30](#requirement-lis-30-unknown-parameters-are-ignored) Unknown parameters are ignored<br>[LIS-31](#requirement-lis-31-bad-requests) Bad requests |
 | Photos | [LIS-33](#requirement-lis-33-photos-stay-links) Photos stay links<br>[LIS-34](#requirement-lis-34-eight-photos-on-a-card) Eight photos on a card<br>[LIS-35](#requirement-lis-35-photos-without-an-image-are-skipped) Photos without an image are skipped<br>[LIS-36](#requirement-lis-36-expired-photo-links-left-out) Expired photo links left out |
 | Protect the server | [LIS-37](#requirement-lis-37-limit-on-listing-details) Limit on listing details<br>[LIS-38](#requirement-lis-38-limit-on-other-requests) Limit on other requests<br>[LIS-39](#requirement-lis-39-over-a-limit-says-how-long) Over a limit says how long<br>[LIS-40](#requirement-lis-40-behind-a-proxy) Behind a proxy<br>[LIS-41](#requirement-lis-41-no-proxy-setting) No proxy setting<br>[LIS-42](#requirement-lis-42-allowed-browser-origins) Allowed browser origins |
+| Keep it whole and current | [LIS-43](#requirement-lis-43-terms-of-the-rent) Terms of the rent<br>[LIS-44](#requirement-lis-44-saving-a-home-again-updates-it) Saving a home again updates it |
 
 ## Requirements
 
@@ -45,13 +46,17 @@ A value the post did not say SHALL be left empty, not guessed.
 - **THEN** its area is empty
 
 ### Requirement: LIS-02 Only numbers above zero
-For a numeric value, anything but a number above 0 SHALL be left empty and kept as written beside the listing.
+For a numeric value, anything but a number above 0 SHALL be left empty and kept as written beside the listing, except a parking fee of 0, which means free.
 
 #### Scenario: A price of zero
 - **GIVEN** a room with a price of 0
 - **WHEN** it is stored
 - **THEN** its price is empty
 - **AND** the 0 is kept beside the listing
+
+#### Scenario: Free parking
+- **WHEN** a room is stored with a parking fee of 0
+- **THEN** its parking fee is 0
 
 ### Requirement: LIS-03 Hidden price kept as written
 When a price is written so that it hides the figure, Listings SHALL keep the words and leave the price empty.
@@ -397,3 +402,24 @@ A browser SHALL be allowed to read answers only from the web addresses the owner
 - **WHEN** the browser asks before sending a report
 - **THEN** it is told it may
 - **AND** no other address is
+
+### Requirement: LIS-43 Terms of the rent
+A listing SHALL keep a private kitchen, a parking fee, a contract length, a lease takeover and a short stay, and give them on its card.
+
+#### Scenario: A room with terms
+- **GIVEN** a room with a private kitchen and a six month contract
+- **WHEN** its card is asked for
+- **THEN** the card holds both
+
+### Requirement: LIS-44 Saving a home again updates it
+A home saved again from the same post SHALL take the new values, keeping changes by hand and a hidden or expired status.
+
+#### Scenario: A corrected price
+- **GIVEN** a stored room
+- **WHEN** it is saved again with another price
+- **THEN** there is one room, with the new price
+
+#### Scenario: Taken off before
+- **GIVEN** a room hidden by hand
+- **WHEN** it is saved again
+- **THEN** it stays hidden

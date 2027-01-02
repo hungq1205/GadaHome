@@ -1,7 +1,7 @@
 # Shared code Specification
 
 ## Purpose
-The database connection, the migrations, the request counter and the background job runner that every module may use. It holds no business rules.
+The database connection, the migrations, the request counter, the background job runner and the check of the data files that every module may use. It holds no business rules.
 
 This section is the big picture. The numbers, such as SHA-01, point to the requirements below, which hold the detail.
 
@@ -26,6 +26,7 @@ stateDiagram-v2
 | Start up | [SHA-01](#requirement-sha-01-migrations-run-once) Migrations run once<br>[SHA-02](#requirement-sha-02-migrations-run-in-name-order) Migrations run in name order<br>[SHA-03](#requirement-sha-03-a-migration-applies-completely-or-not-at-all) A migration applies completely or not at all<br>[SHA-04](#requirement-sha-04-a-dropped-connection-is-survived) A dropped connection is survived |
 | Count requests | [SHA-05](#requirement-sha-05-counting-limits) Counting limits<br>[SHA-06](#requirement-sha-06-a-refusal-says-how-long-to-wait) A refusal says how long to wait |
 | Run jobs | [SHA-07](#requirement-sha-07-one-job-for-a-key) One job for a key<br>[SHA-08](#requirement-sha-08-failed-jobs-are-retried) Failed jobs are retried<br>[SHA-09](#requirement-sha-09-jobs-give-up-after-five-tries) Jobs give up after five tries<br>[SHA-10](#requirement-sha-10-stopped-workers) Stopped workers<br>[SHA-11](#requirement-sha-11-daily-jobs) Daily jobs<br>[SHA-12](#requirement-sha-12-database-away) Database away<br>[SHA-13](#requirement-sha-13-jobs-know-nothing-of-listings) Jobs know nothing of listings<br>[SHA-14](#requirement-sha-14-handlers-are-safe-to-repeat) Handlers are safe to repeat |
+| Check a data file | [SHA-15](#requirement-sha-15-a-data-file-says-what-it-is) A data file says what it is<br>[SHA-16](#requirement-sha-16-one-broken-entry-is-left-out-alone) One broken entry is left out alone<br>[SHA-17](#requirement-sha-17-a-wrong-value-is-never-guessed) A wrong value is never guessed<br>[SHA-18](#requirement-sha-18-text-from-a-file-cannot-do-harm) Text from a file cannot do harm |
 
 ## Requirements
 
@@ -138,3 +139,32 @@ A job handler SHALL be safe to run again, because a job may be taken twice.
 - **GIVEN** a job whose worker stopped half way
 - **WHEN** it is taken again
 - **THEN** running it a second time does no harm
+
+### Requirement: SHA-15 A data file says what it is
+A homes or places file that does not name its format and a known version SHALL be refused whole.
+
+#### Scenario: The wrong file
+- **WHEN** a places file is read as a homes file
+- **THEN** it is refused
+
+### Requirement: SHA-16 One broken entry is left out alone
+An entry that lacks its identity or a known kind, or repeats an earlier one, SHALL be left out with the reason, and the others kept.
+
+#### Scenario: A home with no post id
+- **GIVEN** a file with a good home and a home with no post id
+- **WHEN** it is checked
+- **THEN** the good one is kept
+
+### Requirement: SHA-17 A wrong value is never guessed
+A value of the wrong type SHALL be left unknown or kept as written.
+
+#### Scenario: A hidden price
+- **WHEN** a home has the price `5x`
+- **THEN** it has no price, and `5x` is kept as written
+
+### Requirement: SHA-18 Text from a file cannot do harm
+The check SHALL remove phone numbers from text a card shows, markup characters from place names, and links that are not web links.
+
+#### Scenario: A hostile place
+- **WHEN** a place name holds a tag and a phone number
+- **THEN** neither reaches the name

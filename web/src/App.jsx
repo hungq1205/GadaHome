@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { reduce } from './lib/motion.js';
 import Search from './search/Search.jsx';
-import { DEFAULT_FILTERS, ITEMS, matches } from './search/data.js';
+import { DEFAULT_FILTERS, ITEMS, isReal, matches } from './search/data.js';
 import { useSaved } from './saved/index.js';
-import { REAL } from './search/api.js';
 import Home from './home/Home.jsx';
 
 const routeOf = () => (location.hash.replace(/^#\/?/, '').startsWith('search') ? 'search' : 'home');
@@ -21,7 +20,7 @@ export default function App({ tune }) {
   const [home, setHome] = useState(() => (routeOf() === 'home' ? { n: 0 } : null));      // { n, back }
   const [search, setSearch] = useState(() => (routeOf() === 'search' ? { n: 0, how: 'fresh' } : null));   // { n, how, start, handoff, leaving }
   const [mapReady, setMapReady] = useState(false);
-  const [saved, setSaved] = useSaved(REAL ? 'gada.saved' : 'gada.saved.sample', REAL ? {} : { c: true });   // the samples start with one saved
+  const [saved, setSaved] = useSaved(isReal() ? 'gada.saved' : 'gada.saved.sample', isReal() ? {} : { c: true });   // the samples start with one saved
   const n = useRef(1), timers = useRef([]), now = useRef({}); now.current = { home, search };
   const after = (fn, ms) => timers.current.push(setTimeout(fn, ms)), clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 

@@ -1,7 +1,7 @@
 # Search page Specification
 
 ## Purpose
-The list, the map, the filters and one listing's own page. It takes listings from the backend when an address for it is set, and otherwise shows samples.
+The list, the map, the filters and one listing's own page. It takes listings from the backend when an address for it is set, else from data files beside the site, else it shows samples.
 
 This section is the big picture. The numbers, such as SEA-01, point to the requirements below, which hold the detail.
 
@@ -31,9 +31,11 @@ sequenceDiagram
 | Load | [SEA-01](#requirement-sea-01-samples-never-mix-with-real-listings) Samples never mix with real listings<br>[SEA-02](#requirement-sea-02-loading-failure) Loading failure<br>[SEA-03](#requirement-sea-03-the-map-never-holds-the-search-up) The map never holds the search up<br>[SEA-04](#requirement-sea-04-contact-is-asked-for-on-open) Contact is asked for on open<br>[SEA-05](#requirement-sea-05-names-cannot-become-markup) Names cannot become markup |
 | Filter | [SEA-06](#requirement-sea-06-starting-view) Starting view<br>[SEA-07](#requirement-sea-07-kind-filter) Kind filter<br>[SEA-08](#requirement-sea-08-bedroom-filter) Bedroom filter<br>[SEA-09](#requirement-sea-09-shared-beds-are-not-shown) Shared beds are not shown<br>[SEA-10](#requirement-sea-10-price-slider-ends) Price slider ends<br>[SEA-11](#requirement-sea-11-homes-with-no-price) Homes with no price<br>[SEA-12](#requirement-sea-12-amenity-filters) Amenity filters<br>[SEA-13](#requirement-sea-13-a-balcony-counts-as-a-yard) A balcony counts as a yard<br>[SEA-14](#requirement-sea-14-clearing-the-filters) Clearing the filters |
 | Type | [SEA-15](#requirement-sea-15-text-box) Text box<br>[SEA-16](#requirement-sea-16-a-place-in-the-text-narrows) A place in the text narrows<br>[SEA-17](#requirement-sea-17-text-that-is-not-understood-narrows) Text that is not understood narrows |
-| List and map | [SEA-18](#requirement-sea-18-cards-are-drawn-in-steps) Cards are drawn in steps<br>[SEA-19](#requirement-sea-19-nothing-matches) Nothing matches<br>[SEA-20](#requirement-sea-20-a-way-out-of-no-matches) A way out of no matches<br>[SEA-21](#requirement-sea-21-grouped-pins-open) Grouped pins open<br>[SEA-22](#requirement-sea-22-rough-pins-look-rough) Rough pins look rough |
+| List and map | [SEA-18](#requirement-sea-18-cards-are-drawn-in-steps) Cards are drawn in steps<br>[SEA-19](#requirement-sea-19-nothing-matches) Nothing matches<br>[SEA-20](#requirement-sea-20-a-way-out-of-no-matches) A way out of no matches<br>[SEA-21](#requirement-sea-21-grouped-pins-open) Grouped pins open<br>[SEA-22](#requirement-sea-22-rough-pins-look-rough) Rough pins look rough<br>[SEA-32](#requirement-sea-32-grouped-pins-show-their-number) Grouped pins show their number |
 | One listing | [SEA-23](#requirement-sea-23-search-page-address) Search page address<br>[SEA-24](#requirement-sea-24-listing-address) Listing address<br>[SEA-25](#requirement-sea-25-ways-to-reach) Ways to reach<br>[SEA-26](#requirement-sea-26-zalo-on-the-listing-page) Zalo on the listing page<br>[SEA-27](#requirement-sea-27-unknown-is-not-no) Unknown is not no |
 | Report | [SEA-28](#requirement-sea-28-report-buttons) Report buttons<br>[SEA-29](#requirement-sea-29-thanks-at-once) Thanks at once<br>[SEA-30](#requirement-sea-30-a-failed-report-can-be-sent-again) A failed report can be sent again<br>[SEA-31](#requirement-sea-31-samples-have-no-report-buttons) Samples have no report buttons |
+| Data files | [SEA-33](#requirement-sea-33-data-files-replace-samples) Data files replace samples<br>[SEA-34](#requirement-sea-34-a-home-from-a-file-must-be-reachable) A home from a file must be reachable<br>[SEA-35](#requirement-sea-35-a-broken-file-is-said) A broken file is said<br>[SEA-36](#requirement-sea-36-a-real-place-shows-only-what-is-known) A real place shows only what is known<br>[SEA-37](#requirement-sea-37-terms-of-the-rent-are-shown) Terms of the rent are shown |
+| Places on the map | [SEA-38](#requirement-sea-38-places-are-drawn-where-the-map-looks) Places are drawn where the map looks<br>[SEA-40](#requirement-sea-40-a-long-list-of-places-shows-close-up) A long list of places shows close up |
 
 ## Requirements
 
@@ -41,9 +43,9 @@ sequenceDiagram
 Sample homes and sample places MUST NOT be shown beside real listings.
 
 #### Scenario: Real listings
-- **GIVEN** the site reads from the backend
+- **GIVEN** the site has real homes and no real places
 - **WHEN** the search page opens
-- **THEN** only real listings are shown and no nearby places
+- **THEN** only real homes are shown and no nearby places
 
 ### Requirement: SEA-02 Loading failure
 When listings cannot load, the site SHALL say so and offer to try again.
@@ -302,3 +304,72 @@ Sample listings MUST NOT have report buttons.
 - **GIVEN** a site with no backend
 - **WHEN** the visitor opens a listing
 - **THEN** there are no report buttons
+
+### Requirement: SEA-32 Grouped pins show their number
+A pin that stands for several homes SHALL show how many they are in place of a home icon.
+
+#### Scenario: A house and two rooms
+- **GIVEN** a house and two rooms close enough to share one pin
+- **WHEN** the map is drawn
+- **THEN** the pin shows `3` and no house or room icon
+
+#### Scenario: Apart again
+- **GIVEN** that pin
+- **WHEN** the visitor zooms in until each home has its own pin
+- **THEN** each pin shows the icon of its home
+
+### Requirement: SEA-33 Data files replace samples
+When a homes or places file is beside the site, the site SHALL show what it holds instead of the matching samples.
+
+#### Scenario: A homes file
+- **GIVEN** a homes file with one room
+- **WHEN** the site opens
+- **THEN** that room is shown and no sample
+
+### Requirement: SEA-34 A home from a file must be reachable
+A home from a file with no map point or no way to reach someone SHALL NOT be shown.
+
+#### Scenario: No contact
+- **GIVEN** a home with no phone and no link
+- **WHEN** the file is read
+- **THEN** it is left out
+
+### Requirement: SEA-35 A broken file is said
+When a data file is there but cannot be read, the site SHALL say it could not load instead of showing samples.
+
+#### Scenario: Half a file
+- **GIVEN** a homes file cut in the middle
+- **WHEN** the site opens
+- **THEN** it says the listings could not load
+
+### Requirement: SEA-36 A real place shows only what is known
+A real place SHALL show only the facts given for it, and none of the sample descriptions.
+
+#### Scenario: A school with one fact
+- **GIVEN** a school whose level is the only fact
+- **WHEN** it is opened
+- **THEN** only the level is shown
+
+### Requirement: SEA-37 Terms of the rent are shown
+A listing's page SHALL show the kitchen, parking fee, contract length, lease takeover and short stay that are known.
+
+#### Scenario: Free parking
+- **GIVEN** a room with a parking fee of 0
+- **WHEN** its page is opened
+- **THEN** parking is shown as free
+
+### Requirement: SEA-38 Places are drawn where the map looks
+The map SHALL draw only the places in view, from zoom 12.
+
+#### Scenario: A place far away
+- **GIVEN** the map looks at one district
+- **WHEN** it is drawn
+- **THEN** a school across the city has no marker
+
+### Requirement: SEA-40 A long list of places shows close up
+With more than 300 places, the map SHALL show them from zoom 16, each with a marker of its own.
+
+#### Scenario: Two cafés side by side
+- **GIVEN** 400 places, two of them on the same spot
+- **WHEN** the map is at zoom 16
+- **THEN** both have a marker

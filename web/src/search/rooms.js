@@ -61,15 +61,22 @@ const PER = { person: '/người', m3: '/m³', room: '/phòng' };
 export const MATCH = { alley: 'Vị trí gần đúng theo ngõ', street: 'Vị trí gần đúng theo đường', building: 'Vị trí theo toà nhà', area: 'Vị trí gần đúng theo khu vực', district: 'Chỉ biết quận', none: 'Chưa rõ vị trí' };
 
 export const said = rows => rows.filter(([, v]) => v != null);
+const yesNo = v => (v == null ? null : v ? 'Có' : 'Không');
+/** The terms of the rent, for rooms and houses alike. */
+export const termRows = r => [
+  ['Bếp riêng', yesNo(r.private_kitchen)], ['Thời hạn hợp đồng', r.contract_months != null ? `${r.contract_months} tháng` : null],
+  ['Nhượng hợp đồng', yesNo(r.lease_takeover)], ['Thuê ngắn hạn', yesNo(r.short_stay)]
+];
 /** Numbers and text, as rows. */
 export const infoRows = r => said([
   ['Phòng ngủ', bedsOf(r)?.short], ['Số người tối đa', r.max_people != null ? `${r.max_people} người` : null], ['Diện tích', r.area_m2 != null ? `${num(r.area_m2)} m²` : null],
-  ['Tầng', r.floor], ['Số phòng tắm', r.bathrooms], ['Nội thất', r.furnishing && FURN[r.furnishing]], ['Loại nhà', r.building && BUILDING[r.building]]
+  ['Tầng', r.floor], ['Số phòng tắm', r.bathrooms], ['Nội thất', r.furnishing && FURN[r.furnishing]], ['Loại nhà', r.building && BUILDING[r.building]], ...termRows(r)
 ]);
 export const feeRows = r => said([
   ['Điện', r.electricity != null ? dong(r.electricity) + '/số' : null],
   ['Nước', r.water != null ? dong(r.water) + (PER[r.water_per] || '') : null],
-  ['Internet', r.internet != null ? dong(r.internet) + '/tháng' : null]
+  ['Internet', r.internet != null ? dong(r.internet) + '/tháng' : null],
+  ['Gửi xe', r.parking_fee == null ? null : r.parking_fee ? dong(r.parking_fee) + '/tháng' : 'Miễn phí']
 ]);
 /** Yes/no facts, shown as icons only. Every one is always there, in this order, so rooms can be compared by place.
  *  `state` is 'yes', 'no', or 'unknown' when the post did not say. */

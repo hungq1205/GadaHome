@@ -174,7 +174,6 @@
 .finder .pl-pin::before{content:'';position:absolute;inset:0;background:#fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 8px 16px -6px rgba(30,30,25,.45)}
 .finder .pl-pin svg{position:relative;width:18px;height:18px}
 .finder .pl-pin:hover{scale:1.12}
-.finder .far .pl{display:none}
 /* the card on a place */
 .finder .peek{position:absolute;z-index:20;width:0;height:0}
 .finder .tagp.spot{background:#fff;bottom:50px;pointer-events:auto;text-align:left;cursor:pointer;padding-right:14px}.finder .tagp.spot.below{bottom:auto;top:12px;transform-origin:50% 0}
@@ -192,8 +191,8 @@
 .finder .near{display:grid;gap:4px;margin:-6px -8px -8px}.finder .near button{display:flex;align-items:center;gap:12px;padding:8px;border-radius:22px;text-align:left;transition:background-color 140ms}.finder .near button:hover{background:var(--soft)}
 .finder .near i{flex:none;width:56px;height:48px;border-radius:15px;background:center/cover}.finder .near span{flex:1;min-width:0;font-size:13.5px;font-weight:600;line-height:19px}.finder .near small{display:block;font-size:12px;font-weight:400;color:#6F6F6B}.finder .near em{font-style:normal;font-size:12.5px;font-weight:500;white-space:nowrap;padding-right:6px}
 /* one pin for several homes, and the list of those that sit on the same spot */
-.finder .mk .more{position:absolute;top:-6px;right:-10px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#fff;color:#1C1C1A;border:2px solid #1C1C1A;font:700 12px/18px inherit;font-family:inherit;text-align:center}
-.finder .mk .more[hidden]{display:none}
+.finder .hs-pin-count{display:none;font-size:18px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.finder .mk.many .hs-pin-icon svg{display:none}.finder .mk.many .hs-pin-count{display:block}.finder .mk.lots .hs-pin-count{font-size:15px}
 .finder .mk.rough .pp{opacity:.6}.finder .mk.rough.on .pp{opacity:1}
 .finder .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:240px;max-height:260px;overflow:hidden auto}
 .finder .stack button{display:flex;justify-content:space-between;gap:12px;align-items:center;border:0;border-radius:12px;background:#F2F2EF;padding:10px 12px;font:inherit;font-size:13px;cursor:pointer;text-align:left}

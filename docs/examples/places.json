@@ -1,0 +1,12 @@
+{
+  "format": "gada-places",
+  "version": 1,
+  "places": [
+    { "source": "osm", "source_id": "node/1", "kind": "school", "name": "Trường Ví Dụ", "lat": 21.037, "lon": 105.792,
+      "district": "Cầu Giấy", "facts": { "level": "Tiểu học" } },
+    { "source": "overture", "source_id": "example-2", "kind": "bus", "name": "Trạm Ví Dụ", "lat": 21.061, "lon": 105.832,
+      "district": "Tây Hồ", "facts": { "routes": "14, 36" } },
+    { "source": "owner", "source_id": "example-3", "kind": "coffee", "name": "Quán Ví Dụ", "lat": 21.035, "lon": 105.789,
+      "address": "Ngõ 2 Đường Ví Dụ", "shown": true }
+  ]
+}
